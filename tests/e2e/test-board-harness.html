@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ComfyUI-OpenClaw - Board Harness</title>
+  <!--
+    Sibling of test-harness.html (which stays byte-identical). Query parameters:
+      width = sidebar panel width in px (default 560)
+      theme = dark | light (host theme variables and color-scheme; default dark)
+    Health and capabilities come from window.__openclawBoardFixture, set by an init script; everything
+    else goes through Playwright route mocks. All data is invented and public-safe.
+  -->
+  <style>
+    :root { --comfy-menu-bg: #202020; --comfy-input-bg: #222222; --fg-color: #ffffff; --border-color: #4e4e4e; --primary-color: #2a2a2a; --input-text: #dddddd; color-scheme: dark; }
+    :root[data-board-theme="light"] { --comfy-menu-bg: #f3f3f3; --comfy-input-bg: #ffffff; --fg-color: #222222; --border-color: #c9c9c9; --primary-color: #e6e6e6; --input-text: #222222; color-scheme: light; }
+    body { margin:0; padding:0; background:#1e1e1e; color:var(--fg-color); font-family:system-ui,-apple-system,sans-serif; }
+    :root[data-board-theme="light"] body { background:#e8e8e8; }
+    #board-status { position:fixed; bottom:4px; right:4px; padding:2px 6px; background:#2d2d2d; color:#fff; border-radius:4px; font-size:10px; z-index:10000; }
+    #mock-sidebar-tabs { background:#161616; }
+  </style>
+</head>
+<body>
+  <div id="board-status">Loading...</div>
+  <div id="mock-sidebar-tabs"></div>
+
+  <script type="module">
+    import { createBoardHarnessApp } from './mocks/comfyui-app-board.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const width = Number.parseInt(params.get('width') || '560', 10);
+    const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-board-theme', theme);
+
+    window.__openclawTestReady = false;
+    window.__openclawTestError = null;
+    window.__openclawTestLoadAttempts = 0;
+    window.app = createBoardHarnessApp({ width });
+
+    const fixture = window.__openclawBoardFixture || {};
+    const realFetch = window.fetch.bind(window);
+    const isPath = (url, suffix) => {
+      const path = new URL(url, window.location.href).pathname.replace(/^\/api/, '').replace(/\/+$/, '');
+      return path === `/openclaw${suffix}` || path === `/moltbot${suffix}`;
+    };
+    const json = (body, status = 200) => new Response(JSON.stringify(body), {
+      status, headers: { 'Content-Type': 'application/json' },
+    });
+
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : (input?.url || '');
+      if (isPath(url, '/capabilities')) {
+        return json(fixture.capabilities || { api_version: 1, pack: { name: 'ComfyUI-OpenClaw', version: 'test' }, features: {} });
+      }
+      if (isPath(url, '/health')) {
+        return json(fixture.health || { ok: true, pack: { name: 'ComfyUI-OpenClaw', version: 'test' }, config: {}, uptime_sec: 0 });
+      }
+      return realFetch(input, init);
+    };
+
+    // IMPORTANT: same transient module-fetch rule as test-harness.html. Windows can drop early
+    // module-graph fetches under load; retry only that error so real import failures stay visible.
+    async function loadOpenClawWithRetry() {
+      const maxAttempts = 4;
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          window.__openclawTestLoadAttempts = attempt;
+          await import(`../../web/openclaw.js?openclaw_board_harness_attempt=${attempt}`);
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          return;
+        } catch (error) {
+          const transient = String(error?.message || error || '').includes('Failed to fetch dynamically imported module');
+          if (!transient || attempt >= maxAttempts) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+        }
+      }
+    }
+
+    try {
+      await loadOpenClawWithRetry();
+      window.__openclawTestReady = true;
+      document.getElementById('board-status').textContent = `ready ${width}px ${theme}`;
+      window.dispatchEvent(new CustomEvent('openclaw-ready'));
+    } catch (e) {
+      console.error('[Board Harness] Failed to load OpenClaw UI:', e);
+      window.__openclawTestError = e;
+      document.getElementById('board-status').textContent = 'load failed';
+    }
+  </script>
+</body>
+</html>
