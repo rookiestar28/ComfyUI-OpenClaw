@@ -4,13 +4,13 @@
     {
       "file": "services/access_control.py",
       "mutation_index": 9,
-      "reason": "Equivalent guard: compare_digest still fails when client token is empty.",
+      "reason": "Equivalent guard: the byte comparison returns False and never raises for an empty operand, so the guard only avoids a pointless call; the both-empty case is excluded by both forms; removing the guard is unsafe because the helper returns True for two empty strings.",
       "review_after": "2027-04-30"
     },
     {
       "file": "services/access_control.py",
       "mutation_index": 11,
-      "reason": "Equivalent guard: compare_digest still fails when client token is empty.",
+      "reason": "Equivalent guard: the byte comparison returns False and never raises for an empty operand, so the guard only avoids a pointless call; the both-empty case is excluded by both forms; removing the guard is unsafe because the helper returns True for two empty strings.",
       "review_after": "2027-04-30"
     }
   ]

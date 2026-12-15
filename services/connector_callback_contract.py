@@ -26,6 +26,7 @@ try:
         get_connector_installation_registry,
     )
     from .connector_replay_lifecycle import ConnectorReplayLifecycle
+    from .constant_time import constant_time_compare
 except ImportError:
     from services.audit import emit_audit_event  # type: ignore
     from services.connector_installation_registry import (  # type: ignore
@@ -36,6 +37,7 @@ except ImportError:
     from services.connector_replay_lifecycle import (
         ConnectorReplayLifecycle,  # type: ignore
     )
+    from services.constant_time import constant_time_compare
 
 try:
     from .tenant_context import DEFAULT_TENANT_ID, get_current_tenant_id
@@ -296,7 +298,9 @@ class ConnectorCallbackContract:
             return decision
 
         expected_hash = self.compute_payload_hash(payload)
-        if not hmac.compare_digest(expected_hash, envelope.payload_hash):
+        # IMPORTANT: the envelope fields are request-controlled strings; compare them through the
+        # byte-safe helper, since hmac.compare_digest(str, str) raises TypeError on non-ASCII.
+        if not constant_time_compare(expected_hash, envelope.payload_hash):
             decision = CallbackDecision(
                 ok=False,
                 decision_code=CallbackDecisionCode.REJECT_PAYLOAD_HASH.value,
@@ -309,7 +313,7 @@ class ConnectorCallbackContract:
 
         # CRITICAL: interactive callback signatures must remain canonical and constant-time.
         expected_signature = self.compute_signature(envelope)
-        if not self._signing_secret or not hmac.compare_digest(
+        if not self._signing_secret or not constant_time_compare(
             expected_signature, envelope.signature
         ):
             decision = CallbackDecision(

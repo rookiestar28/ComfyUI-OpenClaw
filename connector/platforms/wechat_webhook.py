@@ -24,7 +24,6 @@ Setup:
 import asyncio
 import base64
 import hashlib
-import hmac
 import json
 import logging
 import struct
@@ -38,7 +37,7 @@ from defusedxml.common import DefusedXmlException
 from ..config import ConnectorConfig
 from ..contract import CommandRequest, CommandResponse
 from ..router import CommandRouter
-from ..security_profile import AllowlistPolicy, ReplayGuard
+from ..security_profile import AllowlistPolicy, ReplayGuard, constant_time_compare
 from ..transport_contract import RelayResponseClassifier
 
 logger = logging.getLogger(__name__)
@@ -157,7 +156,9 @@ def verify_wechat_signature(
     check_list = sorted([token, timestamp, nonce])
     check_str = "".join(check_list)
     expected = hashlib.sha1(check_str.encode("utf-8")).hexdigest()
-    return hmac.compare_digest(expected, signature.lower())
+    # IMPORTANT: `signature` is a request-controlled query value; hmac.compare_digest(str, str)
+    # raises TypeError on non-ASCII input instead of rejecting the request.
+    return constant_time_compare(expected, signature.lower())
 
 
 # ---------------------------------------------------------------------------
@@ -588,7 +589,7 @@ class WeChatWebhookServer:
                 expected_sig = verify_msg_signature(
                     token, timestamp, nonce, encrypted_content
                 )
-                if not hmac.compare_digest(expected_sig, msg_signature):
+                if not constant_time_compare(expected_sig, msg_signature):
                     logger.warning("R82: msg_signature verification failed")
                     return _make_response(web, status=401, text="Invalid msg_signature")
 

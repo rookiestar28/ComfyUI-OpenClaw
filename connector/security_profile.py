@@ -41,6 +41,24 @@ from .transport_contract import (
 logger = logging.getLogger("connector.security_profile")
 
 
+def constant_time_compare(a: str, b: str) -> bool:
+    """Constant-time string comparison that never raises for ``str`` input.
+
+    IMPORTANT: request-controlled ``str`` values must be compared as UTF-8 bytes, never with
+    ``hmac.compare_digest(str, str)``, which raises ``TypeError`` for any non-ASCII character.
+    A lone surrogate (invalid UTF-8 header bytes decoded with ``surrogateescape``) cannot be
+    encoded; it is a mismatch, never an error. ``("", "")`` compares equal, so callers must
+    keep their "configured secret and client value are non-empty" checks.
+
+    This is a deliberate twin of ``services.constant_time.constant_time_compare``: the connector
+    must not take a hard dependency on the ``services`` package.
+    """
+    try:
+        return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+    except UnicodeEncodeError:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Auth verification
 # ---------------------------------------------------------------------------
@@ -95,7 +113,7 @@ def verify_bearer_token(
         raw = raw[7:]
     raw = raw.strip()
 
-    if not hmac.compare_digest(raw, expected_token):
+    if not constant_time_compare(raw, expected_token):
         return AuthVerifyResult(
             ok=False,
             scheme=AuthScheme.BEARER.value,
@@ -166,7 +184,7 @@ def verify_hmac_signature(
             sig = sig[len(prefix) :]
             break
 
-    if not hmac.compare_digest(sig, expected):
+    if not constant_time_compare(sig, expected):
         return AuthVerifyResult(
             ok=False,
             scheme=AuthScheme.HMAC_SHA256.value,

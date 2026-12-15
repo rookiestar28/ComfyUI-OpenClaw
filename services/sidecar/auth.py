@@ -5,7 +5,6 @@ Device-token authentication for bridge endpoints.
 
 from __future__ import annotations
 
-import hmac
 import logging
 import os
 from typing import Dict, Optional, Set, Tuple
@@ -15,6 +14,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover (optional for unit tests)
     web = None  # type: ignore
 
+from ..constant_time import constant_time_compare
 from ..env_aliases import EnvLookupMode, get_env_value
 from .bridge_contract import BridgeScope
 
@@ -144,7 +144,7 @@ def validate_mtls_binding(request: web.Request, device_id: str) -> Tuple[bool, s
         return False, "Device not bound to a certificate"
 
     # Constant-time comparison not strictly required for public fingerprints but good practice
-    if not hmac.compare_digest(cert_hash, expected_hash):
+    if not constant_time_compare(cert_hash, expected_hash):
         # IMPORTANT: keep bound-device diagnostics redacted; raw fingerprints are sensitive.
         logger.warning(
             "mTLS violation for %s presented=%s expected=%s",
@@ -261,7 +261,7 @@ def validate_device_token(
             return False, "Missing device ID", None
 
         # Constant-time token comparison
-        if not hmac.compare_digest(device_token, expected_token):
+        if not constant_time_compare(device_token, expected_token):
             logger.warning("Invalid device token from %s", _device_tag(device_id))
             return False, "Invalid device token", None
 

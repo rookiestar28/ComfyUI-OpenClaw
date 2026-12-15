@@ -21,8 +21,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 try:
+    from .constant_time import constant_time_compare
     from .sidecar.bridge_contract import BridgeScope, DeviceToken, TokenStatus
 except ImportError:
+    from services.constant_time import constant_time_compare
     from services.sidecar.bridge_contract import (  # type: ignore
         BridgeScope,
         DeviceToken,
@@ -173,7 +175,9 @@ class BridgeTokenStore:
         # IMPORTANT: keep lookup on bounded constant-time comparison instead of
         # a derived hash index; hashing the presented token is the residual sink.
         for token_id, token in self._tokens.items():
-            if secrets.compare_digest(token.device_token, token_value):
+            # IMPORTANT: token_value is request-controlled; secrets.compare_digest(str, str)
+            # raises TypeError on non-ASCII input, so compare through the byte-safe helper.
+            if constant_time_compare(token.device_token, token_value):
                 return token_id, token
         return None, None
 

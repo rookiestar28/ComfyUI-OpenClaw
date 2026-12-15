@@ -14,6 +14,7 @@ from typing import Optional, Tuple
 
 from .config import ConnectorConfig
 from .path_validation import PathInput, require_concrete_path
+from .security_profile import constant_time_compare
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,9 @@ class MediaStore:
             expected_sig = hmac.new(
                 self._secret, payload_str.encode(), hashlib.sha256
             ).hexdigest()
-            if not hmac.compare_digest(sig, expected_sig):
+            # IMPORTANT: `sig` comes from a request URL; compare it as bytes so a non-ASCII value is
+            # a mismatch (and logged as one) instead of a TypeError swallowed by the broad catch.
+            if not constant_time_compare(sig, expected_sig):
                 logger.warning("Invalid media token signature")
                 return None
 

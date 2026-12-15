@@ -37,7 +37,7 @@ from typing import Any, Dict, Optional
 
 from ..config import ConnectorConfig
 from ..router import CommandRouter
-from ..security_profile import AllowlistPolicy, ReplayGuard
+from ..security_profile import AllowlistPolicy, ReplayGuard, constant_time_compare
 from .slack_delivery_handlers import SlackDeliveryMixin
 from .slack_ingress_handlers import SlackIngressMixin
 from .slack_installation_handlers import SlackInstallationMixin
@@ -197,7 +197,9 @@ def verify_slack_signature(
         ).hexdigest()
     )
 
-    return hmac.compare_digest(expected, signature)
+    # IMPORTANT: `signature` is a request-controlled header; hmac.compare_digest(str, str)
+    # raises TypeError on non-ASCII input instead of rejecting the request.
+    return constant_time_compare(expected, signature)
 
 
 # -- Slack adapter ----------------------------------------------------------

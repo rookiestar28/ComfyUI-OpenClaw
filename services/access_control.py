@@ -4,7 +4,6 @@ Provides secure-by-default access policies for observability endpoints.
 """
 
 import datetime
-import hmac
 import ipaddress
 import logging
 import uuid
@@ -17,6 +16,7 @@ try:
 except ImportError:
     web = None
 
+from .constant_time import constant_time_compare
 from .env_aliases import get_env_value
 from .legacy_compat import (
     ADMIN_TOKEN_HEADERS,
@@ -213,8 +213,12 @@ def resolve_token_info(request) -> Optional[TokenInfo]:
     # Admin
     admin_token = (get_env_value("OPENCLAW_ADMIN_TOKEN", default="") or "").strip()
 
+    # CRITICAL: keep the `admin_token and client_token` guard. The helper treats two empty
+    # strings as equal, so without it an anonymous request would match an unconfigured admin
+    # token and receive env-admin. Compare through the helper, never with
+    # hmac.compare_digest(str, str): it raises TypeError on a non-ASCII header value.
     if admin_token and client_token:
-        if hmac.compare_digest(client_token, admin_token):
+        if constant_time_compare(client_token, admin_token):
             # IMPORTANT: keep request_tenant propagation here.
             # Multi-tenant env-token requests must retain header-derived tenant context.
             return TokenInfo(
@@ -229,10 +233,11 @@ def resolve_token_info(request) -> Optional[TokenInfo]:
         get_env_value("OPENCLAW_OBSERVABILITY_TOKEN", default="") or ""
     ).strip()
 
+    # CRITICAL: same guard as above; the helper returns True for two empty strings.
     if obs_token and client_token:
         # Note: If admin header was sent but matched Obs token, we accept it as Obs role?
         # Ideally strict separation, but for now match value.
-        if hmac.compare_digest(client_token, obs_token):
+        if constant_time_compare(client_token, obs_token):
             return TokenInfo(
                 token_id="env-obs",
                 role=AuthTier.OBSERVABILITY,
@@ -445,7 +450,7 @@ def require_observability_access(request) -> Tuple[bool, Optional[str]]:
         client_token, _used_legacy = get_header_alias_value(
             request.headers, OBS_TOKEN_HEADERS, logger=logger
         )
-        if hmac.compare_digest(client_token, expected_token):
+        if constant_time_compare(client_token, expected_token):
             return True, None
         return False, "Invalid or missing observability token."
 
@@ -470,7 +475,7 @@ def require_admin_token(request) -> Tuple[bool, Optional[str]]:
         client_token, _used_legacy = get_header_alias_value(
             request.headers, ADMIN_TOKEN_HEADERS, logger=logger
         )
-        if hmac.compare_digest(client_token, expected_token):
+        if constant_time_compare(client_token, expected_token):
             return True, None
         return False, "Invalid admin token."
 

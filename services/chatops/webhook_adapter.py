@@ -12,6 +12,7 @@ import json
 import time
 from typing import Any, Dict, Optional
 
+from ..constant_time import constant_time_compare
 from ..env_aliases import get_env_value
 from .session_scope import build_scope_key
 from .transport_contract import (
@@ -175,4 +176,6 @@ class WebhookTransportAdapter(TransportAdapter):
 
         expected = hmac.new(secret.encode(), payload_bytes, hashlib.sha256).hexdigest()
 
-        return hmac.compare_digest(signature, expected)
+        # IMPORTANT: `signature` is a request-controlled header; hmac.compare_digest(str, str)
+        # would raise TypeError on non-ASCII input instead of rejecting the request.
+        return constant_time_compare(signature, expected)

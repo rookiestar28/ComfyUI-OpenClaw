@@ -12,6 +12,11 @@ import hmac
 import logging
 from typing import Mapping, Optional, Protocol, Tuple
 
+# IMPORTANT: ``constant_time_compare`` lives in the leaf ``constant_time`` module and is
+# re-exported here under its historical name. Defining it in this module would make every
+# importer of the helper (``access_control`` included) join the security-telemetry import
+# cycle through this module's lazy ``security_telemetry`` import.
+from .constant_time import constant_time_compare
 from .env_aliases import EnvLookupMode, get_env_value
 from .legacy_compat import (
     WEBHOOK_NONCE_HEADERS,
@@ -105,11 +110,6 @@ def should_require_replay_protection() -> bool:
     return val in ("1", "true", "yes")
 
 
-def constant_time_compare(a: str, b: str) -> bool:
-    """Constant-time string comparison to prevent timing attacks."""
-    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
-
-
 def verify_bearer(request: RequestLike) -> Tuple[bool, str]:
     """
     Verify Bearer token authentication.
@@ -172,7 +172,7 @@ def verify_hmac(request: RequestLike, raw_body: bytes) -> Tuple[bool, str]:
     # Compute expected signature
     expected_sig = hmac.new(secret, raw_body, hashlib.sha256).hexdigest()
 
-    if not hmac.compare_digest(provided_sig.lower(), expected_sig.lower()):
+    if not constant_time_compare(provided_sig.lower(), expected_sig.lower()):
         return False, "invalid_signature"
 
     # Replay Protection (S2.1)
