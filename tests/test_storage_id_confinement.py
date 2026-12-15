@@ -10,7 +10,9 @@ treats a hostile id as "not found" and leaves the outside file untouched.
 
 import json
 import os
+import subprocess
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -65,8 +67,62 @@ def hostile_ids(victim_stem: str) -> list[str]:
         "x" * (STORAGE_ID_MAX_LENGTH + 1),
         "NUL",
         "con.backup",
+        "COM1.json",
+        f"\\\\host\\share\\{VICTIM_NAME}",  # UNC
+        f"\\\\?\\C:\\{VICTIM_NAME}",  # extended-length prefix
+        f"{VICTIM_NAME} ",  # trailing space
+        f"{VICTIM_NAME}:stream",
+        # Look-alikes: NFKC folds these to "../victim", so a normalising layer
+        # between the route and the store must not turn them into a traversal.
+        unicodedata.normalize("NFKD", "\uff0e\uff0e\uff0f") + VICTIM_NAME,
+        "\uff0e\uff0e\uff0f" + VICTIM_NAME,
+        "\u2025/" + VICTIM_NAME,
+        "caf\u00e9",
     ]
     return ids
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+def assert_outside_repository(path: Path) -> None:
+    """Fail loudly when TMP/TEMP points into the checkout.
+
+    GUARD: the link tests below create a link and remove it again. A link inside the
+    repository (or any worktree) could be followed by a later recursive delete, so a
+    temp root under the repository is refused instead of skipped.
+    """
+    real = Path(os.path.realpath(path))
+    if real == REPOSITORY_ROOT or REPOSITORY_ROOT in real.parents:
+        raise AssertionError("test temp root is inside the repository: " + str(real))
+
+
+def make_directory_link(link: Path, target: Path) -> None:
+    """Create a directory link (junction on Windows, symlink elsewhere).
+
+    Both paths must lie in the same temporary directory; the target is a directory
+    created by the test itself.
+    """
+    assert link.parent == target.parent or target.parent in link.parents
+    if os.name == "nt":
+        result = subprocess.run(  # noqa: S603 - fixed argv, paths made by the test
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+    else:
+        os.symlink(target, link, target_is_directory=True)
+
+
+def remove_directory_link(link: Path) -> None:
+    """Remove only the link, then assert that it is gone, before any tree removal."""
+    if os.name == "nt":
+        os.rmdir(link)  # on a junction this removes the junction, not its target
+    else:
+        os.unlink(link)
+    assert not os.path.lexists(link), "link still present after removal"
 
 
 class StorageIdWorkspace:
@@ -75,6 +131,7 @@ class StorageIdWorkspace:
     def __init__(self, store_subdir: str):
         self._tmp = tempfile.TemporaryDirectory(prefix="openclaw_storage_id_")
         self.root = Path(self._tmp.name)
+        assert_outside_repository(self.root)
         self.store_dir = self.root / store_subdir
         self.store_dir.mkdir()
         self.victim = self.root / f"{VICTIM_NAME}.json"
@@ -230,6 +287,91 @@ class TestStoresRefuseHostileIds(unittest.TestCase):
         self.assertTrue(store.update_experiment("exp_1a2b3c4d", "run_1", status="ok"))
         loaded = store.get_plan("exp_1a2b3c4d")
         self.assertEqual(loaded["results"]["run_1"]["status"], "ok")
+
+
+class TestStoresRefuseLinkedEntries(unittest.TestCase):
+    """A directory link named ``<id>.json`` inside a store points outside it.
+
+    Windows uses a junction (no privilege needed), other platforms a symlink. The link
+    target is a directory made inside the same temporary directory; the link is removed
+    first and asserted gone, and only then is the temporary tree removed.
+    """
+
+    def _prepare(self, subdir: str):
+        work = StorageIdWorkspace(subdir)
+        outside_dir = work.root / "outside_dir"
+        outside_dir.mkdir()
+        marker = outside_dir / "marker.txt"
+        marker.write_text("keep", encoding="utf-8")
+        link = work.store_dir / "evil.json"
+        make_directory_link(link, outside_dir)
+
+        def cleanup():
+            # Order is pinned by test_cleanup_order_removes_the_link_first.
+            if os.path.lexists(link):
+                remove_directory_link(link)
+            work.cleanup()
+
+        self.addCleanup(cleanup)
+        return work, link, marker
+
+    def _assert_intact(self, link: Path, marker: Path) -> None:
+        self.assertTrue(os.path.lexists(link))
+        self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_preset_store(self):
+        work, link, marker = self._prepare("presets")
+        store = PresetStore(storage_dir=work.store_dir)
+        self.assertIsNone(store.get_preset("evil"))
+        self.assertFalse(store.delete_preset("evil"))
+        forged = Preset.new("forged", {"text": "x"}, category="prompt")
+        forged.id = "evil"
+        self.assertFalse(store.save_preset(forged))
+        self._assert_intact(link, marker)
+        self.assertEqual([p.name for p in work.root.iterdir() if p.is_file()], [])
+
+    def test_rewrite_recipe_store(self):
+        work, link, marker = self._prepare("recipes")
+        store = RewriteRecipeStore(storage_dir=work.store_dir)
+        self.assertIsNone(store.get_recipe("evil"))
+        self.assertFalse(store.delete_recipe("evil"))
+        forged = RewriteRecipe.new(
+            name="forged",
+            prompt_template="x",
+            operations=[{"path": "/1/inputs/text", "value": "x"}],
+        )
+        forged.id = "evil"
+        with self.assertRaises(RecipeValidationError):
+            store.save_recipe(forged)
+        self._assert_intact(link, marker)
+
+    def test_parameter_lab_experiment_store(self):
+        work, link, marker = self._prepare("experiments")
+        store = ExperimentStore(work.root)
+        self.assertIsNone(store.get_plan("evil"))
+        self.assertFalse(store.update_experiment("evil", "run_1", status="ok"))
+        self._assert_intact(link, marker)
+
+    def test_cleanup_order_removes_the_link_first(self):
+        work = StorageIdWorkspace("store")
+        target = work.root / "target_dir"
+        target.mkdir()
+        (target / "keep.txt").write_text("keep", encoding="utf-8")
+        link = work.store_dir / "link_dir"
+        make_directory_link(link, target)
+        self.assertTrue(os.path.lexists(link))
+        remove_directory_link(link)
+        self.assertFalse(os.path.lexists(link))
+        # The target survived the link-only removal.
+        self.assertTrue((target / "keep.txt").exists())
+        work.cleanup()
+
+    def test_temp_root_is_outside_the_repository(self):
+        work = StorageIdWorkspace("store")
+        self.addCleanup(work.cleanup)
+        with self.assertRaises(AssertionError):
+            assert_outside_repository(REPOSITORY_ROOT / "tests")
+        assert_outside_repository(work.root)
 
 
 @unittest.skipIf(web is None, "aiohttp not installed")
