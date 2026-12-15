@@ -46,8 +46,10 @@ function collectWidgets(graph) {
 }
 
 // A host either keeps one graph object per workflow (the active object is replaced) or reconfigures
-// one shared graph object with the other workflow (only its id and nodes change).
-function installHost(model) {
+// one shared graph object with the other workflow (only its id and nodes change). `queueShape` is
+// where the host keeps its queue busy flag: "legacy" on the app object (the default), "moved" on a
+// private submission object, or "unknown" when the host exposes no readable flag at all.
+function installHost(model, queueShape = "legacy") {
     const bus = new EventTarget();
     Object.assign(api, {
         addEventListener: bus.addEventListener.bind(bus),
@@ -91,8 +93,9 @@ function installHost(model) {
     };
     host.activate("first");
 
+    if (queueShape === "legacy") app.processingQueue = false;
+    if (queueShape === "moved") app.queueSubmission = { processingQueue: false };
     Object.assign(app, {
-        processingQueue: false,
         queueItems: [],
         nextRequestId: 1,
         async queuePrompt(number, batchCount = 1) {
@@ -100,9 +103,10 @@ function installHost(model) {
             const requestId = this.nextRequestId++;
             this.queueItems.push({ requestId, number, batchCount });
             api.dispatchCustomEvent("promptQueueing", { requestId, batchCount });
-            if (this.processingQueue) return false;
+            const busyHolder = queueShape === "moved" ? this.queueSubmission : this;
+            if (busyHolder.processingQueue) return false;
 
-            this.processingQueue = true;
+            busyHolder.processingQueue = true;
             // This host collects its widget hooks when the queue call starts, before its async
             // preamble; that is the situation in which a tab switch can still reach beforeQueued.
             const hooked = collectWidgets(host.activeGraph());
@@ -128,7 +132,7 @@ function installHost(model) {
                     });
                 }
             } finally {
-                this.processingQueue = false;
+                busyHolder.processingQueue = false;
             }
             if (host.afterFirstQueue) {
                 const callback = host.afterFirstQueue;
@@ -339,5 +343,55 @@ describe.each(["per-workflow", "shared-graph"])("Parameter Lab workflow binding 
             kind: "error",
             text: "Parameter Lab validation failed: invalid_payload",
         });
+    });
+});
+
+const QUEUE_UNAVAILABLE_MESSAGE =
+    "This ComfyUI frontend's queue cannot be observed; Parameter Lab runs are disabled.";
+
+describe("Parameter Lab sweep against the host queue state", () => {
+    beforeEach(() => {
+        hostCalls.banners.length = 0;
+        vi.stubGlobal("confirm", () => true);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        ParameterLabTab.dispose();
+        for (const key of Object.keys(app)) delete app[key];
+        for (const key of Object.keys(api)) delete api[key];
+        document.body.replaceChildren();
+    });
+
+    it("runs a whole sweep on a host that keeps its busy flag on the submission object", async () => {
+        const host = installHost("per-workflow", "moved");
+        mountTab();
+        await ParameterLabTab.generatePlan();
+        await runSweep();
+
+        expect("processingQueue" in app).toBe(false);
+        expect(host.queueCalls).toBe(2);
+        expect([host.seed("first"), host.seed("second")]).toEqual([222, 200]);
+        expect(runStatuses().every((text) => text.startsWith("Queued"))).toBe(true);
+        expect(lastBanner()).toEqual({ kind: "success", text: "All runs queued. Monitoring progress..." });
+    });
+
+    it("stops after the first run and explains once when the host queue cannot be observed", async () => {
+        const host = installHost("per-workflow", "unknown");
+        mountTab();
+        await ParameterLabTab.generatePlan();
+        await runSweep();
+
+        // Nothing reached the host: the window was refused before any enqueue.
+        expect(host.queueCalls).toBe(0);
+        // The first run failed and the rest of the sweep was dropped, not retried one by one.
+        expect(runStatuses()).toEqual(["Queue Failed", "Pending"]);
+        expect(host.runUpdates).toEqual([{ path: "0", body: { status: "failed" } }]);
+        expect(
+            hostCalls.banners.filter((banner) => banner.text === QUEUE_UNAVAILABLE_MESSAGE),
+        ).toEqual([{ kind: "error", text: QUEUE_UNAVAILABLE_MESSAGE }]);
+        expect(lastBanner()).toEqual({ kind: "error", text: QUEUE_UNAVAILABLE_MESSAGE });
+        expect(ParameterLabTab.isRunning).toBe(false);
     });
 });

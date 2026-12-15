@@ -27,6 +27,8 @@ const WORKFLOW_CHANGED_MESSAGE =
     "The workflow changed. Return to the original workflow or rebuild the plan.";
 const PLAN_WORKFLOW_CHANGED_MESSAGE =
     "The workflow changed while the plan was being built. Rebuild the plan from the current workflow.";
+const HOST_QUEUE_UNAVAILABLE_MESSAGE =
+    "This ComfyUI frontend's queue cannot be observed; Parameter Lab runs are disabled.";
 
 /**
  * F52: Parameter Lab Tab
@@ -800,6 +802,7 @@ export const ParameterLabTab = {
         const signal = this._runController.signal;
         const binding = this._graphBinding;
         let workflowChanged = false;
+        let hostQueueUnavailable = false;
 
         try {
             for (let i = 0; i < this.plan.runs.length; i++) {
@@ -867,6 +870,18 @@ export const ParameterLabTab = {
                         workflowChanged = true;
                         break;
                     }
+                    if (error?.code === "host_queue_state_unavailable") {
+                        // The host's queue state cannot be observed, so every remaining run would fail
+                        // the same way: stop after the first one and explain once.
+                        statusSpan.className = "run-status error";
+                        statusSpan.textContent = "Queue Failed";
+                        await this._updateRun(i, { status: "failed" });
+                        console.error("[OpenClaw] Parameter Lab queue failed", {
+                            code: "host_queue_state_unavailable",
+                        });
+                        hostQueueUnavailable = true;
+                        break;
+                    }
                     statusSpan.className = "run-status error";
                     statusSpan.textContent = "Queue Failed";
                     await this._updateRun(i, { status: "failed" });
@@ -883,6 +898,9 @@ export const ParameterLabTab = {
                 // Runs queued before the change keep being monitored; the rest of the sweep is dropped.
                 if (this._activePromptIds.size === 0) this.isRunning = false;
                 openclawUI.showBanner("error", WORKFLOW_CHANGED_MESSAGE);
+            } else if (hostQueueUnavailable && !signal.aborted) {
+                if (this._activePromptIds.size === 0) this.isRunning = false;
+                openclawUI.showBanner("error", HOST_QUEUE_UNAVAILABLE_MESSAGE);
             } else if (!signal.aborted) {
                 if (this._queuedRunCount > 0 && this._activePromptIds.size > 0) {
                     openclawUI.showBanner(

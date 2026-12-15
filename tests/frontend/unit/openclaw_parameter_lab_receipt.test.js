@@ -25,7 +25,10 @@ function createFakeGraph(id = "workflow-a") {
   };
 }
 
-function createHostFixture({ updateUi = () => Promise.resolve() } = {}) {
+// `shape` selects where the host keeps its queue busy flag: "legacy" is the app object (frontend up
+// to v1.61.11, the default so existing cases are unchanged), "moved" is the private QueueSubmission
+// object (v1.61.12 and later) with no app-level flag at all.
+function createHostFixture({ updateUi = () => Promise.resolve(), shape = "legacy" } = {}) {
   const api = new FakeApi();
   const submissions = [];
   const beforeQueuedSpy = vi.fn();
@@ -41,15 +44,18 @@ function createHostFixture({ updateUi = () => Promise.resolve() } = {}) {
   const app = {
     graph,
     rootGraph: graph,
-    processingQueue: false,
+    ...(shape === "moved"
+      ? { queueSubmission: { processingQueue: false } }
+      : { processingQueue: false }),
     queueItems: [],
     async queuePrompt(number, batchCount = 1) {
       const requestId = nextRequestId++;
       this.queueItems.push({ requestId, number, batchCount });
       api.emit("promptQueueing", { requestId, batchCount });
-      if (this.processingQueue) return false;
+      const busyHolder = shape === "moved" ? this.queueSubmission : this;
+      if (busyHolder.processingQueue) return false;
 
-      this.processingQueue = true;
+      busyHolder.processingQueue = true;
       await Promise.resolve();
       // Models the host's async preamble, during which the user can switch workflow tabs.
       hooks.afterPreamble?.();
@@ -78,7 +84,7 @@ function createHostFixture({ updateUi = () => Promise.resolve() } = {}) {
           });
         }
       } finally {
-        this.processingQueue = false;
+        busyHolder.processingQueue = false;
       }
       return true;
     },
@@ -763,4 +769,308 @@ describe("Parameter Lab host-contract characterization", () => {
     expect(coordinator.debugSnapshot()).toMatchObject({ activeAttempts: 0, installed: false });
     coordinator.dispose();
   });
+
+  it("ends a batch the host stopped on a workflow change as failed with a named code, never as a success", async () => {
+    // The host announces the request, the workflow changes before the first beforeQueued, and the host
+    // then gives up without ever dispatching promptQueued: nothing was serialized for this run.
+    const fixture = createHostFixture({ shape: "moved" });
+    const other = createFakeGraph("workflow-b");
+    const otherSerializer = other.onSerialize;
+    fixture.app.queuePrompt = function () {
+      fixture.api.emit("promptQueueing", { requestId: 51, batchCount: 1 });
+      fixture.switchWorkflow(other);
+      fixture.widget.beforeQueued({ isPartialExecution: false });
+      return false;
+    };
+    const coordinator = createCoordinator(fixture, [firstId]);
+
+    await expect(
+      coordinator.queue({
+        experimentId: "exp-batch-stopped",
+        runId: "0",
+        widget: fixture.widget,
+        binding: captureGraphBinding(fixture.app),
+      }),
+    ).rejects.toMatchObject({ code: "workflow_changed" });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fixture.submissions).toHaveLength(0);
+    expect(other.onSerialize).toBe(otherSerializer);
+    expect(other.extra).toEqual({ preserved: true });
+    expect(coordinator.debugSnapshot()).toEqual({
+      activeAttempts: 0,
+      pendingRequests: 0,
+      lifecycleSubscriptions: 0,
+      installed: false,
+    });
+    coordinator.dispose();
+  });
+
+  it("fails closed with missing_request_boundary on a moved-shape host that refuses before announcing a request", async () => {
+    const fixture = createHostFixture({ shape: "moved" });
+    const serializer = fixture.graph.onSerialize;
+    const serialize = vi.spyOn(fixture.graph, "serialize");
+    fixture.app.queuePrompt = function () {
+      return false;
+    };
+    const coordinator = createCoordinator(fixture, [firstId]);
+
+    await expect(
+      coordinator.queue({
+        experimentId: "exp-moved-refusal",
+        runId: "0",
+        widget: fixture.widget,
+        binding: captureGraphBinding(fixture.app),
+      }),
+    ).rejects.toMatchObject({ code: "missing_request_boundary" });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expectNothingWritten(fixture, serializer, serialize);
+    expect(fixture.app.queueSubmission.processingQueue).toBe(false);
+    coordinator.dispose();
+  });
+});
+
+// The host moved its queue busy flag from the app object to a private submission object. These cases
+// pin that a queue window opens only on a host observed to be idle in either shape, and that a host
+// whose state cannot be read is refused with its own code before anything is enqueued.
+describe.each(["legacy", "moved"])("Parameter Lab host queue state on a %s-shape host", (shape) => {
+  const ids = [
+    "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1",
+    "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2",
+  ];
+
+  function createCoordinator(fixture, queue = ids) {
+    let next = 0;
+    return createParameterLabReceiptCoordinator({
+      app: fixture.app,
+      api: fixture.api,
+      uuidFactory: () => queue[next++],
+      timeoutMs: 1000,
+    });
+  }
+
+  const busyHolder = (fixture) =>
+    shape === "moved" ? fixture.app.queueSubmission : fixture.app;
+
+  it("settles the matching native receipt on an idle host", async () => {
+    const fixture = createHostFixture({ shape });
+    // The moved shape carries no app-level flag at all; the fixture must not fake one.
+    expect("processingQueue" in fixture.app).toBe(shape === "legacy");
+    const coordinator = createCoordinator(fixture);
+
+    // Collect the outcome instead of throwing, so a refusal of an idle host reads as a diff of
+    // `{ code, submissions }`: the defect was a closed failure code with zero submissions.
+    let refusalCode = null;
+    const receipt = await coordinator
+      .queue({
+        experimentId: "exp-idle",
+        runId: "0",
+        widget: fixture.widget,
+        binding: captureGraphBinding(fixture.app),
+      })
+      .catch((error) => {
+        refusalCode = error?.code ?? "unknown";
+        return null;
+      });
+    expect({ refusalCode, submissions: fixture.submissions.length }).toEqual({
+      refusalCode: null,
+      submissions: 1,
+    });
+
+    expect(receipt.promptId).toBe(ids[0]);
+    expect(fixture.submissions).toEqual([
+      expect.objectContaining({
+        promptId: ids[0],
+        marker: { version: 1, prompt_id: ids[0] },
+      }),
+    ]);
+    expect(busyHolder(fixture).processingQueue).toBe(false);
+    receipt.release();
+    coordinator.dispose();
+  });
+
+  it("opens a new window for each sequential run once the host owner settled", async () => {
+    const fixture = createHostFixture({ shape });
+    const coordinator = createCoordinator(fixture);
+
+    const first = await coordinator.queue({
+      experimentId: "exp-sequential-shape",
+      runId: "0",
+      widget: fixture.widget,
+      binding: captureGraphBinding(fixture.app),
+    });
+    expect(busyHolder(fixture).processingQueue).toBe(false);
+    const second = await coordinator.queue({
+      experimentId: "exp-sequential-shape",
+      runId: "1",
+      widget: fixture.widget,
+      binding: captureGraphBinding(fixture.app),
+    });
+
+    expect([first.promptId, second.promptId]).toEqual(ids);
+    first.release();
+    second.release();
+    coordinator.dispose();
+  });
+
+  it("correlates two overlapping runs inside one window without re-reading the busy flag", async () => {
+    const fixture = createHostFixture({ shape });
+    const coordinator = createCoordinator(fixture);
+
+    const first = coordinator.queue({
+      experimentId: "exp-overlap-shape",
+      runId: "0",
+      widget: fixture.widget,
+      binding: captureGraphBinding(fixture.app),
+    });
+    const second = coordinator.queue({
+      experimentId: "exp-overlap-shape",
+      runId: "1",
+      widget: fixture.widget,
+      binding: captureGraphBinding(fixture.app),
+    });
+    const [firstReceipt, secondReceipt] = await Promise.all([first, second]);
+
+    expect([firstReceipt.promptId, secondReceipt.promptId]).toEqual(ids);
+    expect(fixture.submissions.map((entry) => entry.marker?.prompt_id).sort()).toEqual(
+      [...ids].sort(),
+    );
+    firstReceipt.release();
+    secondReceipt.release();
+    coordinator.dispose();
+  });
+
+  it("refuses a busy host with host_queue_unobserved_busy before anything is enqueued", async () => {
+    const fixture = createHostFixture({ shape });
+    busyHolder(fixture).processingQueue = true;
+    const queuePrompt = vi.spyOn(fixture.app, "queuePrompt");
+    const coordinator = createCoordinator(fixture);
+
+    await expect(
+      coordinator.queue({
+        experimentId: "exp-busy-shape",
+        runId: "0",
+        widget: fixture.widget,
+        binding: captureGraphBinding(fixture.app),
+      }),
+    ).rejects.toMatchObject({ code: "host_queue_unobserved_busy" });
+
+    expect(queuePrompt).not.toHaveBeenCalled();
+    expect(fixture.app.queueItems).toEqual([]);
+    expect(fixture.submissions).toEqual([]);
+    expect(fixture.widget.beforeQueued).toBe(fixture.beforeQueuedSpy);
+    expect(fixture.widget.afterQueued).toBe(fixture.afterQueuedSpy);
+    expect(coordinator.debugSnapshot()).toMatchObject({ activeAttempts: 0, installed: false });
+    coordinator.dispose();
+  });
+});
+
+describe("Parameter Lab host queue state that cannot be observed", () => {
+  const id = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+  const unknownShapes = [
+    [
+      "no busy flag anywhere",
+      "legacy",
+      (app) => {
+        delete app.processingQueue;
+      },
+    ],
+    [
+      "a submission object without a flag",
+      "moved",
+      (app) => {
+        app.queueSubmission = {};
+      },
+    ],
+    [
+      "a null submission object",
+      "moved",
+      (app) => {
+        app.queueSubmission = null;
+      },
+    ],
+    [
+      "a non-boolean app-level flag",
+      "legacy",
+      (app) => {
+        app.processingQueue = "false";
+      },
+    ],
+    [
+      "a non-boolean submission flag",
+      "moved",
+      (app) => {
+        app.queueSubmission.processingQueue = 0;
+      },
+    ],
+    [
+      "an app-level accessor that throws",
+      "legacy",
+      (app) => {
+        Object.defineProperty(app, "processingQueue", {
+          configurable: true,
+          get() {
+            throw new Error("private host detail");
+          },
+        });
+      },
+    ],
+    [
+      "a submission accessor that throws",
+      "moved",
+      (app) => {
+        Object.defineProperty(app, "queueSubmission", {
+          configurable: true,
+          get() {
+            throw new Error("private host detail");
+          },
+        });
+      },
+    ],
+  ];
+
+  it.each(unknownShapes)(
+    "refuses %s with host_queue_state_unavailable before anything is enqueued",
+    async (_name, shape, mutate) => {
+      const fixture = createHostFixture({ shape });
+      mutate(fixture.app);
+      const queuePrompt = vi.spyOn(fixture.app, "queuePrompt");
+      const coordinator = createParameterLabReceiptCoordinator({
+        app: fixture.app,
+        api: fixture.api,
+        uuidFactory: () => id,
+        timeoutMs: 1000,
+      });
+
+      let failure;
+      await coordinator
+        .queue({
+          experimentId: "exp-unknown-shape",
+          runId: "0",
+          widget: fixture.widget,
+          binding: captureGraphBinding(fixture.app),
+        })
+        .catch((error) => {
+          failure = error;
+        });
+
+      expect(failure?.code).toBe("host_queue_state_unavailable");
+      // The host's own exception text can carry private detail and must not cross the boundary.
+      expect(String(failure?.message)).not.toContain("private host detail");
+      expect(queuePrompt).not.toHaveBeenCalled();
+      expect(fixture.app.queueItems).toEqual([]);
+      expect(fixture.submissions).toEqual([]);
+      expect(fixture.widget.beforeQueued).toBe(fixture.beforeQueuedSpy);
+      expect(fixture.widget.afterQueued).toBe(fixture.afterQueuedSpy);
+      expect(fixture.graph.extra).toEqual({ preserved: true });
+      expect(coordinator.debugSnapshot()).toEqual({
+        activeAttempts: 0,
+        pendingRequests: 0,
+        lifecycleSubscriptions: 0,
+        installed: false,
+      });
+      coordinator.dispose();
+    },
+  );
 });

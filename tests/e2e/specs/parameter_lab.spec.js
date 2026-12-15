@@ -1,6 +1,115 @@
 import { test, expect } from '@playwright/test';
 import { mockComfyUiCore, waitForOpenClawReady, clickTab } from '../utils/helpers.js';
 
+const QUEUE_UNAVAILABLE_TEXT =
+    "This ComfyUI frontend's queue cannot be observed; Parameter Lab runs are disabled.";
+
+// Installs a host whose queue busy flag lives where `queueShape` says: 'legacy' on the app object,
+// 'moved' on a private submission object (no app-level flag at all), or 'unknown' (no readable flag).
+// The sweep endpoint answers with one run per value in `values`.
+async function installQueueStateHost(page, queueShape, values) {
+    await page.evaluate(async ({ shape, planValues }) => {
+        const mod = await import('/web/openclaw_api.js');
+        const { api } = await import('/scripts/api.js');
+        const receiptMod = await import('/web/openclaw_parameter_lab_receipt.js');
+        window.__labRunUpdates = [];
+        window.__labQueueCalls = 0;
+        window.__labSubmittedPromptIds = [];
+        window.app.rootGraph = window.app.graph;
+        delete window.app.processingQueue;
+        delete window.app.queueSubmission;
+        if (shape === 'legacy') window.app.processingQueue = false;
+        if (shape === 'moved') window.app.queueSubmission = { processingQueue: false };
+        window.app.queueItems = [];
+        window.app.nextQueueRequestId = 1;
+        window.app.graph.serialize = function () {
+            const data = { nodes: [], extra: {} };
+            this.onSerialize?.(data);
+            return data;
+        };
+        window.app.queuePrompt = async function (number, batchCount = 1) {
+            window.__labQueueCalls += 1;
+            const requestId = this.nextQueueRequestId++;
+            this.queueItems.push({ requestId, number, batchCount });
+            api.dispatchCustomEvent('promptQueueing', { requestId, batchCount });
+            const busyHolder = shape === 'moved' ? this.queueSubmission : this;
+            if (busyHolder.processingQueue) return false;
+
+            busyHolder.processingQueue = true;
+            await Promise.resolve();
+            try {
+                while (this.queueItems.length) {
+                    const request = this.queueItems.pop();
+                    let queuedCount = 0;
+                    for (let index = 0; index < request.batchCount; index += 1) {
+                        for (const node of this.graph._nodes) {
+                            for (const widget of node.widgets || []) {
+                                widget.beforeQueued?.({ isPartialExecution: false });
+                            }
+                        }
+                        const workflow = this.graph.serialize();
+                        const marker = workflow.extra?.[receiptMod.PARAMETER_LAB_RECEIPT_KEY];
+                        if (!marker?.prompt_id) throw new Error('missing receipt marker');
+                        delete workflow.extra[receiptMod.PARAMETER_LAB_RECEIPT_KEY];
+                        window.__labSubmittedPromptIds.push(marker.prompt_id);
+                        for (const node of this.graph._nodes) {
+                            for (const widget of node.widgets || []) {
+                                widget.afterQueued?.({ isPartialExecution: false });
+                            }
+                        }
+                        queuedCount += 1;
+                    }
+                    api.dispatchCustomEvent('promptQueued', {
+                        requestId: request.requestId,
+                        batchCount: queuedCount,
+                        number: request.number
+                    });
+                }
+            } finally {
+                busyHolder.processingQueue = false;
+            }
+            return true;
+        };
+
+        const originalFetch = mod.openclawApi.fetch.bind(mod.openclawApi);
+        mod.openclawApi.fetch = async (url, options = {}) => {
+            const normalizedPath = String(url || '').replace(/^\/moltbot/, '/openclaw');
+            if (normalizedPath.endsWith('/lab/sweep')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    data: {
+                        plan: {
+                            experiment_id: 'exp_queue_state',
+                            dimensions: [
+                                { node_id: 10, widget_name: 'seed', values: planValues, strategy: 'grid' }
+                            ],
+                            runs: planValues.map((value) => ({ '10.seed': value }))
+                        }
+                    }
+                };
+            }
+            if (normalizedPath.includes('/lab/experiments/exp_queue_state/runs/')) {
+                window.__labRunUpdates.push(JSON.parse(options?.body || '{}'));
+                return { ok: true, status: 200, data: {} };
+            }
+            return originalFetch(url, options);
+        };
+    }, { shape: queueShape, planValues: values });
+}
+
+async function buildSeedPlan(page, values) {
+    await page.click('#lab-add-dim');
+    await page.selectOption('.dim-node-select', { value: '10' });
+    await page.selectOption('.dim-widget-select', { value: 'seed' });
+    for (const value of values) {
+        await page.fill('.dim-manual-input', String(value));
+        await page.press('.dim-manual-input', 'Enter');
+    }
+    await page.click('#lab-generate');
+    await expect(page.locator('#lab-run-all')).toBeVisible();
+}
+
 test.describe('Parameter Lab - Dynamic Dimensions', () => {
     test.beforeEach(async ({ page }) => {
         // 1. Setup mock environment
@@ -591,6 +700,36 @@ test.describe('Parameter Lab - Dynamic Dimensions', () => {
             listenerBalance: 0,
             parameterPaneChildren: 0
         });
+    });
+
+    test('queues a run on a host that keeps its busy flag on the submission object', async ({ page }) => {
+        await installQueueStateHost(page, 'moved', [42]);
+        await buildSeedPlan(page, [42]);
+        expect(await page.evaluate(() => 'processingQueue' in window.app)).toBe(false);
+        await page.click('#lab-run-all');
+
+        await expect.poll(() => page.evaluate(() => window.__labQueueCalls)).toBe(1);
+        await expect(page.locator('.openclaw-lab-run-item .run-status')).toContainText('Queued');
+        const submitted = await page.evaluate(() => window.__labSubmittedPromptIds);
+        expect(submitted).toHaveLength(1);
+        const updates = await page.evaluate(() => window.__labRunUpdates);
+        expect(updates).toEqual([
+            expect.objectContaining({ status: 'queued', output: { prompt_id: submitted[0] } })
+        ]);
+    });
+
+    test('stops the sweep and explains once when the host queue cannot be observed', async ({ page }) => {
+        await installQueueStateHost(page, 'unknown', [42, 43]);
+        await buildSeedPlan(page, [42, 43]);
+        await page.click('#lab-run-all');
+
+        await expect(page.locator('.openclaw-banner')).toContainText(QUEUE_UNAVAILABLE_TEXT);
+        await expect(page.locator('.openclaw-lab-run-item .run-status')).toHaveText([
+            'Queue Failed',
+            'Pending'
+        ]);
+        expect(await page.evaluate(() => window.__labQueueCalls)).toBe(0);
+        expect(await page.evaluate(() => window.__labRunUpdates)).toEqual([{ status: 'failed' }]);
     });
 });
 

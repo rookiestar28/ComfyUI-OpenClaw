@@ -53,6 +53,28 @@ function safeCall(callback, thisArg, args) {
   return callback.apply(thisArg, args);
 }
 
+// IMPORTANT: a queue window may open only on a host observed to be idle. ComfyUI kept the busy flag
+// on the app object (`app.processingQueue`) up to frontend v1.61.11 and moved it into the private
+// `QueueSubmission` object (`app.queueSubmission.processingQueue`) from v1.61.12; the bundles of
+// 1.61.13 and 1.61.17 declare that object as a public field of the app. The host offers no public
+// busy state before the `submission` option of v1.62.2, which no published bundle carries, so this
+// read stays on host-private fields and treats anything unreadable as unknown.
+// Do not simplify it to either of these, which each fail in a concrete way:
+// - "a missing flag means busy" rejects every run on a moved host (the v1.61.12 defect);
+// - "a missing flag means idle" can open a window on a busy host and stamp another submission.
+// Only a boolean counts; anything else, including a throwing accessor, is an unknown shape.
+function readHostQueueBusy(app) {
+  try {
+    const legacy = app.processingQueue;
+    if (typeof legacy === "boolean") return { known: true, busy: legacy };
+    const moved = app.queueSubmission?.processingQueue;
+    if (typeof moved === "boolean") return { known: true, busy: moved };
+  } catch (_error) {
+    // Unknown shape: fall through. The error text is never surfaced (it can carry host detail).
+  }
+  return { known: false, busy: false };
+}
+
 class ParameterLabReceiptCoordinator {
   constructor({
     app,
@@ -156,8 +178,14 @@ class ParameterLabReceiptCoordinator {
     }
 
     const ownsNewWindow = !this.hostWindowOwned;
-    if (ownsNewWindow && this.app.processingQueue !== false) {
-      return Promise.reject(receiptError("host_queue_unobserved_busy"));
+    if (ownsNewWindow) {
+      const hostQueue = readHostQueueBusy(this.app);
+      if (!hostQueue.known) {
+        return Promise.reject(receiptError("host_queue_state_unavailable"));
+      }
+      if (hostQueue.busy) {
+        return Promise.reject(receiptError("host_queue_unobserved_busy"));
+      }
     }
     if (this.captureAttempt) {
       return Promise.reject(receiptError("request_capture_busy"));
