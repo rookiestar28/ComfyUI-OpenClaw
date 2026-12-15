@@ -1,16 +1,13 @@
 """Stored-item ids must stay plain file names in the preset, rewrite-recipe and
 parameter-lab stores.
 
-The id of a stored item is a route parameter, and each store turned it into a file
-name without checking it. An id such as ``../victim`` then made the store read,
-rewrite or delete a ``.json`` file outside its own directory. These tests keep the
-target files in the test's own temporary directory and assert that every store
-treats a hostile id as "not found" and leaves the outside file untouched.
+Every store treats a hostile id as "not found" (a refused save for a recipe) and
+leaves files outside its own directory untouched. The target files live in the
+test's own temporary directory.
 """
 
 import json
 import os
-import subprocess
 import tempfile
 import unicodedata
 import unittest
@@ -29,6 +26,12 @@ from services.rewrite_recipes import (
     RecipeValidationError,
     RewriteRecipe,
     RewriteRecipeStore,
+)
+from tests.directory_link_support import (
+    REPOSITORY_ROOT,
+    assert_outside_repository,
+    make_directory_link,
+    remove_directory_link,
 )
 
 try:
@@ -80,49 +83,6 @@ def hostile_ids(victim_stem: str) -> list[str]:
         "caf\u00e9",
     ]
     return ids
-
-
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-
-
-def assert_outside_repository(path: Path) -> None:
-    """Fail loudly when TMP/TEMP points into the checkout.
-
-    GUARD: the link tests below create a link and remove it again. A link inside the
-    repository (or any worktree) could be followed by a later recursive delete, so a
-    temp root under the repository is refused instead of skipped.
-    """
-    real = Path(os.path.realpath(path))
-    if real == REPOSITORY_ROOT or REPOSITORY_ROOT in real.parents:
-        raise AssertionError("test temp root is inside the repository: " + str(real))
-
-
-def make_directory_link(link: Path, target: Path) -> None:
-    """Create a directory link (junction on Windows, symlink elsewhere).
-
-    Both paths must lie in the same temporary directory; the target is a directory
-    created by the test itself.
-    """
-    assert link.parent == target.parent or target.parent in link.parents
-    if os.name == "nt":
-        result = subprocess.run(  # noqa: S603 - fixed argv, paths made by the test
-            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
-    else:
-        os.symlink(target, link, target_is_directory=True)
-
-
-def remove_directory_link(link: Path) -> None:
-    """Remove only the link, then assert that it is gone, before any tree removal."""
-    if os.name == "nt":
-        os.rmdir(link)  # on a junction this removes the junction, not its target
-    else:
-        os.unlink(link)
-    assert not os.path.lexists(link), "link still present after removal"
 
 
 class StorageIdWorkspace:
