@@ -3,6 +3,7 @@ import json
 import os
 from typing import Any, Dict, List, Tuple
 
+from ..safe_io import PathTraversalError, resolve_under_root
 from .pack_types import PackManifest, PackMetadata, PackType
 
 MAX_MANIFEST_FILES = 1000
@@ -49,6 +50,33 @@ def compute_sha256(file_path: str) -> str:
     return sha256_hash.hexdigest()
 
 
+def _resolve_manifest_path(base_dir: str, rel_path: Any) -> str | None:
+    """Resolve a manifest ``path`` under ``base_dir``, or return None when it is not safe.
+
+    GUARD: ``rel_path`` is request content (it comes from manifest.json inside the uploaded
+    archive), so it is a second set of names beside the archive member names and must obey
+    the same rules. Do not reduce this to the ``..`` / ``/`` / ``\\`` substring checks: on
+    Windows ``os.path.join(base_dir, "C:/x")`` discards ``base_dir`` and returns ``C:/x``, so
+    a drive-qualified value would be opened and its SHA-256 reported in the error text. The
+    ``:`` rejection mirrors the member-name check in ``PackArchive.extract_pack``, and the
+    final ``resolve_under_root`` call proves containment instead of trusting substrings.
+    """
+    if not isinstance(rel_path, str) or not rel_path:
+        return None
+    if (
+        ".." in rel_path
+        or rel_path.startswith("/")
+        or "\\" in rel_path
+        or ":" in rel_path
+        or any(char < " " for char in rel_path)
+    ):
+        return None
+    try:
+        return resolve_under_root(base_dir, rel_path)
+    except (PathTraversalError, OSError, ValueError):
+        return None
+
+
 def validate_manifest_integrity(base_dir: str, manifest: PackManifest) -> List[str]:
     """
     Verifies that all files in the manifest exist in base_dir and match their SHA256.
@@ -63,15 +91,18 @@ def validate_manifest_integrity(base_dir: str, manifest: PackManifest) -> List[s
     manifest_paths = set()
     for item in manifest.get("files", []):
         rel_path = item.get("path")
-        manifest_paths.add(rel_path)
         expected_hash = item.get("sha256")
 
-        # S4: Path Traversal Check (Redundant but critical)
-        if ".." in rel_path or rel_path.startswith("/") or "\\" in rel_path:
-            errors.append(f"Invalid path in manifest: {rel_path}")
+        full_path = _resolve_manifest_path(base_dir, rel_path)
+        if full_path is None:
+            shown = (
+                rel_path
+                if isinstance(rel_path, str)
+                else f"<{type(rel_path).__name__}>"
+            )
+            errors.append(f"Invalid path in manifest: {shown}")
             continue
-
-        full_path = os.path.join(base_dir, rel_path)
+        manifest_paths.add(rel_path)
 
         if not os.path.exists(full_path):
             errors.append(f"Missing file: {rel_path}")

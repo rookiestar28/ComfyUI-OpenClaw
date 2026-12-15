@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import os
@@ -9,7 +10,11 @@ from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 from api.packs import CleanupFileResponse, PacksHandlers, _is_safe_pack_segment
 from services.packs.pack_archive import PackArchive, PackError
-from services.packs.pack_manifest import create_manifest
+from services.packs.pack_manifest import (
+    compute_sha256,
+    create_manifest,
+    validate_manifest_integrity,
+)
 
 
 class MockMultipartReader:
@@ -132,6 +137,113 @@ class TestPacksIntegrity(unittest.TestCase):
         manifest_path_2 = create_manifest(src_dir, metadata)
         with open(manifest_path, "rb") as f1, open(manifest_path_2, "rb") as f2:
             self.assertEqual(f1.read(), f2.read())
+
+
+class TestManifestPathConfinement(unittest.TestCase):
+    """Manifest file paths come from the uploaded archive and must stay in the pack directory.
+
+    Every target lives in this test's own temporary directories; no link is created.
+    """
+
+    OUTSIDE_CONTENT = b"content outside the pack directory"
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp()
+        self.base_dir = os.path.join(self.test_dir, "stage")
+        self.outside_dir = os.path.join(self.test_dir, "outside")
+        os.makedirs(self.base_dir)
+        os.makedirs(self.outside_dir)
+        self.outside_file = os.path.join(self.outside_dir, "target.txt")
+        with open(self.outside_file, "wb") as handle:
+            handle.write(self.OUTSIDE_CONTENT)
+        self.outside_hash = hashlib.sha256(self.OUTSIDE_CONTENT).hexdigest()
+        with open(os.path.join(self.base_dir, "ok.txt"), "wb") as handle:
+            handle.write(b"ok")
+        self.ok_hash = hashlib.sha256(b"ok").hexdigest()
+
+    def tearDown(self):
+        shutil.rmtree(self.test_dir)
+
+    def _hostile_paths(self):
+        # The absolute path of the outside file in forward-slash form is drive-qualified on
+        # Windows ("<drive>:/...") and rooted elsewhere; both forms must be refused.
+        absolute = os.path.abspath(self.outside_file).replace("\\", "/")
+        drive = "C" + ":"
+        return [
+            absolute,
+            drive
+            + "/hostile/target.txt",  # fabricated drive-qualified path, never needs to exist
+            drive + "target.txt",  # drive-relative
+            "ok.txt" + ":stream",  # alternate data stream name
+            "//server/share/target.txt",
+            "/target.txt",
+            "sub\\target.txt",
+            "../target.txt",
+        ]
+
+    def test_hostile_manifest_paths_are_rejected_before_any_read(self):
+        reads = []
+
+        def recording_hash(path):
+            reads.append(path)
+            return compute_sha256(path)
+
+        for hostile in self._hostile_paths():
+            with self.subTest(path=hostile):
+                reads.clear()
+                manifest = {"files": [{"path": hostile, "sha256": "0" * 64}]}
+                with patch(
+                    "services.packs.pack_manifest.compute_sha256", recording_hash
+                ):
+                    errors = validate_manifest_integrity(self.base_dir, manifest)
+                text = "\n".join(errors)
+                self.assertIn("Invalid path in manifest", text)
+                self.assertNotIn(self.outside_hash, text)
+                self.assertNotIn("Hash mismatch", text)
+                self.assertNotIn("Missing file", text)
+                self.assertEqual(reads, [])
+
+    def test_non_string_manifest_paths_are_rejected(self):
+        for hostile in (None, 7, ["ok.txt"], {"path": "ok.txt"}):
+            with self.subTest(path=hostile):
+                manifest = {"files": [{"path": hostile, "sha256": "0" * 64}]}
+                errors = validate_manifest_integrity(self.base_dir, manifest)
+                self.assertIn("Invalid path in manifest", "\n".join(errors))
+
+    def test_regular_manifest_paths_still_validate(self):
+        os.makedirs(os.path.join(self.base_dir, "sub"))
+        with open(os.path.join(self.base_dir, "sub", "inner.txt"), "wb") as handle:
+            handle.write(b"inner")
+        manifest = {
+            "files": [
+                {"path": "ok.txt", "sha256": self.ok_hash},
+                {
+                    "path": "sub/inner.txt",
+                    "sha256": hashlib.sha256(b"inner").hexdigest(),
+                },
+            ]
+        }
+        self.assertEqual(validate_manifest_integrity(self.base_dir, manifest), [])
+
+    def test_import_refuses_an_archive_whose_manifest_points_outside(self):
+        pack_json = {
+            "name": "confined",
+            "version": "1.0.0",
+            "type": "template",
+            "author": "tester",
+            "min_openclaw_version": "0.0.1",
+        }
+        hostile = self._hostile_paths()[0]
+        manifest = {"files": [{"path": hostile, "sha256": "0" * 64}]}
+        zip_path = os.path.join(self.test_dir, "hostile_manifest.zip")
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("pack.json", json.dumps(pack_json))
+            zf.writestr("manifest.json", json.dumps(manifest))
+        target = os.path.join(self.test_dir, "extracted")
+        with self.assertRaises(PackError) as caught:
+            PackArchive.extract_pack(zip_path, target)
+        self.assertIn("Invalid path in manifest", str(caught.exception))
+        self.assertNotIn(self.outside_hash, str(caught.exception))
 
 
 class TestPacksApiAsync(unittest.IsolatedAsyncioTestCase):
