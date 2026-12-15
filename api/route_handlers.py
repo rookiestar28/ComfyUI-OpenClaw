@@ -281,7 +281,15 @@ async def logs_tail_response(request: Any, deps: RouteHandlerDependencies) -> An
             }
         )
     except Exception as exc:
-        return deps.web.json_response({"ok": False, "error": str(exc)}, status=500)
+        # IMPORTANT: neither the response nor the log may carry exception text here. The
+        # text can hold file-system paths, and this endpoint serves the log file back to
+        # its caller, so a logged message would cross the same boundary again. Keep the
+        # type name as the only diagnostic, as health_response does above; returning or
+        # logging str(exc) is the tempting simplification to avoid.
+        logger.warning("logs.tail_failed (error_type=%s)", type(exc).__name__)
+        return deps.web.json_response(
+            {"ok": False, "error": "logs_tail_failed"}, status=500
+        )
 
 
 def emit_jobs_list_audit(
