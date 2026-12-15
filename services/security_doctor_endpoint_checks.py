@@ -177,6 +177,7 @@ def check_token_boundaries(report: SecurityReport) -> None:
 
 
 def check_ssrf_posture(report: SecurityReport) -> None:
+    findings_start = len(report.checks)
     # IMPORTANT: preserve the historical two-family order. Resolving ALLOWLIST before
     # exhausting ALLOW_HOSTS aliases changes which restriction governs SSRF checks.
     callback_allowlist = (
@@ -208,6 +209,7 @@ def check_ssrf_posture(report: SecurityReport) -> None:
             )
 
     config_path = None
+    unable_to_evaluate = False
     try:
         from .state_dir import get_state_dir
 
@@ -218,7 +220,9 @@ def check_ssrf_posture(report: SecurityReport) -> None:
 
             config_path = os.path.join(get_state_dir(), "config.json")
         except Exception:
-            config_path = None
+            # The state directory is the only place the configuration can live, so
+            # the base_url half of this check could not run at all.
+            unable_to_evaluate = True
 
     if config_path and os.path.exists(config_path):
         try:
@@ -226,6 +230,9 @@ def check_ssrf_posture(report: SecurityReport) -> None:
 
             with open(config_path, "r", encoding="utf-8") as handle:
                 cfg = json.load(handle)
+            if not isinstance(cfg, dict):
+                unable_to_evaluate = True
+                cfg = {}
             base_url = cfg.get("base_url", "")
             if base_url:
                 host = urlparse(base_url).hostname or ""
@@ -243,17 +250,38 @@ def check_ssrf_posture(report: SecurityReport) -> None:
                         )
                 except ValueError:
                     pass
-        except Exception:
-            pass
+        except (OSError, ValueError, TypeError, AttributeError):
+            # Unreadable, unparseable or oddly typed configuration: the posture was
+            # not evaluated. Only the exception class is relevant, never its text.
+            unable_to_evaluate = True
 
-    report.add(
-        SecurityCheckResult(
-            name="ssrf_posture",
-            severity=SecuritySeverity.PASS.value,
-            message="SSRF posture check completed",
-            category="ssrf",
-        )
+    # CRITICAL: the summary result must stay conditional. The former unconditional
+    # PASS contradicted a FAIL or WARN of this same check in one report and certified
+    # a posture that was never read. Moving it back to the end of the function
+    # unconditionally is the tempting edit to avoid.
+    own_findings = any(
+        check.severity in (SecuritySeverity.WARN.value, SecuritySeverity.FAIL.value)
+        for check in report.checks[findings_start:]
     )
+    if unable_to_evaluate:
+        report.add(
+            SecurityCheckResult(
+                name="ssrf_posture",
+                severity=SecuritySeverity.WARN.value,
+                message="SSRF posture unable to evaluate: check_unavailable",
+                category="ssrf",
+                remediation="Check that the state directory and config.json are readable JSON.",
+            )
+        )
+    elif not own_findings:
+        report.add(
+            SecurityCheckResult(
+                name="ssrf_posture",
+                severity=SecuritySeverity.PASS.value,
+                message="SSRF posture check completed",
+                category="ssrf",
+            )
+        )
 
 
 def check_feature_flags(report: SecurityReport) -> None:

@@ -308,7 +308,7 @@ class TestExceptionDiagnosticsPolicy(unittest.TestCase):
                 entry["expected_count"]
                 for entry in policy["pass_only_contract"]["grandfathered"]
             ),
-            33,
+            30,
         )
         self.assertEqual(
             sum(

@@ -420,20 +420,6 @@
         "review_after": "2027-04-30"
       },
       {
-        "path": "services/security_doctor_endpoint_checks.py",
-        "scope": "check_ssrf_posture",
-        "expected_count": 1,
-        "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-04-30"
-      },
-      {
-        "path": "services/security_doctor_runtime_checks.py",
-        "scope": "check_state_dir_permissions",
-        "expected_count": 2,
-        "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-04-30"
-      },
-      {
         "path": "services/transform_runner.py",
         "scope": "TransformProcessRunner.execute_transform",
         "expected_count": 1,

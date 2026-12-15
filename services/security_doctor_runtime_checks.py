@@ -65,7 +65,11 @@ def check_state_dir_permissions(report: SecurityReport) -> None:
         )
         return
 
-    if platform.system() != "Windows":
+    findings_start = len(report.checks)
+    unable_to_evaluate = False
+    is_windows = platform.system() == "Windows"
+
+    if not is_windows:
         try:
             mode = os.stat(str(path)).st_mode
             if mode & stat.S_IROTH:
@@ -90,11 +94,12 @@ def check_state_dir_permissions(report: SecurityReport) -> None:
                         remediation=f"Run: chmod 700 {state_dir}",
                     )
                 )
-        except Exception:
-            pass
+        except OSError:
+            # The permissions could not be read, so nothing was evaluated.
+            unable_to_evaluate = True
 
     secrets_file = path / "secrets.json"
-    if secrets_file.exists() and platform.system() != "Windows":
+    if secrets_file.exists() and not is_windows:
         try:
             mode = os.stat(str(secrets_file)).st_mode
             if mode & (stat.S_IROTH | stat.S_IWOTH):
@@ -107,17 +112,46 @@ def check_state_dir_permissions(report: SecurityReport) -> None:
                         remediation=f"Run: chmod 600 {secrets_file}",
                     )
                 )
-        except Exception:
-            pass
+        except OSError:
+            unable_to_evaluate = True
 
-    report.add(
-        SecurityCheckResult(
-            name="state_dir_check",
-            severity=SecuritySeverity.PASS.value,
-            message=f"State directory permissions OK: {state_dir}",
-            category="state_dir",
-        )
+    # CRITICAL: the summary result must stay conditional. The former unconditional
+    # PASS appeared next to a world-writable FAIL of this same check and after
+    # permission reads that had failed, so the report contradicted itself. Moving it
+    # back to the end of the function unconditionally is the tempting edit to avoid.
+    own_findings = any(
+        check.severity in (SecuritySeverity.WARN.value, SecuritySeverity.FAIL.value)
+        for check in report.checks[findings_start:]
     )
+    if unable_to_evaluate:
+        report.add(
+            SecurityCheckResult(
+                name="state_dir_check",
+                severity=SecuritySeverity.WARN.value,
+                message="State directory permissions unable to evaluate: check_unavailable",
+                category="state_dir",
+                remediation="Check that the state directory and secrets.json can be inspected.",
+            )
+        )
+    elif is_windows:
+        # No POSIX permission branch ran, so there is nothing to certify.
+        report.add(
+            SecurityCheckResult(
+                name="state_dir_check",
+                severity=SecuritySeverity.SKIP.value,
+                message="POSIX permission checks not applicable on this platform",
+                category="state_dir",
+            )
+        )
+    elif not own_findings:
+        report.add(
+            SecurityCheckResult(
+                name="state_dir_check",
+                severity=SecuritySeverity.PASS.value,
+                message=f"State directory permissions OK: {state_dir}",
+                category="state_dir",
+            )
+        )
 
 
 def check_redaction_drift(report: SecurityReport) -> None:
