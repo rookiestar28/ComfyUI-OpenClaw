@@ -462,13 +462,6 @@
         "review_after": "2027-04-30"
       },
       {
-        "path": "services/scheduler/runner.py",
-        "scope": "resolve_scheduler_execution_mode",
-        "expected_count": 1,
-        "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-04-30"
-      },
-      {
         "path": "services/sidecar/bridge_client.py",
         "scope": "BridgeClient.report_status",
         "expected_count": 1,

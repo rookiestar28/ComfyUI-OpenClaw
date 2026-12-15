@@ -1,7 +1,9 @@
 import os
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
+from services.scheduler import runner as runner_module
 from services.scheduler.models import Schedule, TriggerType
 from services.scheduler.runner import (
     SCHEDULER_EXECUTION_DELEGATED,
@@ -140,6 +142,141 @@ class TestSchedulerR92(unittest.TestCase):
             runner._tick()
 
         self.assertEqual(seen_cursor, [1000.0])
+
+
+class TestSchedulerPostureFailClosed(unittest.TestCase):
+    """A public deployment never runs in-process because resolution failed."""
+
+    GETTER = "services.effective_security_posture.get_effective_security_posture"
+    CONTROL_PLANE = "services.control_plane.resolve_control_plane_mode"
+    AUTO = {"execution_mode": "auto"}
+    SCHEDULER_LOGGER = "ComfyUI-OpenClaw.services.scheduler"
+
+    def setUp(self):
+        # The once-per-process log memory must not leak between cases. getattr keeps the
+        # reset valid against a runner that does not have the memory yet.
+        getattr(runner_module, "_LOGGED_POSTURE_FAILURES", set()).clear()
+
+    def _resolve_with_failure(self, kind, env, *, posture=None):
+        """Resolve the mode while one named failure point raises."""
+        with patch.dict(os.environ, env, clear=True):
+            if kind == "import":
+                with patch.dict(sys.modules, {"services.control_plane": None}):
+                    return resolve_scheduler_execution_mode(self.AUTO)
+            if kind == "getter":
+                with patch(self.GETTER, side_effect=RuntimeError("detail-xyz")):
+                    return resolve_scheduler_execution_mode(self.AUTO)
+            with (
+                patch(self.GETTER, return_value=posture),
+                patch(self.CONTROL_PLANE, side_effect=ValueError("detail-xyz")),
+            ):
+                return resolve_scheduler_execution_mode(self.AUTO)
+
+    def test_each_failure_point_under_public_delegates(self):
+        for kind in ("import", "getter", "control_plane"):
+            with self.subTest(kind=kind):
+                mode = self._resolve_with_failure(
+                    kind, {"OPENCLAW_DEPLOYMENT_PROFILE": "public"}
+                )
+                self.assertEqual(mode, SCHEDULER_EXECUTION_DELEGATED)
+
+    def test_environment_profile_is_normalised_before_the_public_check(self):
+        mode = self._resolve_with_failure(
+            "getter", {"OPENCLAW_DEPLOYMENT_PROFILE": "  Public "}
+        )
+        self.assertEqual(mode, SCHEDULER_EXECUTION_DELEGATED)
+
+    def test_failure_ignores_the_embedded_control_plane_override_under_public(self):
+        # Fail-closed: when resolution fails the override cannot be trusted. The operator's
+        # escape hatch is the explicit `execution_mode: embedded`, checked first.
+        env = {
+            "OPENCLAW_DEPLOYMENT_PROFILE": "public",
+            "OPENCLAW_CONTROL_PLANE_MODE": "embedded",
+        }
+        self.assertEqual(
+            self._resolve_with_failure("getter", env), SCHEDULER_EXECUTION_DELEGATED
+        )
+        self.assertEqual(
+            resolve_scheduler_execution_mode({"execution_mode": "embedded"}),
+            SCHEDULER_EXECUTION_EMBEDDED,
+        )
+
+    def test_profile_from_the_posture_wins_over_the_environment(self):
+        posture = MagicMock(deployment_profile="public")
+        mode = self._resolve_with_failure(
+            "control_plane", {"OPENCLAW_DEPLOYMENT_PROFILE": "local"}, posture=posture
+        )
+        self.assertEqual(mode, SCHEDULER_EXECUTION_DELEGATED)
+
+    def test_failure_under_local_and_unknown_profiles_stays_embedded(self):
+        for profile in (None, "local", "private", "banana", ""):
+            env = {} if profile is None else {"OPENCLAW_DEPLOYMENT_PROFILE": profile}
+            for kind in ("import", "getter"):
+                with self.subTest(profile=profile, kind=kind):
+                    self.assertEqual(
+                        self._resolve_with_failure(kind, env),
+                        SCHEDULER_EXECUTION_EMBEDDED,
+                    )
+
+    def test_non_public_posture_never_reaches_the_control_plane(self):
+        posture = MagicMock(deployment_profile="local")
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch(self.GETTER, return_value=posture),
+            patch(self.CONTROL_PLANE, side_effect=ValueError("never called")) as cp,
+        ):
+            mode = resolve_scheduler_execution_mode(self.AUTO)
+        self.assertEqual(mode, SCHEDULER_EXECUTION_EMBEDDED)
+        cp.assert_not_called()
+
+    def test_explicit_modes_never_consult_the_posture(self):
+        for explicit in (SCHEDULER_EXECUTION_EMBEDDED, SCHEDULER_EXECUTION_DELEGATED):
+            with self.subTest(explicit=explicit):
+                config = {"execution_mode": explicit}
+                with patch(self.GETTER, side_effect=RuntimeError("x")) as getter:
+                    mode = resolve_scheduler_execution_mode(config)
+                self.assertEqual(mode, explicit)
+                getter.assert_not_called()
+
+    def test_healthy_resolution_is_unchanged_and_logs_nothing(self):
+        cases = (
+            ({"OPENCLAW_DEPLOYMENT_PROFILE": "public"}, SCHEDULER_EXECUTION_DELEGATED),
+            (
+                {
+                    "OPENCLAW_DEPLOYMENT_PROFILE": "public",
+                    "OPENCLAW_CONTROL_PLANE_MODE": "embedded",
+                },
+                SCHEDULER_EXECUTION_EMBEDDED,
+            ),
+            ({"OPENCLAW_DEPLOYMENT_PROFILE": "local"}, SCHEDULER_EXECUTION_EMBEDDED),
+        )
+        for env, expected in cases:
+            with self.subTest(env=env):
+                with (
+                    patch.dict(os.environ, env, clear=True),
+                    patch(self.GETTER, return_value=None),
+                    self.assertNoLogs(self.SCHEDULER_LOGGER, level="WARNING"),
+                ):
+                    mode = resolve_scheduler_execution_mode(self.AUTO)
+                    self.assertEqual(mode, expected)
+
+    def test_each_code_is_logged_once_per_process_without_detail(self):
+        with self.assertLogs(self.SCHEDULER_LOGGER, level="WARNING") as captured:
+            for _ in range(3):
+                self._resolve_with_failure(
+                    "getter", {"OPENCLAW_DEPLOYMENT_PROFILE": "public"}
+                )
+            for _ in range(3):
+                self._resolve_with_failure(
+                    "getter", {"OPENCLAW_DEPLOYMENT_PROFILE": "local"}
+                )
+        messages = [record.getMessage() for record in captured.records]
+        self.assertEqual(len(messages), 2)
+        self.assertIn("scheduler_posture_unresolved_delegated", messages[0])
+        self.assertIn("scheduler_posture_unresolved_embedded", messages[1])
+        for message in messages:
+            self.assertNotIn("detail-xyz", message)
+            self.assertNotIn("public", message.replace("scheduler_posture", ""))
 
 
 if __name__ == "__main__":

@@ -25,6 +25,34 @@ logger = logging.getLogger("ComfyUI-OpenClaw.services.scheduler")
 SCHEDULER_EXECUTION_EMBEDDED = "embedded"
 SCHEDULER_EXECUTION_DELEGATED = "delegated"
 
+_POSTURE_UNRESOLVED_DELEGATED = "scheduler_posture_unresolved_delegated"
+_POSTURE_UNRESOLVED_EMBEDDED = "scheduler_posture_unresolved_embedded"
+# Codes already logged by this process. The mode is resolved on every tick, loop iteration
+# and API request, so a broken posture must not write one line per call. A benign race can
+# duplicate one line; that is acceptable.
+_LOGGED_POSTURE_FAILURES: set[str] = set()
+
+
+def _environment_deployment_profile() -> str:
+    return os.environ.get("OPENCLAW_DEPLOYMENT_PROFILE", "local").strip().lower()
+
+
+def _unresolved_execution_mode(profile: str) -> str:
+    # CRITICAL: a public deployment must never execute scheduled jobs in-process because
+    # posture or control-plane resolution failed. The split control plane exists to keep
+    # execution out of this process; a single `except: pass` that returns embedded silently
+    # undoes it for exactly the profile it protects. Operators who really want in-process
+    # execution under `public` set the explicit `execution_mode: embedded`, which
+    # resolve_scheduler_execution_mode checks before any resolution happens.
+    resolved = profile or _environment_deployment_profile()
+    is_public = resolved == "public"
+    code = _POSTURE_UNRESOLVED_DELEGATED if is_public else _POSTURE_UNRESOLVED_EMBEDDED
+    if code not in _LOGGED_POSTURE_FAILURES:
+        _LOGGED_POSTURE_FAILURES.add(code)
+        # Code only: no exception text and no profile value in the log line.
+        logger.warning("Scheduler execution mode could not be resolved: %s", code)
+    return SCHEDULER_EXECUTION_DELEGATED if is_public else SCHEDULER_EXECUTION_EMBEDDED
+
 
 def resolve_scheduler_execution_mode(config: Optional[dict] = None) -> str:
     """
@@ -41,29 +69,37 @@ def resolve_scheduler_execution_mode(config: Optional[dict] = None) -> str:
     if explicit in {SCHEDULER_EXECUTION_EMBEDDED, SCHEDULER_EXECUTION_DELEGATED}:
         return explicit
 
+    # Each failure point is handled separately so a profile already read is not thrown
+    # away: before the posture is in hand the environment profile decides, afterwards the
+    # posture's own profile does.
     try:
         from ..control_plane import ControlPlaneMode, resolve_control_plane_mode
         from ..effective_security_posture import get_effective_security_posture
+    except Exception:
+        return _unresolved_execution_mode("")
 
+    try:
         posture = get_effective_security_posture(required=False)
         profile = (
             posture.deployment_profile
             if posture is not None
-            else os.environ.get("OPENCLAW_DEPLOYMENT_PROFILE", "local").strip().lower()
+            else _environment_deployment_profile()
         )
-
-        if (
-            profile == "public"
-            and resolve_control_plane_mode(profile, posture=posture)
-            == ControlPlaneMode.SPLIT
-        ):
-            return SCHEDULER_EXECUTION_DELEGATED
     except Exception:
-        # Fail-open to embedded for non-public/local workflows if control-plane
-        # module cannot be resolved in this runtime.
-        pass
+        return _unresolved_execution_mode("")
 
-    return SCHEDULER_EXECUTION_EMBEDDED
+    if profile != "public":
+        return SCHEDULER_EXECUTION_EMBEDDED
+
+    try:
+        split = (
+            resolve_control_plane_mode(profile, posture=posture)
+            == ControlPlaneMode.SPLIT
+        )
+    except Exception:
+        return _unresolved_execution_mode(profile)
+
+    return SCHEDULER_EXECUTION_DELEGATED if split else SCHEDULER_EXECUTION_EMBEDDED
 
 
 def compute_idempotency_key(schedule_id: str, tick_ts: float) -> str:
