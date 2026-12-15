@@ -3789,13 +3789,6 @@
     },
     {
       "tool": "ruff",
-      "path": "scripts/registry_publish_guard.py",
-      "code": "F401",
-      "message": "`sys` imported but unused",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
       "path": "scripts/run_adversarial_gate.py",
       "code": "F401",
       "message": "`test_r111_fuzz_harness._deterministic_getaddrinfo` imported but unused",

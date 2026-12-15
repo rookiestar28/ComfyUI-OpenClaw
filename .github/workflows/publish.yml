@@ -16,7 +16,9 @@ jobs:
   publish-node:
     name: Publish Custom Node to registry
     runs-on: ubuntu-latest
-    if: ${{ github.repository_owner == 'rookiestar28' }}
+    # A manual dispatch decides on the registry, not on git history, so it must not run
+    # from a feature branch: only the release branches may publish.
+    if: ${{ github.repository_owner == 'rookiestar28' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
     steps:
       - name: Check out code
         uses: actions/checkout@v5
@@ -25,12 +27,18 @@ jobs:
           submodules: true
       - name: Evaluate registry publish guard
         id: publish_guard
+        # The guard asks the registry whether it already has the version; HEAD^ is passed
+        # for the diagnostic line only. A failed registry lookup fails this step and the job.
         run: |
           python scripts/registry_publish_guard.py --pyproject pyproject.toml --previous-ref HEAD^ --github-output "$GITHUB_OUTPUT"
-      - name: Skip registry publish when version is unchanged
+      - name: Report registry publish skip
         if: steps.publish_guard.outputs.should_publish != 'true'
+        env:
+          SKIP_REASON: ${{ steps.publish_guard.outputs.reason }}
+          SKIP_VERSION: ${{ steps.publish_guard.outputs.current_version }}
         run: |
-          echo "Skipping registry publish because pyproject version is unchanged."
+          echo "::notice title=Registry publish skipped::version ${SKIP_VERSION} was not published (reason: ${SKIP_REASON})"
+          echo "Registry publish skipped: version ${SKIP_VERSION}, reason ${SKIP_REASON}" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish Custom Node
         if: steps.publish_guard.outputs.should_publish == 'true'
         uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9

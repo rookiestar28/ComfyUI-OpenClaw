@@ -114,6 +114,11 @@ A push to `main` that changes the `pyproject.toml` version publishes that versio
 Registry, and a later push cannot replace that published version. Hosted CI also runs on platforms
 and dependency sets that a local gate may not cover.
 
+The publish workflow asks the Comfy Registry whether it already has the `pyproject.toml` version, so
+the version bump does not have to be the last commit of a push, and a manual run on `main` publishes a
+version the registry is missing but never one it already has. A skipped run reports its reason in the
+run annotations. If the registry cannot be read, the run fails instead of skipping; run it again later.
+
 - [ ] Push the release commit to `dev` first and wait for its CI run on `dev` to pass.
 - [ ] Only then fast-forward `main` to the same commit and push it.
 - [ ] Push the release tag after `main`.
