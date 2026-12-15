@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .execution_budgets import BudgetExceededError, check_render_size
+from .paths import InvalidStorageIdError, storage_file_path
 from .state_dir import get_state_dir
 from .tenant_context import (
     DEFAULT_TENANT_ID,
@@ -321,7 +322,8 @@ class RewriteRecipeStore:
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
     def _path_for(self, recipe_id: str) -> Path:
-        return self.storage_dir / f"{recipe_id}.json"
+        # Raises InvalidStorageIdError for an id that is not a plain file name segment.
+        return storage_file_path(self.storage_dir, recipe_id)
 
     def _resolve_tenant_id(self, tenant_id: Optional[str]) -> Optional[str]:
         if not is_multi_tenant_enabled():
@@ -361,7 +363,10 @@ class RewriteRecipeStore:
     def get_recipe(
         self, recipe_id: str, *, tenant_id: Optional[str] = None
     ) -> Optional[RewriteRecipe]:
-        path = self._path_for(recipe_id)
+        try:
+            path = self._path_for(recipe_id)
+        except InvalidStorageIdError:
+            return None
         if not path.exists():
             return None
         recipe = self._load_file(path)
@@ -379,7 +384,13 @@ class RewriteRecipeStore:
             )
         except Exception:
             recipe.tenant_id = DEFAULT_TENANT_ID
-        path = self._path_for(recipe.id)
+        try:
+            path = self._path_for(recipe.id)
+        except InvalidStorageIdError:
+            # Fixed text on purpose: the handlers return this detail to the caller.
+            raise RecipeValidationError(
+                "invalid_recipe_id", "recipe id is not a valid identifier"
+            ) from None
         payload = json.dumps(recipe.to_dict(), ensure_ascii=False, indent=2).encode(
             "utf-8"
         )
@@ -387,7 +398,10 @@ class RewriteRecipeStore:
         return True
 
     def delete_recipe(self, recipe_id: str, *, tenant_id: Optional[str] = None) -> bool:
-        path = self._path_for(recipe_id)
+        try:
+            path = self._path_for(recipe_id)
+        except InvalidStorageIdError:
+            return False
         if not path.exists():
             return False
         recipe = self._load_file(path)

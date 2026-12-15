@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from ..paths import get_presets_dir
+from ..paths import InvalidStorageIdError, get_presets_dir, storage_file_path
 from ..tenant_context import (
     DEFAULT_TENANT_ID,
     is_multi_tenant_enabled,
@@ -28,7 +28,8 @@ class PresetStore:
         self.storage_dir = storage_dir or get_presets_dir()
 
     def _get_path(self, preset_id: str) -> Path:
-        return self.storage_dir / f"{preset_id}.json"
+        # Raises InvalidStorageIdError for an id that is not a plain file name segment.
+        return storage_file_path(self.storage_dir, preset_id)
 
     def _resolve_tenant_id(self, tenant_id: Optional[str]) -> Optional[str]:
         if not is_multi_tenant_enabled():
@@ -78,7 +79,10 @@ class PresetStore:
         self, preset_id: str, tenant_id: Optional[str] = None
     ) -> Optional[Preset]:
         """Get a specific preset."""
-        path = self._get_path(preset_id)
+        try:
+            path = self._get_path(preset_id)
+        except InvalidStorageIdError:
+            return None
         if not path.exists():
             return None
         preset = self._load_file(path)
@@ -97,7 +101,11 @@ class PresetStore:
             )
         except Exception:
             preset.tenant_id = DEFAULT_TENANT_ID
-        path = self._get_path(preset.id)
+        try:
+            path = self._get_path(preset.id)
+        except InvalidStorageIdError:
+            logger.error("Refused to save a preset with an invalid id")
+            return False
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(preset.to_dict(), f, indent=2, ensure_ascii=False)
@@ -109,7 +117,10 @@ class PresetStore:
 
     def delete_preset(self, preset_id: str, tenant_id: Optional[str] = None) -> bool:
         """Delete a preset."""
-        path = self._get_path(preset_id)
+        try:
+            path = self._get_path(preset_id)
+        except InvalidStorageIdError:
+            return False
         if not path.exists():
             return False
         preset = self._load_file(path)

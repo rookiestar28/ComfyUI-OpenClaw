@@ -38,6 +38,7 @@ if __package__ and "." in __package__:
         validate_sweep_dimensions,
         validate_workflow,
     )
+    from ..services.paths import InvalidStorageIdError, storage_file_path
     from ..services.safe_io import safe_write_text
 else:  # pragma: no cover (test-only import mode)
     from services import parameter_lab_policy as _parameter_lab_policy
@@ -48,6 +49,7 @@ else:  # pragma: no cover (test-only import mode)
         validate_sweep_dimensions,
         validate_workflow,
     )
+    from services.paths import InvalidStorageIdError, storage_file_path
     from services.safe_io import safe_write_text
 
 PARAMETER_LAB_POLICY_VERSION = _parameter_lab_policy.PARAMETER_LAB_POLICY_VERSION
@@ -274,7 +276,10 @@ class ExperimentStore:
         self._enforce_retention()
 
     def get_plan(self, exp_id: str) -> Optional[Dict[str, Any]]:
-        path = self.store_dir / f"{exp_id}.json"
+        try:
+            path = storage_file_path(self.store_dir, exp_id)
+        except InvalidStorageIdError:
+            return None
         if not path.exists():
             return None
         try:
@@ -331,7 +336,10 @@ class ExperimentStore:
     def update_experiment(
         self, exp_id: str, run_id: str, output: Any = None, status: Optional[str] = None
     ) -> bool:
-        path = self.store_dir / f"{exp_id}.json"
+        try:
+            path = storage_file_path(self.store_dir, exp_id)
+        except InvalidStorageIdError:
+            return False
         if not path.exists():
             return False
 
