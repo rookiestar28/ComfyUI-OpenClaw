@@ -21,6 +21,8 @@ PLAYWRIGHT_PACKAGES = ("@playwright/test", "playwright", "playwright-core")
 # Pinning the runner image back to Ubuntu 24.04 is not an accepted substitute: it only
 # postpones the same failure until that image is retired.
 PLAYWRIGHT_UBUNTU_2604_FLOOR = (1, 61, 0)
+# First `ws` release that is not affected by GHSA-37g9-w4hg-h9qr (>= 8.0.0 < 8.23.0).
+WS_PATCHED_FLOOR = (8, 23, 0)
 
 
 def _version_tuple(value: str) -> tuple[int, int, int]:
@@ -57,10 +59,6 @@ class TestFrontendDependencyHardening(unittest.TestCase):
     def test_lock_resolves_patched_transitive_dependencies(self):
         packages = self.lock["packages"]
         self.assertGreaterEqual(
-            _version_tuple(packages["node_modules/ws"]["version"]),
-            (8, 21, 0),
-        )
-        self.assertGreaterEqual(
             _version_tuple(packages["node_modules/postcss"]["version"]),
             (8, 5, 18),
         )
@@ -79,6 +77,22 @@ class TestFrontendDependencyHardening(unittest.TestCase):
             {"ws", "postcss", "nanoid", "source-map-js"}.isdisjoint(root_dependencies)
         )
         self.assertEqual(self.lock["lockfileVersion"], 3)
+
+    def test_lock_resolves_patched_ws_dependency(self):
+        versions = [
+            package["version"]
+            for path, package in self.lock["packages"].items()
+            if path.endswith("node_modules/ws")
+        ]
+        self.assertTrue(versions, "expected the jsdom WebSocket dependency")
+        # IMPORTANT: ws below 8.23.0 answers pings without a bound and can be driven out of
+        # memory (high-severity advisory). The package is only a transitive test-toolchain
+        # dependency, so the manifest never names it and the full-tree audit gate is the only
+        # other check. Keep this floor on every locked copy, otherwise a lock re-resolution
+        # or a nested copy can quietly return to the vulnerable range.
+        for version in versions:
+            with self.subTest(version=version):
+                self.assertGreaterEqual(_version_tuple(version), WS_PATCHED_FLOOR)
 
     def test_lock_resolves_patched_source_map_dependencies(self):
         versions = [
