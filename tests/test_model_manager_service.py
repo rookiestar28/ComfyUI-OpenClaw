@@ -18,12 +18,19 @@ from services.model_manager import (
     ModelManagerError,
     _model_type_exclusion_reason,
     _norm_model_type,
+    _sanitize_filename,
+    _sanitize_subdir,
 )
 from services.model_manager_transfer import (
     _absolute_bounded_install_path,
     _resolve_bounded_relative_install_path,
 )
-from services.safe_io import PathTraversalError
+from services.safe_io import PathTraversalError, resolve_under_root
+from tests.directory_link_support import (
+    assert_outside_repository,
+    make_directory_link,
+    remove_directory_link,
+)
 
 
 class _FakeResponse:
@@ -769,3 +776,245 @@ class TestModelManagerService(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+
+
+HOSTILE_FILENAMES = [
+    "../x.safetensors",
+    "..\\x.safetensors",
+    "../../x.safetensors",
+    "/abs/x.safetensors",
+    "C:\\x.safetensors",
+    "C:x.safetensors",
+    "x.safetensors:stream",
+    "x.safetensors::$DATA",
+    "\\\\host\\share\\x.safetensors",
+    "\\\\?\\C:\\x.safetensors",
+    "x.safetensors.",
+    "x.safetensors ",
+    "%2e%2e%2fx.safetensors",
+    "\uff0e\uff0e\uff0fx.safetensors",
+    "bad\x00name.safetensors",
+    ".",
+    "..",
+    "",
+    ("a" * 400) + ".safetensors",
+]
+
+HOSTILE_SUBDIRS = [
+    "..",
+    ".",
+    "../x",
+    "..\\x",
+    "a/../b",
+    "a\\..\\b",
+    "/abs",
+    "\\\\host\\share",
+    "C:\\x",
+    "x/../../y",
+    "bad\x00dir",
+    "",
+    "   ",
+]
+
+_PLAIN_NAME_CHARS = set(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.()[]"
+)
+
+
+class TestModelManagerPathConfinement(unittest.TestCase):
+    """Request-derived names (``filename``, ``destination_subdir``) cannot leave the
+    staging or install roots; the effect, not the string, is what is asserted."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="openclaw_model_confinement_")
+        assert_outside_repository(Path(self.tmp.name))
+        self.root = Path(self.tmp.name)
+        self.state_root = self.root / "state"
+        self.install_root = self.root / "install"
+        self.manager = ModelManager(
+            state_root=self.state_root, install_root=self.install_root
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_sanitized_filenames_are_plain_or_refused(self):
+        for raw in HOSTILE_FILENAMES:
+            with self.subTest(raw=raw):
+                try:
+                    clean = _sanitize_filename(raw)
+                except ModelManagerError:
+                    continue
+                self.assertTrue(set(clean) <= _PLAIN_NAME_CHARS, clean)
+                self.assertNotIn(clean, {".", ".."})
+                self.assertEqual(Path(clean).name, clean)
+                self.assertLessEqual(len(clean), 180)
+
+    def test_sanitized_subdirs_never_keep_traversal(self):
+        for raw in HOSTILE_SUBDIRS:
+            with self.subTest(raw=raw):
+                try:
+                    clean = _sanitize_subdir(raw)
+                except ModelManagerError:
+                    continue
+                parts = clean.split("/")
+                self.assertNotIn("..", parts)
+                self.assertNotIn(".", parts)
+                self.assertFalse(clean.startswith("/"))
+                self.assertTrue(all(set(p) <= _PLAIN_NAME_CHARS for p in parts))
+                # The sanitized value still resolves inside the install root.
+                resolved = resolve_under_root(
+                    str(self.install_root), clean + "/model.safetensors"
+                )
+                self.assertTrue(
+                    os.path.realpath(resolved).startswith(
+                        os.path.realpath(self.install_root)
+                    )
+                )
+
+    def _completed_task(self, task_id: str, payload: bytes, **overrides):
+        digest = hashlib.sha256(payload).hexdigest()
+        staged_dir = self.manager.staging_dir / task_id
+        staged_dir.mkdir(parents=True, exist_ok=True)
+        staged_file = staged_dir / "model.safetensors"
+        staged_file.write_bytes(payload)
+        fields = dict(
+            task_id=task_id,
+            model_id="model-" + task_id,
+            name="Model",
+            model_type="checkpoint",
+            source="catalog",
+            source_label="Catalog",
+            download_url="https://example.com/model.safetensors",
+            destination_subdir="checkpoints",
+            filename="model.safetensors",
+            expected_sha256=digest,
+            provenance={
+                "publisher": "OpenClaw",
+                "license": "OpenRAIL",
+                "source_url": "https://example.com/model",
+            },
+            tenant_id="default",
+            state="completed",
+            staged_path=str(staged_file),
+            computed_sha256=digest,
+        )
+        fields.update(overrides)
+        task = DownloadTask(**fields)
+        self.manager._tasks[task.task_id] = task
+        return task
+
+    def _files_outside_install_root(self) -> set[str]:
+        found = set()
+        for dirpath, _dirs, files in os.walk(self.root):
+            for name in files:
+                full = Path(dirpath) / name
+                if self.install_root in full.parents:
+                    continue
+                if self.state_root in full.parents:
+                    continue
+                found.add(str(full))
+        return found
+
+    def test_import_with_hostile_destination_stays_inside_install_root(self):
+        payload = b"model-bytes"
+        before = self._files_outside_install_root()
+        for index, raw in enumerate(HOSTILE_SUBDIRS):
+            task = self._completed_task("task-sub-%d" % index, payload)
+            with self.subTest(raw=raw):
+                try:
+                    rec = self.manager.import_downloaded_model(
+                        task_id=task.task_id, destination_subdir=raw
+                    )
+                except ModelManagerError:
+                    continue
+                installed = (self.install_root / rec["installation_path"]).resolve()
+                self.assertIn(self.install_root.resolve(), installed.parents)
+        self.assertEqual(self._files_outside_install_root(), before)
+
+    def test_import_with_hostile_filename_stays_inside_install_root(self):
+        payload = b"model-bytes"
+        before = self._files_outside_install_root()
+        for index, raw in enumerate(HOSTILE_FILENAMES):
+            task = self._completed_task("task-name-%d" % index, payload)
+            with self.subTest(raw=raw):
+                try:
+                    rec = self.manager.import_downloaded_model(
+                        task_id=task.task_id, filename=raw
+                    )
+                except (ModelManagerError, OSError):
+                    # OSError: an over-long name is cut to 180 characters after the
+                    # extension check, and the temp sibling then exceeds the Windows
+                    # path limit; the install fails, nothing is written outside.
+                    continue
+                installed = (self.install_root / rec["installation_path"]).resolve()
+                self.assertIn(self.install_root.resolve(), installed.parents)
+        self.assertEqual(self._files_outside_install_root(), before)
+
+    def test_install_root_link_to_outside_directory_is_refused(self):
+        """Windows: a junction; elsewhere: a symlink. Target made in this temp dir."""
+        outside = self.root / "outside_dir"
+        outside.mkdir()
+        link = self.install_root / "checkpoints"
+        make_directory_link(link, outside)
+        try:
+            task = self._completed_task("task-link", b"model-bytes")
+            with self.assertRaises((ModelManagerError, PathTraversalError)):
+                self.manager.import_downloaded_model(task_id=task.task_id)
+            self.assertEqual(list(outside.iterdir()), [])
+        finally:
+            # Link first, asserted gone, then the tree (tearDown).
+            if os.path.lexists(link):
+                remove_directory_link(link)
+
+    @patch(
+        "services.model_manager.validate_outbound_url",
+        return_value=("https", "example.com", 443, ["1.1.1.1"]),
+    )
+    @patch("services.model_manager._build_pinned_opener")
+    def test_device_name_filename_touches_nothing_outside_staging(
+        self, mock_opener, _mock_validate
+    ):
+        """Observation (plan 6.3): ``NUL.safetensors`` has the base name of a Windows
+        device. Whatever the platform does with it, no file may appear outside the
+        staging directory and nothing may be installed.
+        """
+        payload = b"123456789"
+        digest = hashlib.sha256(payload).hexdigest()
+        task = DownloadTask(
+            task_id="task-device-name",
+            model_id="model-device-name",
+            name="Device Name",
+            model_type="checkpoint",
+            source="catalog",
+            source_label="Catalog",
+            download_url="https://example.com/NUL.safetensors",
+            destination_subdir="checkpoints",
+            filename="NUL.safetensors",
+            expected_sha256=digest,
+            provenance={
+                "publisher": "OpenClaw",
+                "license": "OpenRAIL",
+                "source_url": "https://example.com/model",
+            },
+            tenant_id="default",
+            state="running",
+        )
+        self.manager._tasks[task.task_id] = task
+        self.manager._cancel_events[task.task_id] = threading.Event()
+        mock_opener.return_value = _FakeOpener(
+            {
+                "__default__": lambda: _FakeResponse(
+                    code=200,
+                    body=payload,
+                    headers={"Content-Length": str(len(payload))},
+                )
+            }
+        )
+        before = self._files_outside_install_root()
+        try:
+            self.manager._download(task, threading.Event())
+        except Exception:
+            pass  # a failed task is an acceptable outcome for a device-named file
+        self.assertEqual(self._files_outside_install_root() - before, set())
+        self.assertEqual(list(self.install_root.rglob("*.safetensors")), [])
