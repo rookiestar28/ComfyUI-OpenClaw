@@ -113,6 +113,50 @@ class TestTemplateService(unittest.TestCase):
             with tenant_scope("tenant-a"):
                 self.assertIsNone(self.service.get_template_config("t2"))
 
+    def test_hostile_template_ids_never_resolve_outside_the_root(self):
+        """A template id is request input (webhook, schedule, trigger).
+
+        The victim JSON file sits next to the templates directory (in the system
+        temp directory that holds it); it must never be reachable through any id.
+        """
+        outside_dir = os.path.dirname(self.test_dir)
+        victim = os.path.join(outside_dir, "openclaw_template_victim.json")
+        with open(victim, "w", encoding="utf-8") as handle:
+            json.dump({"node1": {"inputs": {"text": "outside"}}}, handle)
+        try:
+            base = os.path.basename(self.test_dir)
+            hostile_ids = [
+                "../openclaw_template_victim",
+                "..\\openclaw_template_victim",
+                "../" + base + "-evil/x",
+                os.path.join(outside_dir, "openclaw_template_victim"),
+                os.path.join(outside_dir, "openclaw_template_victim").replace(
+                    "\\", "/"
+                ),
+                "C:openclaw_template_victim",
+                "\\\\host\\share\\openclaw_template_victim",
+                "\\\\?\\C:\\openclaw_template_victim",
+                "t1/../../openclaw_template_victim",
+                "bad\x00id",
+                "",
+                "." * 300,
+            ]
+            for template_id in hostile_ids:
+                with self.subTest(template_id=template_id):
+                    try:
+                        config = self.service.get_template_config(template_id)
+                    except Exception:
+                        config = None
+                    self.assertIsNone(config)
+                    with self.assertRaises(ValueError):
+                        self.service.render_template(template_id, {})
+            with open(victim, "r", encoding="utf-8") as handle:
+                self.assertEqual(
+                    json.load(handle), {"node1": {"inputs": {"text": "outside"}}}
+                )
+        finally:
+            os.remove(victim)
+
 
 if __name__ == "__main__":
     unittest.main()

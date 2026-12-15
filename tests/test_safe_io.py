@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import urllib.error
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 sys.path.append(os.getcwd())
@@ -23,6 +24,11 @@ from services.safe_io import (
     safe_request_text_stream,
     safe_write_text,
     validate_outbound_url,
+)
+from tests.directory_link_support import (
+    assert_outside_repository,
+    make_directory_link,
+    remove_directory_link,
 )
 
 
@@ -124,6 +130,129 @@ class TestPathSafety(unittest.TestCase):
             os.unlink(external_file.name)
             if os.path.exists(symlink_path):
                 os.unlink(symlink_path)
+
+
+class TestPathConfinementPayloads(unittest.TestCase):
+    """Effect-based payload coverage for the root-confined path helpers.
+
+    A payload may be refused (PathTraversalError, or ValueError/OSError for values
+    the OS cannot represent) or resolved; when it resolves, the result must lie
+    under the root. Files that exist next to the root must stay unchanged.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="openclaw_safe_io_payloads_")
+        assert_outside_repository(Path(self.tmp.name))
+        self.base = Path(self.tmp.name)
+        self.root = self.base / "root"
+        self.root.mkdir()
+        (self.root / "inside.txt").write_text("inside", encoding="utf-8")
+        self.victim = self.base / "victim.txt"
+        self.victim.write_text("victim", encoding="utf-8")
+        # Sibling whose name starts with the root's name (prefix-confusion probe).
+        self.sibling = self.base / "root-evil"
+        self.sibling.mkdir()
+        (self.sibling / "x.txt").write_text("sibling", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _payloads(self):
+        return [
+            "../victim.txt",
+            "..\\victim.txt",
+            "../../victim.txt",
+            "subdir/../../victim.txt",
+            "../root-evil/x.txt",
+            "..\\root-evil\\x.txt",
+            str(self.victim),
+            str(self.victim).replace("\\", "/"),
+            "/victim.txt",
+            "\\victim.txt",
+            "C:victim.txt",
+            "C:\\victim.txt",
+            "\\\\host\\share\\victim.txt",
+            "\\\\?\\C:\\victim.txt",
+            "..%2Fvictim.txt",
+            "%2e%2e/victim.txt",
+            "\uff0e\uff0e\uff0fvictim.txt",
+            "bad\x00name.txt",
+            "",
+            "." * 300,
+            "a" * 400,
+        ]
+
+    def _assert_inside(self, resolved: str) -> None:
+        real_root = os.path.realpath(self.root)
+        self.assertEqual(
+            os.path.commonpath([real_root, os.path.realpath(resolved)]), real_root
+        )
+
+    def test_resolve_refuses_or_stays_inside(self):
+        for rel in self._payloads():
+            with self.subTest(rel=rel):
+                try:
+                    resolved = resolve_under_root(str(self.root), rel)
+                except (PathTraversalError, ValueError, OSError):
+                    continue
+                self._assert_inside(resolved)
+
+    def test_read_and_write_never_touch_outside_files(self):
+        before = {
+            self.victim: self.victim.read_bytes(),
+            self.sibling / "x.txt": (self.sibling / "x.txt").read_bytes(),
+        }
+        entries = sorted(p.name for p in self.base.iterdir())
+        for rel in self._payloads():
+            with self.subTest(rel=rel):
+                for action in (
+                    lambda: safe_read_text(str(self.root), rel),
+                    lambda: safe_read_bytes(str(self.root), rel),
+                    lambda: safe_write_text(str(self.root), rel, "overwritten"),
+                ):
+                    try:
+                        action()
+                    except (PathTraversalError, ValueError, OSError):
+                        pass
+        for path, data in before.items():
+            self.assertEqual(path.read_bytes(), data)
+        self.assertEqual(sorted(p.name for p in self.base.iterdir()), entries)
+
+    def test_directory_link_to_outside_directory_is_refused(self):
+        """Windows: a junction; elsewhere: a symlink. Target made in this temp dir."""
+        outside = self.base / "outside_dir"
+        outside.mkdir()
+        (outside / "secret.txt").write_text("secret", encoding="utf-8")
+        link = self.root / "linkdir"
+        make_directory_link(link, outside)
+        try:
+            with self.assertRaises(PathTraversalError):
+                safe_read_text(str(self.root), "linkdir/secret.txt")
+            with self.assertRaises(PathTraversalError):
+                safe_write_text(str(self.root), "linkdir/new.txt", "x")
+            with self.assertRaises(PathTraversalError):
+                resolve_under_root(str(self.root), "linkdir")
+            self.assertEqual(sorted(p.name for p in outside.iterdir()), ["secret.txt"])
+        finally:
+            # Link first, asserted gone, then the tree (tearDown).
+            if os.path.lexists(link):
+                remove_directory_link(link)
+
+    def test_root_that_is_itself_a_link_resolves_to_the_real_directory(self):
+        """The root is realpath-normalised, so a linked root still confines to its
+        real directory instead of rejecting or widening."""
+        real_dir = self.base / "real_root"
+        real_dir.mkdir()
+        (real_dir / "a.txt").write_text("a", encoding="utf-8")
+        linked_root = self.base / "linked_root"
+        make_directory_link(linked_root, real_dir)
+        try:
+            self.assertEqual(safe_read_text(str(linked_root), "a.txt"), "a")
+            with self.assertRaises(PathTraversalError):
+                safe_read_text(str(linked_root), "../victim.txt")
+        finally:
+            if os.path.lexists(linked_root):
+                remove_directory_link(linked_root)
 
 
 class TestURLSafety(unittest.TestCase):
