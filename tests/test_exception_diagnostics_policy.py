@@ -10,6 +10,7 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -338,13 +339,20 @@ class TestExceptionDiagnosticsPolicy(unittest.TestCase):
         }
 
     @staticmethod
-    def _entry(path: str, scope: str, count: int = 1) -> dict:
+    def _entry(
+        path: str, scope: str, count: int = 1, review_after: str | None = None
+    ) -> dict:
+        # A fixed calendar date here turned every positive fixture into a time bomb the day
+        # after it passed (the checker rejects review_after < today). Derive the default from
+        # today; only the negative test passes an explicit past date.
+        if review_after is None:
+            review_after = (date.today() + timedelta(days=30)).isoformat()
         return {
             "path": path,
             "scope": scope,
             "expected_count": count,
             "reason": "fixture contract",
-            "review_after": "2027-01-11",
+            "review_after": review_after,
         }
 
     def test_policy_rejects_new_and_stale_pass_only_boundaries(self):
@@ -374,6 +382,48 @@ class TestExceptionDiagnosticsPolicy(unittest.TestCase):
             source.write_text("def degrade():\n    return 1\n", encoding="utf-8")
             failures = validate_exception_boundary_policy(repo, policy)
             self.assertTrue(any("stale pass-only" in item for item in failures))
+
+    def test_policy_rejects_expired_review_after_for_pass_only_and_stdout_entries(self):
+        # Pin: the positive fixtures derive their date from today, so this fixed past date is
+        # what proves expiry is still enforced for the two entry classes they cover.
+        from scripts.verify_exception_boundary_policy import (
+            validate_exception_boundary_policy,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "api").mkdir()
+            (repo / "selected.py").write_text("value = 1\n", encoding="utf-8")
+            (repo / "api" / "runtime.py").write_text(
+                "def degrade():\n    try:\n        return 1\n    except Exception:\n        pass\n",
+                encoding="utf-8",
+            )
+            (repo / "api" / "cli.py").write_text(
+                "def main():\n    print('owned')\n", encoding="utf-8"
+            )
+            policy = self._minimal_policy()
+            policy["pass_only_contract"]["grandfathered"].append(
+                self._entry("api/runtime.py", "degrade")
+            )
+            policy["stdout_contract"]["allowed"].append(
+                self._entry("api/cli.py", "main")
+            )
+            self.assertEqual(validate_exception_boundary_policy(repo, policy), [])
+
+            expired = copy.deepcopy(policy)
+            expired["pass_only_contract"]["grandfathered"][0][
+                "review_after"
+            ] = "2020-01-01"
+            expired["stdout_contract"]["allowed"][0]["review_after"] = "2020-01-01"
+            failures = validate_exception_boundary_policy(repo, expired)
+            for needle in ("api/runtime.py:degrade", "api/cli.py:main"):
+                self.assertTrue(
+                    any(
+                        needle in item and "review_after is expired" in item
+                        for item in failures
+                    ),
+                    (needle, failures),
+                )
 
     def test_policy_parses_bom_and_rejects_unowned_runtime_print(self):
         from scripts.verify_exception_boundary_policy import (

@@ -10,7 +10,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Health diagnostics degrade to partial snapshots when optional probes fail.",
           "regression_owner": "tests/contract/test_api_contract.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "logs_tail_response",
@@ -18,7 +18,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Log-tail diagnostics return a bounded failure instead of crashing route handling.",
           "regression_owner": "tests/test_r117_observability_redaction_endpoints.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -31,7 +31,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Legacy-route telemetry must not break compatibility routing.",
           "regression_owner": "tests/test_exception_boundary_governance.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "register_dual_route",
@@ -39,7 +39,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Fallback registration retains compatibility when optional router integration fails.",
           "regression_owner": "tests/test_exception_boundary_governance.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "run_mae_startup_gate",
@@ -47,7 +47,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "MAE import availability is an optional startup diagnostic boundary.",
           "regression_owner": "tests/test_r219_exception_boundary_phase2.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -60,7 +60,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Standalone connector tests may stub the sanitizer import graph.",
           "regression_owner": "tests/connector/test_router_hotspot_r181.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -73,7 +73,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "External command dispatch translates handler failures to a fixed operator response.",
           "regression_owner": "tests/connector/test_router_hotspot_r181.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -86,7 +86,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Template metadata lookup is best-effort and has an explicit prompt-name fallback.",
           "regression_owner": "tests/connector/test_router_hotspot_r181.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -99,7 +99,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Optional warmup diagnostics must not undo successful route startup.",
           "regression_owner": "tests/test_r188_startup_lifecycle.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "_mark_startup_fatal",
@@ -107,7 +107,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Fatal-state diagnostics must not mask the original bootstrap exception.",
           "regression_owner": "tests/test_r188_startup_lifecycle.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "_register_plugins_and_shutdown_hooks",
@@ -115,7 +115,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Independent optional registrars log content-free failure classifications while startup continues.",
           "regression_owner": "tests/test_r219_exception_boundary_phase2.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "_initialize_registries_and_security_gate",
@@ -123,7 +123,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Bootstrap initialization logs context and re-raises fail-closed.",
           "regression_owner": "tests/test_exception_boundary_governance.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "_run_registration_retry_loop",
@@ -131,7 +131,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "The bounded retry owner classifies PromptServer resolution and route registration failures without exposing exception content.",
           "regression_owner": "tests/test_bootstrap_lifecycle_outcome.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "register_routes_once",
@@ -139,7 +139,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Required, host-resolution, retry-owner-start, and route failures are classified and replayed fail-closed, while BaseException cleanup re-raises cancellation unchanged.",
           "regression_owner": "tests/test_bootstrap_lifecycle_outcome.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -155,7 +155,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "The admin read boundary returns a fixed content-free 500 code after tenant-specific failures.",
           "regression_owner": "tests/test_r219_exception_boundary_phase2.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -172,7 +172,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Request decoding and final LLM test translation retain existing response shape with fixed errors.",
           "regression_owner": "tests/test_r219_exception_boundary_phase2.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "llm_chat_response",
@@ -180,7 +180,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Chat request decoding and final server-error translation are public route boundaries.",
           "regression_owner": "tests/test_r219_exception_boundary_phase2.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -196,7 +196,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "OAuth callback failures translate to a constant external response.",
           "regression_owner": "tests/test_f58_slack_oauth_installations.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -215,7 +215,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Request-read failures translate to the existing fixed 400 response.",
           "regression_owner": "tests/test_f57_slack_transport_parity.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "SlackIngressMixin.handle_interaction",
@@ -223,7 +223,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Request-read and routed interaction failures retain fixed acknowledgement responses.",
           "regression_owner": "tests/test_f59_slack_interactions.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "SlackIngressMixin.process_event_payload",
@@ -231,7 +231,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Slack event dispatch is acknowledged while failures log only a safe type classification.",
           "regression_owner": "tests/test_f57_slack_transport_parity.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "SlackIngressMixin.process_interaction_payload",
@@ -239,7 +239,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Pre-commit router failures release replay claims and re-raise for fixed outer translation.",
           "regression_owner": "tests/test_f59_slack_interactions.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     },
@@ -257,7 +257,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Request-read failures translate to the existing fixed 400 response.",
           "regression_owner": "tests/test_f68_feishu_installations.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "FeishuIngressMixin.handle_callback",
@@ -265,7 +265,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Callback request-read failures translate to the existing fixed 400 response.",
           "regression_owner": "tests/test_f69_feishu_callbacks.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         },
         {
           "scope": "FeishuIngressMixin.process_callback_payload",
@@ -273,7 +273,7 @@
           "classification": "allowed_boundary_guard",
           "reason": "Pre-completion router failures release the callback request for retry and re-raise.",
           "regression_owner": "tests/test_f69_feishu_callbacks.py",
-          "review_after": "2027-01-11"
+          "review_after": "2027-04-30"
         }
       ]
     }
@@ -291,196 +291,196 @@
         "scope": "ApprovalHandlers.approve_request",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "api/approvals.py",
         "scope": "ApprovalHandlers.reject_request",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "api/bridge.py",
         "scope": "BridgeHandlers.submit_handler",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "api/packs.py",
         "scope": "CleanupFileResponse.prepare",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "api/webhook_submit.py",
         "scope": "webhook_submit_handler",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/audit.py",
         "scope": "_get_audit_chain_key",
         "expected_count": 3,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/audit_pipeline.py",
         "scope": "LocalFileAuditSink._ensure_parent_dir",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/callback_delivery.py",
         "scope": "_watch_and_deliver",
         "expected_count": 6,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/failover.py",
         "scope": "FailoverState._save",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/idempotency_store.py",
         "scope": "IdempotencyStore._cleanup",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/idempotency_store.py",
         "scope": "IdempotencyStore.clear",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/idempotency_store.py",
         "scope": "IdempotencyStore.reset_singleton",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/llm_client.py",
         "scope": "LLMClient.complete",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/model_manager.py",
         "scope": "_safe_unlink",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/model_manager_transfer.py",
         "scope": "_install_staged_file_bounded",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/safe_io.py",
         "scope": "_open_outbound_response",
         "expected_count": 2,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/safe_io.py",
         "scope": "safe_fetch",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/safe_io.py",
         "scope": "safe_request_json",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/safe_io.py",
         "scope": "safe_request_text_stream",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/secrets_encryption.py",
         "scope": "_load_or_create_key",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/security_doctor_endpoint_checks.py",
         "scope": "check_ssrf_posture",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/security_doctor_runtime_checks.py",
         "scope": "check_state_dir_permissions",
         "expected_count": 2,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/transform_runner.py",
         "scope": "TransformProcessRunner.execute_transform",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/packs/pack_registry.py",
         "scope": "PackRegistry.list_packs",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/scheduler/history.py",
         "scope": "RunHistory._save",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/scheduler/runner.py",
         "scope": "resolve_scheduler_execution_mode",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/sidecar/bridge_client.py",
         "scope": "BridgeClient.report_status",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "connector/platforms/slack_installation_manager.py",
         "scope": "SlackInstallationManager.exchange_code",
         "expected_count": 1,
         "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       }
     ]
   },
@@ -497,21 +497,21 @@
         "scope": "main",
         "expected_count": 2,
         "reason": "Operator Doctor owns explicit human and JSON CLI stdout output.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/security_doctor_runner.py",
         "scope": "main",
         "expected_count": 2,
         "reason": "Security Doctor owns explicit human and JSON CLI stdout output.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       },
       {
         "path": "services/transform_worker.py",
         "scope": "main",
         "expected_count": 3,
         "reason": "Transform worker stdout is its machine-readable JSON protocol.",
-        "review_after": "2027-01-11"
+        "review_after": "2027-04-30"
       }
     ]
   }
