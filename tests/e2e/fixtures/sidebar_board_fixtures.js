@@ -13,7 +13,8 @@ import { mockComfyUiCore, waitForOpenClawReady, clickTab } from '../utils/helper
 
 export const BOARD_FIXTURE_PAGES = Object.freeze({
   settings: { tab: 'Settings', board: '05' },
-  jobs: { tab: 'Job Monitor', board: '06 right' },
+  // The board names this page "Job Monitor"; the product's tab key is titled "Jobs" (web/tabs/job_monitor_tab.js).
+  jobs: { tab: 'Jobs', board: '06 right' },
   planner: { tab: 'Planner', board: '04 rest' },
   'planner-running': { tab: 'Planner', board: '04 running' },
   approvals: { tab: 'Approvals', board: '06 left' },
@@ -104,8 +105,9 @@ const SAMPLE_NOTIFICATIONS = Object.freeze([
     severity: 'warning',
     message: 'Some backend routes are unavailable.',
     dedupe_key: 'system:warning:routes',
-    created_at: '2026-12-14T15:05:00.000Z',
-    updated_at: '2026-12-14T15:05:00.000Z',
+    // Board 03 frame B lists this note first; the panel sorts by updated_at, newest first.
+    created_at: '2026-12-14T15:06:00.000Z',
+    updated_at: '2026-12-14T15:06:00.000Z',
     count: 1,
   },
   {
@@ -114,8 +116,8 @@ const SAMPLE_NOTIFICATIONS = Object.freeze([
     severity: 'error',
     message: 'LLM connection failed: Test Connection returned an error.',
     dedupe_key: 'llm:error:connection',
-    created_at: '2026-12-14T15:06:00.000Z',
-    updated_at: '2026-12-14T15:06:00.000Z',
+    created_at: '2026-12-14T15:05:00.000Z',
+    updated_at: '2026-12-14T15:05:00.000Z',
     count: 1,
   },
 ]);

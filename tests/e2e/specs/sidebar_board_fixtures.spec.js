@@ -50,7 +50,8 @@ test.describe('Sidebar board fixtures', () => {
     await openBoardPage(page, { fixture: 'approvals' });
     await expect(page.getByText('portrait_sdxl')).toBeVisible();
     await expect(page.getByText('batch_upscale')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(2);
+    // exact: the status filter button "Approved" would otherwise match the substring.
+    await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(2);
   });
 
   test('png info fixture parses a dropped image into the board 03 parameters', async ({ page }) => {
@@ -74,6 +75,9 @@ test.describe('Sidebar board fixtures', () => {
     await page.locator('#openclaw-notification-toggle').click();
     const items = page.locator('#openclaw-notification-panel .openclaw-notification-item');
     await expect(items).toHaveCount(2);
+    // Board 03 frame B lists the routes warning first and the LLM failure second. The panel sorts by
+    // updated_at, newest first, so the fixture seeds the routes note as the newer one.
     await expect(items.nth(0)).toContainText('routes');
+    await expect(items.nth(1)).toContainText('LLM connection failed');
   });
 });
