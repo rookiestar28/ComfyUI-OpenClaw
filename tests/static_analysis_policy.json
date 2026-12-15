@@ -4105,13 +4105,6 @@
     {
       "tool": "ruff",
       "path": "services/audit.py",
-      "code": "SIM105",
-      "message": "Use `contextlib.suppress(Exception)` instead of `try`-`except`-`pass`",
-      "count": 2
-    },
-    {
-      "tool": "ruff",
-      "path": "services/audit.py",
       "code": "UP006",
       "message": "Use `dict` instead of `Dict` for type annotation",
       "count": 11
@@ -4129,13 +4122,6 @@
       "code": "UP012",
       "message": "Unnecessary UTF-8 `encoding` argument to `encode`",
       "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "services/audit.py",
-      "code": "UP015",
-      "message": "Unnecessary mode argument",
-      "count": 2
     },
     {
       "tool": "ruff",

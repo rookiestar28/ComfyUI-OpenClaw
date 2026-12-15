@@ -322,13 +322,6 @@
         "review_after": "2027-04-30"
       },
       {
-        "path": "services/audit.py",
-        "scope": "_get_audit_chain_key",
-        "expected_count": 3,
-        "reason": "Existing deferred boundary; behavior migration requires separately finalized scope.",
-        "review_after": "2027-04-30"
-      },
-      {
         "path": "services/audit_pipeline.py",
         "scope": "LocalFileAuditSink._ensure_parent_dir",
         "expected_count": 1,

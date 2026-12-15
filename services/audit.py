@@ -8,9 +8,11 @@ import json
 import logging
 import os
 import secrets
+import tempfile
 import threading
 import time
 import uuid
+from contextlib import suppress
 from typing import Any, Dict, Optional, Tuple
 
 from .audit_pipeline import (
@@ -28,6 +30,21 @@ _TRUTHY = {"1", "true", "yes", "on"}
 _AUDIT_MAX_BYTES_DEFAULT = 5 * 1024 * 1024
 _AUDIT_BACKUPS_DEFAULT = 3
 _AUDIT_CHAIN_KEY: Optional[bytes] = None
+# Key resolution is serialized: a thread that lost the create race must never read the
+# winner's half-written file and settle on a key of its own.
+_AUDIT_CHAIN_KEY_LOCK = threading.Lock()
+# Empty while the key is healthy, otherwise the code of the degraded state in effect.
+_AUDIT_CHAIN_KEY_STATE = ""
+# Codes already logged by this process, so a broken key file is reported once.
+_LOGGED_AUDIT_KEY_CODES: set[str] = set()
+_KEY_CODE_INVALID = "audit_chain_key_invalid"
+_KEY_CODE_UNREADABLE = "audit_chain_key_unreadable"
+_KEY_CODE_UNPERSISTED = "audit_chain_key_unpersisted"
+_KEY_STATUS_CODES = {
+    "invalid": _KEY_CODE_INVALID,
+    "unreadable": _KEY_CODE_UNREADABLE,
+    "missing": _KEY_CODE_UNPERSISTED,
+}
 
 
 def _default_audit_log_path() -> str:
@@ -113,46 +130,134 @@ def _sanitize_audit_details(details: Optional[Dict[str, Any]]) -> Any:
     return redact_json(safe_details)
 
 
-def _get_audit_chain_key() -> bytes:
-    global _AUDIT_CHAIN_KEY
-    if _AUDIT_CHAIN_KEY is None:
-        raw = get_env_value("OPENCLAW_AUDIT_CHAIN_KEY")
-        if raw:
-            _AUDIT_CHAIN_KEY = raw.encode("utf-8")
-            return _AUDIT_CHAIN_KEY
+def _read_persisted_audit_chain_key(key_path: str) -> tuple[str, bytes]:
+    """Classify the key file as ok, missing, invalid or unreadable (never raises)."""
+    try:
+        with open(key_path, encoding="utf-8") as handle:
+            persisted = handle.read().strip()
+    except (FileNotFoundError, NotADirectoryError):
+        return "missing", b""
+    except UnicodeDecodeError:
+        return "invalid", b""
+    except OSError:
+        return "unreadable", b""
+    try:
+        key = bytes.fromhex(persisted)
+    except ValueError:
+        return "invalid", b""
+    # No length rule on purpose: any non-empty hex key that was accepted before still is.
+    return ("ok", key) if key else ("invalid", b"")
 
-        key_path = _default_audit_chain_key_path()
-        try:
-            with open(key_path, "r", encoding="utf-8") as handle:
-                persisted = handle.read().strip()
-            if persisted:
-                _AUDIT_CHAIN_KEY = bytes.fromhex(persisted)
-                return _AUDIT_CHAIN_KEY
-        except Exception:
-            pass
 
-        # CRITICAL: the audit chain key must stay stable across restarts or
-        # rotated-chain verification becomes impossible after the first reboot.
-        generated = secrets.token_bytes(32)
+def _create_audit_chain_key_exclusively(key_path: str, key_hex: str) -> bool:
+    """Create key_path only if absent; True when this call created it."""
+    try:
+        descriptor = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return False
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(key_hex)
+    except OSError:
+        # Never leave an empty file behind that would read as an invalid key later.
+        with suppress(OSError):
+            os.unlink(key_path)
+        raise
+    return True
+
+
+def _publish_audit_chain_key(key_path: str, key_hex: str) -> bool:
+    """Publish a complete key file atomically; True when this call created key_path."""
+    directory = os.path.dirname(os.path.abspath(key_path))
+    os.makedirs(directory, exist_ok=True)
+    descriptor, temp_path = tempfile.mkstemp(
+        prefix=".audit-key-", suffix=".tmp", dir=directory
+    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(key_hex)
+            handle.flush()
+            os.fsync(handle.fileno())
+        with suppress(OSError):
+            os.chmod(temp_path, 0o600)
         try:
-            os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
-        except Exception:
-            pass
-        try:
-            with open(key_path, "x", encoding="utf-8") as handle:
-                handle.write(generated.hex())
-            try:
-                os.chmod(key_path, 0o600)
-            except Exception:
-                pass
-            _AUDIT_CHAIN_KEY = generated
+            # os.link fails if the name exists, so the file appears complete or not at all.
+            os.link(temp_path, key_path)
         except FileExistsError:
-            with open(key_path, "r", encoding="utf-8") as handle:
-                persisted = handle.read().strip()
-            _AUDIT_CHAIN_KEY = bytes.fromhex(persisted) if persisted else generated
-        except Exception:
-            _AUDIT_CHAIN_KEY = generated
-    return _AUDIT_CHAIN_KEY
+            return False
+        except OSError:
+            # Hard links are unsupported here (for example FAT or some network shares).
+            return _create_audit_chain_key_exclusively(key_path, key_hex)
+        return True
+    finally:
+        with suppress(OSError):
+            os.unlink(temp_path)
+
+
+def _degraded_audit_chain_key(code: str, key: bytes) -> bytes:
+    """Keep the audit trail alive with an in-process key and report the reason once."""
+    global _AUDIT_CHAIN_KEY_STATE
+    _AUDIT_CHAIN_KEY_STATE = code
+    if code not in _LOGGED_AUDIT_KEY_CODES:
+        _LOGGED_AUDIT_KEY_CODES.add(code)
+        # Code only: no key bytes, no path and no exception text in the log line.
+        logger.error("Audit chain key degraded, using an in-process key: %s", code)
+    return key
+
+
+def _create_audit_chain_key(key_path: str) -> bytes:
+    generated = secrets.token_bytes(32)
+    try:
+        created = _publish_audit_chain_key(key_path, generated.hex())
+    except OSError:
+        return _degraded_audit_chain_key(_KEY_CODE_UNPERSISTED, generated)
+    if created:
+        return generated
+    # Another writer published first: adopt its complete key.
+    status, key = _read_persisted_audit_chain_key(key_path)
+    if status == "ok":
+        return key
+    return _degraded_audit_chain_key(_KEY_STATUS_CODES[status], generated)
+
+
+def _resolve_audit_chain_key() -> bytes:
+    global _AUDIT_CHAIN_KEY_STATE
+    _AUDIT_CHAIN_KEY_STATE = ""
+    raw = get_env_value("OPENCLAW_AUDIT_CHAIN_KEY")
+    if raw:
+        return raw.encode("utf-8")
+
+    key_path = _default_audit_chain_key_path()
+    status, key = _read_persisted_audit_chain_key(key_path)
+    if status == "ok":
+        return key
+    if status == "missing":
+        return _create_audit_chain_key(key_path)
+    return _degraded_audit_chain_key(_KEY_STATUS_CODES[status], secrets.token_bytes(32))
+
+
+def _get_audit_chain_key() -> bytes:
+    # CRITICAL: the audit chain key must stay stable across restarts or rotated-chain
+    # verification becomes impossible after the first reboot, and this function must
+    # return a key on every path. Two former failure paths broke that, and a tempting
+    # "simplification" brings them back:
+    # - an empty or half-written key file made the loser of the create race settle on a
+    #   key that was never persisted, so every restart used a different key;
+    # - a corrupt key file raised ValueError out of here, and _write_audit_entry then
+    #   dropped every audit event with only an error log.
+    # An existing key file is evidence: it is never overwritten or deleted. Do not widen
+    # the validity rule (no length check) or add a raise: keys that load today must keep
+    # loading, and an unusable file must degrade to an in-process key, never to silence.
+    global _AUDIT_CHAIN_KEY
+    cached = _AUDIT_CHAIN_KEY
+    if cached is not None:
+        return cached
+    with _AUDIT_CHAIN_KEY_LOCK:
+        resolved = _AUDIT_CHAIN_KEY
+        if resolved is None:
+            resolved = _resolve_audit_chain_key()
+            _AUDIT_CHAIN_KEY = resolved
+        return resolved
 
 
 def _chain_hash(prev_hash: str, entry: Dict[str, Any]) -> str:
