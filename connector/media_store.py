@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import io
 import logging
+import re
 import secrets
 import time
 from pathlib import Path
@@ -17,6 +18,9 @@ from .path_validation import PathInput, require_concrete_path
 from .security_profile import constant_time_compare
 
 logger = logging.getLogger(__name__)
+
+# A stored file name is a random token plus this extension.
+_MEDIA_EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]{1,16}")
 
 
 class MediaStore:
@@ -62,6 +66,13 @@ class MediaStore:
         Store image bytes and return a signed token.
         Token includes filename, channel_id, and expiry.
         """
+        # GUARD: `ext` becomes part of the file name written under media_dir. Windows
+        # collapses ".." lexically before it touches the file system, so a value such as
+        # ".png/../../x.png" would write outside media_dir. Keep the allow-list: callers
+        # derive `ext` from outbound file names, and the next caller may not.
+        if not isinstance(ext, str) or _MEDIA_EXTENSION_RE.fullmatch(ext) is None:
+            raise ValueError("Invalid media extension")
+
         # Periodic cleanup (10% chance per write)
         if secrets.randbelow(10) == 0:
             self.cleanup()

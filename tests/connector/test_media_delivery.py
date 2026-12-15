@@ -20,6 +20,11 @@ from connector.media_store import MediaStore
 from connector.platforms.line_webhook import LINEWebhookServer
 from connector.platforms.whatsapp_webhook import WhatsAppWebhookServer
 from connector.router import CommandRouter
+from tests.directory_link_support import (
+    assert_outside_repository,
+    make_directory_link,
+    remove_directory_link,
+)
 
 
 class _FakeRequest:
@@ -103,6 +108,132 @@ class TestMediaStore(unittest.TestCase):
         self.config.media_max_mb = 0  # Zero MB
         with self.assertRaises(ValueError):
             self.store.store_image(b"123", ".png", "ch1")
+
+
+def _whatsapp_extension(filename: str) -> str:
+    """Mirror of the extension derivation in ``whatsapp_webhook.py`` (inbound file name)."""
+    return "." + filename.split(".")[-1] if "." in filename else ".png"
+
+
+class TestMediaStorePathConfinement(unittest.TestCase):
+    """Names that reach the media directory: the extension of a stored image and the
+    file name inside a signed token. Nothing may be written or served outside it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="openclaw_media_confinement_")
+        assert_outside_repository(Path(self.tmp.name))
+        self.base = Path(self.tmp.name)
+        self.media_dir = self.base / "media"
+        self.config = ConnectorConfig()
+        self.config.media_path = "/media"
+        self.config.media_ttl_sec = 2
+        self.config.media_max_mb = 1
+        self.store = MediaStore(self.config, storage_path=self.media_dir)
+        self.victim = self.base / "victim.png"
+        self.victim.write_bytes(b"victim")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _outside_files(self):
+        found = set()
+        for dirpath, _dirs, files in os.walk(self.base):
+            for name in files:
+                full = Path(dirpath) / name
+                if self.media_dir not in full.parents:
+                    found.add(str(full))
+        return found
+
+    def test_hostile_extensions_never_write_outside_the_media_dir(self):
+        before = self._outside_files()
+        extensions = [
+            ".png/../../evil.png",
+            "./../evil",
+            ".png\\..\\evil",
+            "/abs/evil",
+            "C:\\evil",
+            ".png:stream",
+            ".png::$DATA",
+            "\\\\host\\share\\evil",
+            ".png.",
+            ".png ",
+            "." + "e" * 300,
+            ".p\x00ng",
+            "",
+            ".",
+            "..",
+        ]
+        # Extensions as the WhatsApp adapter derives them from inbound file names.
+        for name in ("a./../../evil", "a.\\..\\evil", "a.C:\\evil", "x.png:s"):
+            extensions.append(_whatsapp_extension(name))
+        for ext in extensions:
+            with self.subTest(ext=ext):
+                try:
+                    self.store.store_image(b"data", ext, "channel1")
+                except (OSError, ValueError):
+                    pass
+        self.assertEqual(self._outside_files(), before)
+        self.assertEqual(self.victim.read_bytes(), b"victim")
+
+    def test_plain_extensions_still_store(self):
+        for ext in (".png", ".jpg", ".jpeg", ".webp", ".PNG", ".gif", ".bin1"):
+            with self.subTest(ext=ext):
+                token = self.store.store_image(b"data", ext, "channel1")
+                path = self.store.get_image_path(token)
+                self.assertIsNotNone(path)
+                self.assertEqual(path.suffix, ext)
+                self.assertEqual(path.parent.resolve(), self.media_dir.resolve())
+
+    def test_forged_token_filenames_are_never_served(self):
+        expiry = int(time.time()) + 60
+        names = [
+            "../victim.png",
+            "..\\victim.png",
+            "sub/../../victim.png",
+            str(self.victim),
+            str(self.victim).replace("\\", "/"),
+            "C:victim.png",
+            "\\\\host\\share\\victim.png",
+            "\\\\?\\C:\\victim.png",
+            "..%2Fvictim.png",
+            "",
+            "bad\x00name.png",
+        ]
+        for name in names:
+            with self.subTest(name=name):
+                token = self.store._generate_token(name, "channel1", expiry)
+                served = self.store.get_image_path(token)
+                if served is not None:
+                    # Anything served must be the media directory or inside it (an
+                    # empty name resolves to the directory itself, which a file
+                    # response cannot serve; tokens are signed by the server anyway).
+                    real = served.resolve()
+                    media = self.media_dir.resolve()
+                    self.assertTrue(real == media or media in real.parents)
+        self.assertEqual(self.victim.read_bytes(), b"victim")
+
+    def test_linked_directory_is_neither_served_nor_cleaned(self):
+        """Windows: a junction; elsewhere: a symlink. Target made in this temp dir."""
+        outside = self.base / "outside_dir"
+        outside.mkdir()
+        secret = outside / "secret.png"
+        secret.write_bytes(b"secret")
+        old = time.time() - 3600
+        os.utime(secret, (old, old))
+        link = self.media_dir / "linked"
+        make_directory_link(link, outside)
+        try:
+            token = self.store._generate_token(
+                "linked/secret.png", "channel1", int(time.time()) + 60
+            )
+            self.assertIsNone(self.store.get_image_path(token))
+            self.store.cleanup()
+            self.assertEqual(secret.read_bytes(), b"secret")
+            self.assertTrue(os.path.lexists(link))
+        finally:
+            # Link first, asserted gone, then the tree (tearDown).
+            if os.path.lexists(link):
+                remove_directory_link(link)
 
 
 class TestConnectorMediaResponse(unittest.TestCase):
