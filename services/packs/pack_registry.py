@@ -9,14 +9,19 @@ from .pack_types import PackMetadata
 
 # Strict pattern for pack name and version path segments.
 # Only allows alphanumerics, hyphens, underscores, and dots.
-_SAFE_SEGMENT_RE = re.compile(r"^[a-zA-Z0-9._-]+$")
+_SAFE_SEGMENT_RE = re.compile(r"[a-zA-Z0-9._-]+")
 
 
 def _validate_pack_segment(value: str, label: str) -> None:
     """Validate a pack name or version segment against path traversal."""
     if not value:
         raise PackError(f"Pack {label} must not be empty")
-    if not _SAFE_SEGMENT_RE.match(value):
+    # GUARD: `fullmatch`, not `match` with a `$` anchor (which also accepts a trailing
+    # newline), and no trailing dot: Windows drops trailing dots from a path component,
+    # so `...` names the pack directory itself and `1.0.0.` names `1.0.0`, which lets
+    # one request remove or overwrite more than the version it names. Keep both rules
+    # in step with `api/packs.py::_is_safe_pack_segment`.
+    if _SAFE_SEGMENT_RE.fullmatch(value) is None or value.endswith("."):
         raise PackError(
             f"Pack {label} contains invalid characters: {value!r}. "
             f"Only alphanumerics, hyphens, underscores, and dots are allowed."

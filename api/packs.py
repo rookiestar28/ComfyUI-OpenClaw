@@ -63,14 +63,17 @@ else:
     )
 
 # Strict pattern for pack name/version URL route parameters.
-_SAFE_SEGMENT_RE = re.compile(r"^[a-zA-Z0-9._-]+$")
+_SAFE_SEGMENT_RE = re.compile(r"[a-zA-Z0-9._-]+")
 
 
 def _is_safe_pack_segment(value: str) -> bool:
     """Check if a pack name or version segment is safe for filesystem use."""
     if not value or value in (".", ".."):
         return False
-    return bool(_SAFE_SEGMENT_RE.match(value))
+    # GUARD: keep in step with `services/packs/pack_registry.py::_validate_pack_segment`
+    # (`fullmatch`, so a trailing newline is refused, and no trailing dot, which Windows
+    # drops from a path component).
+    return _SAFE_SEGMENT_RE.fullmatch(value) is not None and not value.endswith(".")
 
 
 if web:

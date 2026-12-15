@@ -324,6 +324,11 @@ class TestPacksApiInputValidation(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(_is_safe_pack_segment("foo/bar"))
         self.assertFalse(_is_safe_pack_segment("foo\\bar"))
 
+    def test_safe_segment_rejects_aliases_of_other_directories(self):
+        for value in ("...", "....", "name.", "1.0.0.", "name\n", "name\r\n", "n a"):
+            with self.subTest(value=value):
+                self.assertFalse(_is_safe_pack_segment(value))
+
     def test_safe_segment_accepts_valid(self):
         self.assertTrue(_is_safe_pack_segment("my-pack"))
         self.assertTrue(_is_safe_pack_segment("1.0.0"))
