@@ -207,7 +207,7 @@ const SAMPLE_PACKS = Object.freeze([
 export const SAMPLE_PACKS_PAGE = Object.freeze([...SAMPLE_PACKS, { name: 'night-city', version: '2.0.0', type: 'profile' }]);
 
 // Board 10 sample content (Explorer). 1284 node names and 12 checkpoint names, all invented; the first
-// entries are the ones the board lists. The Snapshots list (R308) is not drawn and not faked.
+// entries are the ones the board lists. The Snapshots list is not drawn and not faked.
 const INVENTORY_FIRST_NODES = ['CheckpointLoaderSimple', 'CLIPTextEncode', 'KSampler', 'KSamplerAdvanced', 'VAEDecode'];
 const SAMPLE_INVENTORY = Object.freeze({
   ok: true,
