@@ -196,6 +196,33 @@ export function applyLegacyClassAliases(root) {
 }
 
 /**
+ * Set or clear one canonical `openclaw-*` class together with its `moltbot-*` legacy twin.
+ *
+ * CRITICAL: every mounted pane carries both spellings (applyLegacyClassAliases), and the legacy sheet is
+ * imported after the core sheet, so a runtime class write that moves only the canonical token leaves the
+ * previous state painted through the twin and the new state painted by the legacy base rule. Write state
+ * classes through this helper, never with a bare classList call on the canonical token.
+ * @param {Element} element
+ * @param {string} canonicalToken must start with `openclaw-`
+ * @param {boolean} enabled
+ */
+export function setCanonicalClassWithLegacyTwin(element, canonicalToken, enabled) {
+    if (
+        typeof canonicalToken !== "string" ||
+        !canonicalToken.startsWith("openclaw-") ||
+        canonicalToken.length === "openclaw-".length
+    ) {
+        throw new TypeError("canonicalToken must be a non-empty openclaw-* class token");
+    }
+    const legacyToken = `moltbot-${canonicalToken.slice("openclaw-".length)}`;
+    if (enabled) {
+        element.classList.add(canonicalToken, legacyToken);
+    } else {
+        element.classList.remove(canonicalToken, legacyToken);
+    }
+}
+
+/**
  * Lightweight toast helper for UI feedback.
  * @param {string} message
  * @param {"info"|"error"|"success"|"warning"} variant

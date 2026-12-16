@@ -6,6 +6,44 @@ import {
   waitForOpenClawReady,
 } from '../utils/helpers.js';
 
+// The product reads these four host variables (openclaw_core.css); the base harness page sets none, so each
+// spec sets them itself. One dark set and one light set, defined once here.
+const HOST_COLOR_SETS = Object.freeze({
+  dark: Object.freeze({
+    '--comfy-menu-bg': '#202020',
+    '--comfy-input-bg': '#303030',
+    '--fg-color': '#eeeeee',
+    '--border-color': '#444444',
+  }),
+  light: Object.freeze({
+    '--comfy-menu-bg': '#f3f3f3',
+    '--comfy-input-bg': '#ffffff',
+    '--fg-color': '#222222',
+    '--border-color': '#c9c9c9',
+  }),
+});
+
+function hexToRgb(hex) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+}
+
+async function applyHostColors(page, colors) {
+  const rules = Object.entries(colors)
+    .map(([name, value]) => `${name}: ${value};`)
+    .join(' ');
+  return page.addStyleTag({ content: `:root { ${rules} }` });
+}
+
+// Computed fill of every button of one filter group, in DOM order: [[key, background-color], ...].
+async function readFilterFills(page, selector, key) {
+  return page.locator(selector).evaluateAll(
+    (buttons, dataKey) =>
+      buttons.map((button) => [button.dataset[dataKey], getComputedStyle(button).backgroundColor]),
+    key,
+  );
+}
+
 const pendingApproval = {
   approval_id: 'apr-001',
   template_id: 'render_portrait',
@@ -172,6 +210,82 @@ test.describe('Approvals surfaces', () => {
 
     await expect(page.locator('.openclaw-error-box')).toContainText('approval_list_failed');
   });
+
+  test('host colour sets change the plain filter fill', async ({ page }) => {
+    await mockApprovalApis(page);
+    await page.goto('test-harness.html');
+    await waitForOpenClawReady(page);
+    await clickTab(page, 'Approvals');
+    await expect(page.locator('#apr-list .openclaw-list-item')).toHaveCount(1, { timeout: 15000 });
+    await page.mouse.move(0, 0);
+
+    const plainFills = {};
+    for (const [setName, colors] of Object.entries(HOST_COLOR_SETS)) {
+      const style = await applyHostColors(page, colors);
+      await expect
+        .poll(async () => {
+          const fills = await readFilterFills(page, '#apr-filter-btns button[data-status]', 'status');
+          return fills.find(([status]) => status === 'approved')[1];
+        })
+        .toBe(hexToRgb(colors['--comfy-input-bg']));
+      plainFills[setName] = hexToRgb(colors['--comfy-input-bg']);
+      await style.evaluate((node) => node.remove());
+    }
+    expect(plainFills.dark).not.toBe(plainFills.light);
+  });
+
+  for (const [setName, colors] of Object.entries(HOST_COLOR_SETS)) {
+    test(`marks exactly the selected status filter as active under the ${setName} host colours`, async ({ page }) => {
+      await mockApprovalApis(page);
+      await page.goto('test-harness.html');
+      await waitForOpenClawReady(page);
+      await applyHostColors(page, colors);
+      await clickTab(page, 'Approvals');
+      await expect(page.locator('#apr-list .openclaw-list-item')).toHaveCount(1, { timeout: 15000 });
+
+      const selector = '#apr-filter-btns button[data-status]';
+      const statuses = ['pending', 'approved', 'rejected', ''];
+      const plain = hexToRgb(colors['--comfy-input-bg']);
+      await page.mouse.move(0, 0);
+
+      // Before any click the default filter (Pending) must already be painted differently: this also proves
+      // that the product sheet and the host colours are applied.
+      await expect
+        .poll(async () => (await readFilterFills(page, selector, 'status'))[0][1])
+        .not.toBe(plain);
+      const primary = (await readFilterFills(page, selector, 'status'))[0][1];
+      expect(primary).not.toBe(plain);
+
+      const expectOnlyActive = async (active) => {
+        await page.mouse.move(0, 0);
+        await expect
+          .poll(async () => readFilterFills(page, selector, 'status'), { timeout: 5000 })
+          .toEqual(statuses.map((status) => [status, status === active ? primary : plain]));
+      };
+
+      await expectOnlyActive('pending');
+      for (const status of ['approved', 'rejected', '', 'pending']) {
+        // Behaviour that must not change: the list request carries the clicked status.
+        const listRequest = page.waitForRequest((req) => {
+          const url = new URL(req.url());
+          return (
+            req.method() === 'GET' &&
+            isApprovalsListPath(url.pathname) &&
+            (url.searchParams.get('status') || '') === status
+          );
+        });
+        await page.locator(`#apr-filter-btns button[data-status="${status}"]`).click();
+        await listRequest;
+        await expectOnlyActive(status);
+
+        // A control outside the filter group keeps the plain fill throughout.
+        const refreshFill = await page
+          .locator('#apr-refresh-btn')
+          .evaluate((node) => getComputedStyle(node).backgroundColor);
+        expect(refreshFill).toBe(plain);
+      }
+    });
+  }
 
   test('keeps admin console pending approvals aligned with sidebar data', async ({ page, baseURL }) => {
     await mockApprovalApis(page);

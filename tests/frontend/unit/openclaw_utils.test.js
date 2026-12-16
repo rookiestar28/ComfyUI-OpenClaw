@@ -11,6 +11,7 @@ import {
     parseJsonOrThrow,
     queryRequired,
     isAbortError,
+    setCanonicalClassWithLegacyTwin,
 } from "../../../web/openclaw_utils.js";
 
 describe("openclaw_utils", () => {
@@ -114,5 +115,66 @@ describe("openclaw_utils", () => {
     it("detects abort errors by name", () => {
         expect(isAbortError(new DOMException("Cancelled", "AbortError"))).toBe(true);
         expect(isAbortError(new Error("boom"))).toBe(false);
+    });
+
+    describe("setCanonicalClassWithLegacyTwin", () => {
+        const makeButton = (className) => {
+            const button = document.createElement("button");
+            button.className = className;
+            return button;
+        };
+
+        it("adds the canonical token together with its legacy twin", () => {
+            const button = makeButton("openclaw-btn moltbot-btn");
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", true);
+            expect(button.classList.contains("openclaw-btn-primary")).toBe(true);
+            expect(button.classList.contains("moltbot-btn-primary")).toBe(true);
+            expect(button.classList.contains("openclaw-btn")).toBe(true);
+            expect(button.classList.contains("moltbot-btn")).toBe(true);
+        });
+
+        it("removes the canonical token together with its legacy twin", () => {
+            const button = makeButton("openclaw-btn moltbot-btn openclaw-btn-primary moltbot-btn-primary");
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false);
+            expect(button.classList.contains("openclaw-btn-primary")).toBe(false);
+            expect(button.classList.contains("moltbot-btn-primary")).toBe(false);
+            expect(button.className).toBe("openclaw-btn moltbot-btn");
+        });
+
+        it("is idempotent in both directions", () => {
+            const button = makeButton("openclaw-btn");
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", true);
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", true);
+            expect(button.className).toBe("openclaw-btn openclaw-btn-primary moltbot-btn-primary");
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false);
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false);
+            expect(button.className).toBe("openclaw-btn");
+        });
+
+        it("clears the twin even when only one of the pair is present", () => {
+            const onlyTwin = makeButton("openclaw-btn moltbot-btn-primary");
+            setCanonicalClassWithLegacyTwin(onlyTwin, "openclaw-btn-primary", false);
+            expect(onlyTwin.className).toBe("openclaw-btn");
+
+            const onlyCanonical = makeButton("openclaw-btn openclaw-btn-primary");
+            setCanonicalClassWithLegacyTwin(onlyCanonical, "openclaw-btn-primary", false);
+            expect(onlyCanonical.className).toBe("openclaw-btn");
+        });
+
+        it("leaves every other token alone", () => {
+            const button = makeButton("openclaw-btn custom-token data-x");
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", true);
+            setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false);
+            expect(button.className).toBe("openclaw-btn custom-token data-x");
+        });
+
+        it("rejects a token that is not a canonical openclaw token", () => {
+            const button = makeButton("openclaw-btn");
+            expect(() => setCanonicalClassWithLegacyTwin(button, "moltbot-btn-primary", true)).toThrow(TypeError);
+            expect(() => setCanonicalClassWithLegacyTwin(button, "primary", true)).toThrow(TypeError);
+            expect(() => setCanonicalClassWithLegacyTwin(button, "", true)).toThrow(TypeError);
+            expect(() => setCanonicalClassWithLegacyTwin(button, "openclaw-", true)).toThrow(TypeError);
+            expect(button.className).toBe("openclaw-btn");
+        });
     });
 });

@@ -5,6 +5,7 @@ import {
     clearError,
     parseJsonOrThrow,
     normalizeLegacyClassNames,
+    setCanonicalClassWithLegacyTwin,
 } from "../openclaw_utils.js";
 import {
     normalizeLibraryCategory,
@@ -293,8 +294,8 @@ export const LibraryTab = {
 
             ui.filters
                 .querySelectorAll("button[data-cat]")
-                .forEach((button) => button.classList.remove("openclaw-btn-primary"));
-            btn.classList.add("openclaw-btn-primary");
+                .forEach((button) => setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false));
+            setCanonicalClassWithLegacyTwin(btn, "openclaw-btn-primary", true);
 
             currentState.category = btn.dataset.cat || null;
             ui.newBtn.textContent = currentState.category === "packs" ? "Import" : "+ New";

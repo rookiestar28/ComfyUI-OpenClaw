@@ -3,6 +3,7 @@ import {
     showError,
     clearError,
     normalizeLegacyClassNames,
+    setCanonicalClassWithLegacyTwin,
 } from "../openclaw_utils.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 
@@ -207,8 +208,8 @@ export const ApprovalsTab = {
 
             ui.filters
                 .querySelectorAll("button[data-status]")
-                .forEach((button) => button.classList.remove("openclaw-btn-primary"));
-            btn.classList.add("openclaw-btn-primary");
+                .forEach((button) => setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false));
+            setCanonicalClassWithLegacyTwin(btn, "openclaw-btn-primary", true);
             currentState.status = btn.dataset.status;
             loadApprovals();
         });
