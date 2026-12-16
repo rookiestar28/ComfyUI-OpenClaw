@@ -12,6 +12,7 @@ from .security_doctor_endpoint_checks import (
     check_vulnerability_advisories,
 )
 from .security_doctor_runtime_checks import (
+    check_audit_chain_key,
     check_comfyui_runtime,
     check_hardening_wave2,
     check_redaction_drift,
@@ -36,6 +37,7 @@ SECURITY_DOCTOR_CHECKS = (
     check_api_key_posture,
     check_connector_security_posture,
     check_hardening_wave2,
+    check_audit_chain_key,
 )
 
 __all__ = [
@@ -55,4 +57,5 @@ __all__ = [
     "check_hardening_wave2",
     "check_s45_exposure_posture",
     "check_runtime_guardrails",
+    "check_audit_chain_key",
 ]

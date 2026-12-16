@@ -43,6 +43,9 @@ def main() -> int:
         print(f"Window start prev_hash: {result.window_start_prev_hash}")
         print(f"Terminal hash: {result.terminal_hash}")
         print(f"Window truncated: {result.window_truncated}")
+        # Printed only when degraded, so a healthy run keeps its exact output.
+        if result.chain_key_state:
+            print(f"Chain key state: {result.chain_key_state}")
         if result.issues:
             print("Issues:")
             for issue in result.issues:

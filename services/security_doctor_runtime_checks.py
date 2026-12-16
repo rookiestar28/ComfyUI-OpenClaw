@@ -501,6 +501,52 @@ def check_runtime_guardrails(report: SecurityReport) -> None:
     )
 
 
+def check_audit_chain_key(report: SecurityReport) -> None:
+    # CRITICAL: this check must never raise and must never write. The doctor runs inside
+    # the server, and an exception here becomes a failed doctor response (a 500) that hides
+    # every other result. A probe that cannot run is reported as such: it must not be
+    # turned into a healthy key (a missing row would read as "all good") and it must not be
+    # mapped to a violation code (the key may well be fine). Reading the state through the
+    # accessor, never through the key itself, keeps the doctor read-only: calling the
+    # key resolver would create the key file as a side effect.
+    try:
+        # Function-local on purpose: this check belongs to the audit area only, so the
+        # dependency stays out of module import time and the inventoried recovery imports
+        # of this module keep their count.
+        from .audit import audit_chain_key_status
+
+        state = audit_chain_key_status()
+    except Exception:
+        report.add(
+            SecurityCheckResult(
+                name="audit_chain_key_check",
+                severity=SecuritySeverity.WARN.value,
+                message="Audit chain key state unable to evaluate: check_unavailable",
+                category="audit",
+                remediation=(
+                    "Check that the audit key file can be inspected, then run the "
+                    "Security Doctor again."
+                ),
+            )
+        )
+        return
+    if not state:
+        return
+    report.add(
+        SecurityCheckResult(
+            name="audit_chain_key",
+            severity=SecuritySeverity.WARN.value,
+            message=state,
+            category="audit",
+            remediation=(
+                "Repair or remove an invalid key file, or fix the permissions of the "
+                "key location, then restart the server so that the audit trail keeps "
+                "one persisted key."
+            ),
+        )
+    )
+
+
 __all__ = [
     "check_state_dir_permissions",
     "check_redaction_drift",
@@ -508,4 +554,5 @@ __all__ = [
     "check_hardening_wave2",
     "check_s45_exposure_posture",
     "check_runtime_guardrails",
+    "check_audit_chain_key",
 ]

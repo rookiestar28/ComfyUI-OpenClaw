@@ -1,11 +1,17 @@
 """Audit chain key resolution: persistence, degraded states and atomic publication."""
 
+import contextlib
 import hmac
+import importlib.util
+import io
 import json
 import os
+import shutil
+import sys
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from services import audit as audit_module
@@ -253,14 +259,24 @@ class TestAuditEventsAreNeverDropped(AuditChainKeyTestCase):
                 set(item),
                 {"ts", "action", "outcome", "prev_hash", "entry_hash"},
             )
-        self.assertTrue(result.ok, result.issues)
+        # The verifier fails closed under a degraded key (ok is False). The exact issue list
+        # proves that the chain itself still verifies: no break issue, only the key state.
+        self.assertFalse(result.ok)
+        self.assertEqual([i.code for i in result.issues], [DEGRADED_ISSUE])
+        self.assertEqual(result.entries_checked, 2)
+        self.assertEqual(result.chain_key_state, CODE_INVALID)
         self.assertEqual(self.read_key_file(), b"not-a-hex-key")
 
     def test_empty_key_file_still_records_a_verifiable_chain(self):
         self.write_key_file(b"")
         with self.assertLogs(AUDIT_LOGGER, level="WARNING"):
             result = self.write_and_verify(1)
-        self.assertTrue(result.ok, result.issues)
+        # Same rule as above: ok is False under a degraded key, and the exact issue list
+        # proves that the chain itself still verifies. An empty key file reads as invalid.
+        self.assertFalse(result.ok)
+        self.assertEqual([i.code for i in result.issues], [DEGRADED_ISSUE])
+        self.assertEqual(result.entries_checked, 1)
+        self.assertEqual(result.chain_key_state, CODE_INVALID)
         self.assertEqual(self.read_key_file(), b"")
 
     def test_chain_verifies_across_a_restart_with_a_healthy_key(self):
@@ -269,6 +285,315 @@ class TestAuditEventsAreNeverDropped(AuditChainKeyTestCase):
         result = self.write_and_verify(1)
         self.assertTrue(result.ok, result.issues)
         self.assertEqual(result.entries_checked, 2)
+
+
+# ---------------------------------------------------------------------------
+# Surfacing the degraded key state: the read-only accessor and the chain verifier.
+# ---------------------------------------------------------------------------
+
+SENTINEL = "SENTINEL-7c1e9b52"
+ALL_CODES = (CODE_INVALID, CODE_UNREADABLE, CODE_UNPERSISTED)
+DEGRADED_ISSUE = "audit_chain_key_degraded"
+
+
+def _degraded_message(code):
+    return (
+        f"Audit chain key is degraded: {code}. "
+        "A verification result cannot establish integrity."
+    )
+
+
+def _load_verify_script():
+    module_path = (
+        Path(__file__).resolve().parents[1] / "scripts" / "verify_audit_chain.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "verify_audit_chain_state", module_path
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Failed to load verify_audit_chain.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class ChainKeyStateCase(AuditChainKeyTestCase):
+    """Builds each degraded state with a sentinel in the key text and in the key path."""
+
+    def new_scope(self):
+        """A fresh key directory and a forgotten key, so no subtest sees another one's files.
+
+        The environment and the audit log path are patched by the base class, which restores them.
+        """
+        self.directory = tempfile.mkdtemp(prefix="openclaw_key_state_")
+        self.addCleanup(shutil.rmtree, self.directory, ignore_errors=True)
+        self.key_path = os.path.join(self.directory, "audit.key")
+        self.log_path = os.path.join(self.directory, "audit.log")
+        os.environ["OPENCLAW_AUDIT_CHAIN_KEY_PATH"] = self.key_path
+        audit_module.AUDIT_LOG_PATH = self.log_path
+        self.reset_resolution()
+
+    def valid_key_bytes(self):
+        return os.urandom(32).hex().encode("ascii")
+
+    def make_invalid(self):
+        self.write_key_file(b"not-hex-" + SENTINEL.encode("ascii"))
+
+    def make_unreadable(self):
+        os.mkdir(self.key_path)
+
+    def make_unpersisted(self):
+        # A regular file where the key directory is needed: the key can never be published.
+        blocker = os.path.join(self.directory, "blocker-" + SENTINEL)
+        with open(blocker, "wb") as handle:
+            handle.write(b"a regular file where a directory is needed")
+        self.key_path = os.path.join(blocker, "audit.key")
+        os.environ["OPENCLAW_AUDIT_CHAIN_KEY_PATH"] = self.key_path
+
+    def setup_for(self, code):
+        {
+            CODE_INVALID: self.make_invalid,
+            CODE_UNREADABLE: self.make_unreadable,
+            CODE_UNPERSISTED: self.make_unpersisted,
+        }[code]()
+
+    def write_chain(self, count=2):
+        for index in range(count):
+            audit_module._write_audit_entry(
+                {"ts": 1.0 + index, "action": "key.test", "outcome": "ok"}
+            )
+
+    def degraded_chain_result(self, code):
+        """A chain written under the degraded in-process key, then verified."""
+        self.setup_for(code)
+        with self.assertLogs(AUDIT_LOGGER, level="WARNING"):
+            self.write_chain(2)
+        return audit_module.verify_audit_chain(self.log_path)
+
+
+class TestChainKeyStatusAccessor(ChainKeyStateCase):
+    def status(self):
+        return audit_module.audit_chain_key_status()
+
+    def test_healthy_key_file_reports_no_state(self):
+        audit_module._get_audit_chain_key()
+        self.reset_resolution()
+        self.assertEqual(self.status(), "")
+        self.assertIsNone(audit_module._AUDIT_CHAIN_KEY)
+
+    def test_missing_key_file_is_healthy_in_waiting_and_is_never_created(self):
+        self.assertEqual(self.status(), "")
+        self.assertFalse(os.path.exists(self.key_path))
+        self.assertIsNone(audit_module._AUDIT_CHAIN_KEY)
+
+    def test_environment_key_reports_no_state_even_with_an_unusable_file(self):
+        self.write_key_file(b"not-hex")
+        with patch.dict(os.environ, {"OPENCLAW_AUDIT_CHAIN_KEY": "an-external-key"}):
+            self.assertEqual(self.status(), "")
+        self.assertEqual(self.read_key_file(), b"not-hex")
+
+    def test_empty_environment_key_is_not_a_key(self):
+        self.write_key_file(b"not-hex")
+        with patch.dict(os.environ, {"OPENCLAW_AUDIT_CHAIN_KEY": ""}):
+            self.assertEqual(self.status(), CODE_INVALID)
+
+    def test_unusable_key_file_is_reported_before_the_key_is_resolved(self):
+        for name, content in UNUSABLE_KEY_FILES.items():
+            with self.subTest(case=name):
+                self.reset_resolution()
+                self.write_key_file(content)
+                self.assertEqual(self.status(), CODE_INVALID)
+                self.assertIsNone(audit_module._AUDIT_CHAIN_KEY)
+                self.assertEqual(self.read_key_file(), content)
+
+    def test_unreadable_key_path_is_reported_and_left_in_place(self):
+        self.make_unreadable()
+        self.assertEqual(self.status(), CODE_UNREADABLE)
+        self.assertTrue(os.path.isdir(self.key_path))
+        self.assertEqual(os.listdir(self.key_path), [])
+
+    def test_state_of_the_resolved_key_wins_over_the_file_probe(self):
+        self.write_key_file(b"not-hex")
+        with self.assertLogs(AUDIT_LOGGER, level="WARNING"):
+            audit_module._get_audit_chain_key()
+        # The file is repaired on disk, but this process still uses its in-process key.
+        self.write_key_file(self.valid_key_bytes())
+        self.assertEqual(self.status(), CODE_INVALID)
+
+        self.reset_resolution()
+        self.write_key_file(self.valid_key_bytes())
+        audit_module._get_audit_chain_key()
+        # The key in use came from a healthy file, so a later break on disk changes nothing.
+        self.write_key_file(b"not-hex")
+        self.assertEqual(self.status(), "")
+
+    def test_unpersisted_is_known_only_after_the_key_was_resolved(self):
+        self.make_unpersisted()
+        self.assertEqual(self.status(), "")
+        self.assertIsNone(audit_module._AUDIT_CHAIN_KEY)
+        with self.assertLogs(AUDIT_LOGGER, level="WARNING"):
+            audit_module._get_audit_chain_key()
+        self.assertEqual(self.status(), CODE_UNPERSISTED)
+
+    def test_key_path_that_cannot_be_classified_never_raises(self):
+        # chr(0) keeps the NUL byte out of the source text. open() raises ValueError for it.
+        unusable_path = "bad" + chr(0) + "path"
+        with patch.object(
+            audit_module, "_default_audit_chain_key_path", return_value=unusable_path
+        ):
+            self.assertEqual(self.status(), CODE_UNREADABLE)
+
+    def test_accessor_returns_a_code_only_and_logs_nothing(self):
+        self.make_invalid()
+        with self.assertNoLogs(AUDIT_LOGGER, level="DEBUG"):
+            value = self.status()
+        self.assertIn(value, ("",) + ALL_CODES)
+        self.assertNotIn(SENTINEL, value)
+
+
+class TestVerifierSurfacesKeyState(ChainKeyStateCase):
+    BASE_KEYS = [
+        "ok",
+        "files_checked",
+        "entries_checked",
+        "window_start_prev_hash",
+        "terminal_hash",
+        "window_truncated",
+        "issues",
+    ]
+
+    def test_healthy_key_leaves_the_result_unchanged(self):
+        self.write_chain(2)
+        result = audit_module.verify_audit_chain(self.log_path)
+        self.assertTrue(result.ok, result.issues)
+        data = result.to_dict()
+        self.assertEqual(list(data), self.BASE_KEYS)
+        self.assertEqual(data["issues"], [])
+        self.assertNotIn("chain_key_state", json.dumps(data))
+
+    def test_environment_key_leaves_the_result_unchanged(self):
+        self.write_key_file(b"not-hex")
+        with patch.dict(os.environ, {"OPENCLAW_AUDIT_CHAIN_KEY": "an-external-key"}):
+            self.reset_resolution()
+            self.write_chain(2)
+            data = audit_module.verify_audit_chain(self.log_path).to_dict()
+        self.assertEqual(list(data), self.BASE_KEYS)
+        self.assertTrue(data["ok"])
+
+    def test_each_code_is_reported_exactly_and_fails_closed(self):
+        for code in ALL_CODES:
+            with self.subTest(code=code):
+                self.new_scope()
+                result = self.degraded_chain_result(code)
+                # The chain itself verifies under the in-process key; only the key state fails it.
+                self.assertEqual(result.entries_checked, 2)
+                self.assertFalse(result.ok)
+                self.assertEqual(result.chain_key_state, code)
+                self.assertEqual(
+                    [(issue.code, issue.message) for issue in result.issues],
+                    [(DEGRADED_ISSUE, _degraded_message(code))],
+                )
+                data = result.to_dict()
+                self.assertEqual(data["chain_key_state"], code)
+                self.assertEqual(list(data), [*self.BASE_KEYS, "chain_key_state"])
+
+    def test_no_key_bytes_path_or_exception_text_in_the_result(self):
+        for code in ALL_CODES:
+            with self.subTest(code=code):
+                self.new_scope()
+                result = self.degraded_chain_result(code)
+                text = json.dumps(result.to_dict())
+                for forbidden in (SENTINEL, self.key_path, self.directory):
+                    self.assertNotIn(forbidden, text)
+                self.assertNotIn(audit_module._AUDIT_CHAIN_KEY.hex(), text)
+
+    def test_restart_with_a_broken_key_file_reports_the_state_and_the_mismatch(self):
+        self.write_chain(2)
+        self.reset_resolution()
+        self.make_invalid()
+        with self.assertLogs(AUDIT_LOGGER, level="WARNING"):
+            result = audit_module.verify_audit_chain(self.log_path)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.chain_key_state, CODE_INVALID)
+        codes = [issue.code for issue in result.issues]
+        self.assertIn(DEGRADED_ISSUE, codes)
+        self.assertGreater(len(codes), 1, "the old chain no longer verifies either")
+
+    def test_chain_without_files_still_reports_a_broken_key_file(self):
+        self.make_invalid()
+        result = audit_module.verify_audit_chain(self.log_path)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.chain_key_state, CODE_INVALID)
+        self.assertEqual(
+            [issue.code for issue in result.issues], ["missing_chain", DEGRADED_ISSUE]
+        )
+        self.assertEqual(self.read_key_file(), b"not-hex-" + SENTINEL.encode("ascii"))
+
+    def test_chain_without_files_and_without_a_key_file_creates_nothing(self):
+        result = audit_module.verify_audit_chain(self.log_path)
+        self.assertEqual([issue.code for issue in result.issues], ["missing_chain"])
+        self.assertEqual(result.chain_key_state, "")
+        self.assertFalse(os.path.exists(self.key_path))
+
+
+class TestVerifierScriptOutput(ChainKeyStateCase):
+    def run_script(self, *flags):
+        script = _load_verify_script()
+        buffer = io.StringIO()
+        argv = ["verify_audit_chain.py", "--path", self.log_path, *flags]
+        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(buffer):
+            code = script.main()
+        return code, buffer.getvalue()
+
+    def test_healthy_human_output_has_no_key_state_line(self):
+        self.write_chain(2)
+        code, text = self.run_script()
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            [line.split(":")[0] for line in text.splitlines()],
+            [
+                "Audit Chain Verification",
+                "Files checked",
+                "Entries checked",
+                "Window start prev_hash",
+                "Terminal hash",
+                "Window truncated",
+            ],
+        )
+
+    def test_degraded_human_output_names_the_code_and_exits_nonzero(self):
+        for code_name in ALL_CODES:
+            with self.subTest(code=code_name):
+                self.new_scope()
+                self.degraded_chain_result(code_name)
+                code, text = self.run_script()
+                lines = text.splitlines()
+                self.assertEqual(code, 1)
+                self.assertEqual(lines[0], "Audit Chain Verification: FAIL")
+                self.assertIn(f"Chain key state: {code_name}", lines)
+                self.assertLess(
+                    lines.index(f"Chain key state: {code_name}"), lines.index("Issues:")
+                )
+                self.assertIn(
+                    f"- {DEGRADED_ISSUE} at :0 -> {_degraded_message(code_name)}", lines
+                )
+                for forbidden in (SENTINEL, self.key_path, self.directory):
+                    self.assertNotIn(forbidden, text)
+
+    def test_degraded_json_output_carries_the_code(self):
+        self.degraded_chain_result(CODE_INVALID)
+        code, text = self.run_script("--json")
+        data = json.loads(text)
+        self.assertEqual(code, 1)
+        self.assertEqual(data["chain_key_state"], CODE_INVALID)
+        self.assertFalse(data["ok"])
+        self.assertNotIn(SENTINEL, text)
+
+    def test_healthy_json_output_has_no_key_state_field(self):
+        self.write_chain(2)
+        code, text = self.run_script("--json")
+        self.assertEqual(code, 0)
+        self.assertNotIn("chain_key_state", json.loads(text))
 
 
 if __name__ == "__main__":

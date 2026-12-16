@@ -809,6 +809,7 @@ Notes:
 - The verifier checks the current `audit.log` and any retained rotated audit segments in the state directory.
 - When OpenClaw is not given an audit chain key explicitly, it persists a local `audit.log.key` sidecar so retained-chain verification still works across restart and rotation.
 - A failed verification should be treated as an operator-facing integrity incident and investigated before assuming the retained audit trail is trustworthy.
+- If the audit key file is unusable or could not be written, the verifier fails on purpose and prints `Chain key state: <code>` (JSON: `chain_key_state`), and the Security Doctor shows a warning row `audit_chain_key`. Only the server process that tried to write the key can see `audit_chain_key_unpersisted`, so check the doctor served by the running server for that case.
 
 ## Troubleshooting
 

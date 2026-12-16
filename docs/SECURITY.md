@@ -280,6 +280,9 @@ Notes:
 - verification covers the active `audit.log` plus retained rotated segments in the state directory
 - when an audit chain key is not supplied externally, OpenClaw persists a local `audit.log.key` sidecar so the retained chain stays verifiable after restart
 - treat any verification failure as an integrity incident and investigate before trusting the retained audit trail
+- when the key file is unusable (`audit_chain_key_invalid`, `audit_chain_key_unreadable`) or could not be written (`audit_chain_key_unpersisted`), OpenClaw keeps auditing with a key that exists only in that process. The verifier then reports `ok: false`, adds the issue `audit_chain_key_degraded` and a `chain_key_state` field (and a `Chain key state:` line in the human output), because a chain checked under such a key does not prove integrity. The output names the state only: never the key, its path, or an error text
+- the Security Doctor (`GET /openclaw/security/doctor`) shows the same state as a warning row `audit_chain_key` (violation code `SEC-AU-001`) in the `audit` category. A healthy key adds no row. A warning does not change the overall posture or the exit code. If the state could not be read, the doctor shows a separate warning `audit_chain_key_check` instead
+- each process sees its own state: `audit_chain_key_unpersisted` is known only to the server process that tried to write the key. A command-line verifier or command-line doctor run separately cannot see it. Use the doctor served by the running server to check the server's state
 
 ### 7. Rate Limiting
 

@@ -176,6 +176,8 @@ Notes:
 - The verifier checks the current `audit.log` and any retained rotated audit segments in the state directory.
 - When no audit chain key is supplied from environment/config, OpenClaw persists `audit.log.key` so verification still works across restart and rotation.
 - Treat verification failure as an audit-integrity incident until proven otherwise.
+- If the output shows `Chain key state: audit_chain_key_invalid`, `audit_chain_key_unreadable` or `audit_chain_key_unpersisted` (JSON: `chain_key_state`), the audit key file is unusable or could not be written. The verification then fails on purpose. Repair or remove an invalid key file (a file that is never replaced on its own), fix the permissions of its location, and restart the server. The Security Doctor shows the same state as the warning `audit_chain_key`.
+- `audit_chain_key_unpersisted` is visible only in the server process that tried to write the key. A verifier or doctor run from a separate command line cannot see it; read the Security Doctor served by the running server instead.
 
 ## Webhooks return `403 auth_not_configured`
 

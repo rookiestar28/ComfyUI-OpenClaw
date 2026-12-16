@@ -41,9 +41,11 @@ class AuditVerificationResult:
     terminal_hash: str
     window_truncated: bool
     issues: List[AuditVerificationIssue] = field(default_factory=list)
+    # Code of the degraded chain key state in effect, empty while the key is healthy.
+    chain_key_state: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        data = {
             "ok": self.ok,
             "files_checked": list(self.files_checked),
             "entries_checked": self.entries_checked,
@@ -52,6 +54,11 @@ class AuditVerificationResult:
             "window_truncated": self.window_truncated,
             "issues": [issue.to_dict() for issue in self.issues],
         }
+        # GUARD: the key is added only when degraded, so a healthy result keeps exactly the
+        # shape that existing consumers and golden outputs already read.
+        if self.chain_key_state:
+            data["chain_key_state"] = self.chain_key_state
+        return data
 
 
 def _rotated_chain_paths(base_path: str) -> List[str]:

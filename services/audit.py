@@ -16,6 +16,7 @@ from contextlib import suppress
 from typing import Any, Dict, Optional, Tuple
 
 from .audit_pipeline import (
+    AuditVerificationIssue,
     AuditVerificationResult,
     LocalFileAuditSink,
     read_last_entry_hash_from_chain,
@@ -260,6 +261,31 @@ def _get_audit_chain_key() -> bytes:
         return resolved
 
 
+def audit_chain_key_status() -> str:
+    """Return the degraded chain key state as a code, or "" while the key is healthy.
+
+    Read-only on purpose: it never creates, repairs or deletes the key file and never
+    resolves the key, so a status page or a verifier cannot change what it reports on.
+    """
+    # GUARD: a key already resolved in this process is the one in use, so its recorded state
+    # wins over what the file looks like now (a file repaired later does not repair this
+    # process, and a file broken later does not break it). Only an unresolved process falls
+    # back to the file probe. "unpersisted" exists only as in-process state: a missing file
+    # is healthy-in-waiting here, because nothing has tried to write the key yet.
+    if _AUDIT_CHAIN_KEY is not None:
+        return _AUDIT_CHAIN_KEY_STATE
+    if get_env_value("OPENCLAW_AUDIT_CHAIN_KEY"):
+        return ""
+    try:
+        status, _ = _read_persisted_audit_chain_key(_default_audit_chain_key_path())
+    except (OSError, ValueError):
+        # An unusable key path (for example one holding a NUL byte) is an unreadable key.
+        return _KEY_CODE_UNREADABLE
+    if status in ("invalid", "unreadable"):
+        return _KEY_STATUS_CODES[status]
+    return ""
+
+
 def _chain_hash(prev_hash: str, entry: Dict[str, Any]) -> str:
     payload = json.dumps(
         entry, sort_keys=True, separators=(",", ":"), ensure_ascii=True
@@ -499,4 +525,24 @@ def audit_llm_test(actor_ip: str, ok: bool, error: Optional[str] = None) -> None
 
 
 def verify_audit_chain(path: Optional[str] = None) -> AuditVerificationResult:
-    return verify_audit_chain_impl(path or AUDIT_LOG_PATH, chain_hash=_chain_hash)
+    result = verify_audit_chain_impl(path or AUDIT_LOG_PATH, chain_hash=_chain_hash)
+    # GUARD: read the key state only after the verification ran. The first _chain_hash call
+    # resolves the key, so asking earlier would report a process that has not resolved it yet
+    # as healthy. Failing closed is deliberate: a chain checked under an in-process key proves
+    # nothing about the persisted key, so a degraded key must never read as a clean PASS.
+    state = audit_chain_key_status()
+    if state:
+        result.chain_key_state = state
+        result.ok = False
+        result.issues.append(
+            AuditVerificationIssue(
+                code="audit_chain_key_degraded",
+                file_path="",
+                line_number=0,
+                message=(
+                    f"Audit chain key is degraded: {state}. "
+                    "A verification result cannot establish integrity."
+                ),
+            )
+        )
+    return result

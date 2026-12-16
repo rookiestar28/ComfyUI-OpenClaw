@@ -33,6 +33,9 @@ VIOLATION_CODE_MAP: Dict[str, str] = {
     "s66_runtime_guardrails": "SEC-S66-001",
     "csrf_no_origin_override": "SEC-CSRF-001",
     "vulnerability_advisories": "SEC-VA-001",
+    # Only the degraded key row is mapped. The row for a check that could not run is not:
+    # an unknown state must never be reported as a violation of the key itself.
+    "audit_chain_key": "SEC-AU-001",
 }
 
 _HIGH_RISK_CODES = {"SEC-S45-001", "SEC-S45-002", "SEC-FF-001", "SEC-VA-001"}
