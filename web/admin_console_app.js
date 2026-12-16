@@ -174,12 +174,16 @@ export function mountAdminConsole(root = document) {
             elements.dashKv.appendChild(valueNode);
         });
 
-        const errorLines = logsRes.ok && typeof logsRes.data?.tail === "string"
-            ? logsRes.data.tail
-                .split(/\r?\n/)
-                .filter((line) => /\b(error|traceback|fatal|critical)\b/i.test(line))
-                .slice(-40)
-            : [];
+        // GUARD: the logs-tail API answers { ok, content: [line, ...], filtered } and never a
+        // `tail` string. Reading any other field type-checks to "nothing" and hides every error
+        // line without a failure, so keep reading `content`. Keep the per-entry string check (an
+        // entry that is not text is skipped, never rendered), and keep the pattern an inline
+        // literal without the `g` flag: a global pattern would carry its position from one line
+        // to the next and skip matches.
+        const logLines = logsRes.ok && Array.isArray(logsRes.data?.content) ? logsRes.data.content : [];
+        const errorLines = logLines
+            .filter((line) => typeof line === "string" && /\b(error|traceback|fatal|critical)\b/i.test(line))
+            .slice(-40);
         fillBox(elements.errorsBox, errorLines.length ? errorLines.join("\n") : "No recent error lines.");
         elements.cfgKey.value = config.llm_key_configured ? "Configured" : "Missing";
         setStatus(elements.globalStatus, `Dashboard refreshed at ${now()}`, "ok");

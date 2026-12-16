@@ -75,7 +75,7 @@ function createFetchRouter(overrides = {}) {
             });
         }
         if (target.includes("/logs/tail")) {
-            return jsonResponse({ ok: true, tail: "" });
+            return jsonResponse({ ok: true, content: [] });
         }
         if (target.includes("/runs")) {
             return jsonResponse({ ok: true, runs: [HOSTILE_RUN] });
@@ -218,5 +218,138 @@ describe("S104 admin console render safety", () => {
         );
         expect(toggleCall, "toggle request").toBeTruthy();
         expect(toggleCall.url).toContain(encodeURIComponent(HOSTILE_SCHEDULE.schedule_id));
+    });
+});
+
+// The logs-tail API answers { ok, content: [line, ...], filtered } and has never answered a
+// `tail` string. These tests feed the real response shape, so a box that reads another
+// field shows the empty text here instead of silently hiding every error line.
+const EMPTY_ERRORS_TEXT = "No recent error lines.";
+
+function logsRouter(payload, status = 200) {
+    return createFetchRouter({ "/logs/tail": () => jsonResponse(payload, status) });
+}
+
+function errorsBoxText() {
+    return document.getElementById("errorsBox").textContent;
+}
+
+describe("R307 admin console recent errors box", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        delete globalThis.__openclawXss;
+        document.body.innerHTML = loadAdminConsoleShell();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        document.body.replaceChildren();
+        delete globalThis.__openclawXss;
+    });
+
+    it("shows only the error lines of the content list, in order", async () => {
+        await mountWith(
+            logsRouter({
+                ok: true,
+                content: [
+                    "INFO boot complete",
+                    "ERROR database unreachable",
+                    "DEBUG cache warm",
+                    "Traceback (most recent call last):",
+                    "WARNING slow response",
+                ],
+                filtered: false,
+            }),
+        );
+
+        expect(errorsBoxText()).toBe("ERROR database unreachable\nTraceback (most recent call last):");
+    });
+
+    it("keeps the keyword filter: whole words, any case", async () => {
+        await mountWith(
+            logsRouter({
+                ok: true,
+                content: [
+                    "error: a",
+                    "Traceback b",
+                    "FATAL c",
+                    "critical d",
+                    "errors e",
+                    "terror f",
+                    "fatality g",
+                    "info h",
+                ],
+            }),
+        );
+
+        expect(errorsBoxText().split("\n")).toEqual(["error: a", "Traceback b", "FATAL c", "critical d"]);
+    });
+
+    it("keeps the 40-line cap: the last 40 matching lines, in their original order", async () => {
+        const content = [];
+        for (let i = 1; i <= 60; i += 1) {
+            content.push(`INFO noise ${i}`, `ERROR failure ${i}`);
+        }
+        await mountWith(logsRouter({ ok: true, content }));
+
+        const shown = errorsBoxText().split("\n");
+        expect(shown).toHaveLength(40);
+        expect(shown[0]).toBe("ERROR failure 21");
+        expect(shown[39]).toBe("ERROR failure 60");
+        expect(shown).toEqual(Array.from({ length: 40 }, (_, index) => `ERROR failure ${index + 21}`));
+    });
+
+    it.each([
+        ["an empty list", { ok: true, content: [] }],
+        ["no content field", { ok: true }],
+        ["a string content", { ok: true, content: "error: not a list" }],
+        ["an object content", { ok: true, content: { line: "error: not a list" } }],
+        ["only non-string entries", { ok: true, content: [null, 7, { message: "error in an object" }] }],
+        ["only lines without a keyword", { ok: true, content: ["INFO a", "WARNING b"] }],
+    ])("keeps the empty text for %s", async (_label, payload) => {
+        await mountWith(logsRouter(payload));
+
+        expect(errorsBoxText()).toBe(EMPTY_ERRORS_TEXT);
+    });
+
+    it("skips non-string entries and still shows the error lines around them", async () => {
+        await mountWith(logsRouter({ ok: true, content: [null, "ERROR kept", 7, { message: "error" }, "fatal kept"] }));
+
+        expect(errorsBoxText()).toBe("ERROR kept\nfatal kept");
+    });
+
+    it.each([
+        ["HTTP 500 with the failure body", () => jsonResponse({ ok: false, error: "logs_tail_failed" }, 500)],
+        ["HTTP 403", () => jsonResponse({ ok: false, error: "forbidden" }, 403)],
+        ["a failed answer that still carries content", () => jsonResponse({ ok: false, content: ["ERROR must not show"] }, 500)],
+        [
+            "a rejected request",
+            () => {
+                throw new TypeError("network down");
+            },
+        ],
+    ])("keeps the empty text and the rest of the dashboard for %s", async (_label, handler) => {
+        await mountWith(createFetchRouter({ "/logs/tail": handler }));
+
+        expect(errorsBoxText()).toBe(EMPTY_ERRORS_TEXT);
+        expect(document.getElementById("globalStatus").textContent).toContain("Dashboard refreshed at");
+        expect(document.getElementById("dashKv").children.length).toBeGreaterThan(0);
+    });
+
+    it("renders hostile log lines as literal text", async () => {
+        const hostileImage = `${HOSTILE_IMG} error`;
+        const hostileScript = `${HOSTILE_SCRIPT} fatal`;
+        await mountWith(logsRouter({ ok: true, content: [hostileImage, hostileScript] }));
+
+        const errorsBox = document.getElementById("errorsBox");
+        assertNoLiveMarkup(errorsBox, "errors box");
+        expect(errorsBox.textContent).toBe(`${hostileImage}\n${hostileScript}`);
+        expect(globalThis.__openclawXss).toBeUndefined();
+    });
+
+    it("does not read the retired tail string", async () => {
+        await mountWith(logsRouter({ ok: true, tail: "ERROR from a field the API never returned" }));
+
+        expect(errorsBoxText()).toBe(EMPTY_ERRORS_TEXT);
     });
 });

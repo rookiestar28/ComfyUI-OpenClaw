@@ -538,7 +538,7 @@ export async function mockRemoteAdminBaseline(
     await route.fulfill(
       jsonRoute({
         ok: true,
-        tail: '',
+        content: [],
       })
     );
   });
