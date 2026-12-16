@@ -210,6 +210,48 @@ test.describe("component sheet", () => {
         await expect.poll(() => colors(".openclaw-modal-overlay")).toBe("rgba(0, 0, 0, 0.5)");
     });
 
+    test("owned overlays outside the sidebar root draw the sidebar font family and body size in both themes", async ({ page, baseURL }) => {
+        await openSheet(page, baseURL);
+        const setHost = (scheme) => page.evaluate((value) => { document.documentElement.style.colorScheme = value; }, scheme);
+        // The expected family is whatever the themed sidebar root draws, never a literal: the overlays must read the same token.
+        const read = (selector) => page.evaluate((query) => {
+            const element = document.querySelector(query);
+            if (!element) return null;
+            const style = getComputedStyle(element);
+            return { family: style.fontFamily, size: style.fontSize };
+        }, selector);
+        const expectedSizes = {
+            ".openclaw-toast": "12px",
+            ".openclaw-error-boundary": "13px",
+            ".openclaw-error-boundary h3": "14px",
+            ".openclaw-modal-overlay": "13px",
+            ".openclaw-modal-header": "14px",
+            ".openclaw-modal-body": "13px",
+        };
+
+        for (const theme of THEMES) {
+            await setHost(theme);
+            await page.evaluate(() => {
+                document.body.querySelectorAll(".openclaw-toast, .sheet-boundary, .openclaw-modal-overlay").forEach((node) => node.remove());
+                window.__sheetSurfaces.showToast("Sheet toast", "info", { persist: false, durationMs: 600000 });
+                const holder = document.createElement("div");
+                holder.className = "sheet-boundary";
+                document.body.appendChild(holder);
+                new window.__sheetSurfaces.ErrorBoundary("Sheet").showFallback(holder, new Error("sample"));
+                window.__sheetSurfaces.showHelpModal("Sheet modal", "<p>Body</p>");
+            });
+            const container = await read(`#pane-${theme}`);
+            expect(container.family, `${theme} container family`).toContain("Segoe UI");
+            expect(container.size, `${theme} container size`).toBe("13px");
+            for (const [selector, size] of Object.entries(expectedSizes)) {
+                const drawn = await read(selector);
+                expect(drawn, `${theme} ${selector} exists`).not.toBeNull();
+                expect(drawn.family, `${theme} ${selector} family`).toBe(container.family);
+                expect(drawn.size, `${theme} ${selector} size`).toBe(size);
+            }
+        }
+    });
+
     test("captures the sheet for review when a directory is given", async ({ page, baseURL }) => {
         const directory = process.env.OPENCLAW_SHEET_DIR;
         test.skip(!directory, "set OPENCLAW_SHEET_DIR to capture the review pictures");

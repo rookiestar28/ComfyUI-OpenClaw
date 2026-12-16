@@ -18,6 +18,7 @@
     --moltbot-font-sm: 12px;
     --moltbot-font-md: 13px;
     --moltbot-font-lg: 14px;
+    --moltbot-font-sans: var(--openclaw-font-sans, -apple-system, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif);
     --moltbot-font-mono: 'Consolas', 'Monaco', 'Courier New', monospace;
 
     /* Theme tokens: each aliases its canonical token, with the dark value as the fallback */
@@ -186,7 +187,7 @@
     min-height: 0; /* allow children to shrink for overflow handling */
     background: var(--moltbot-color-bg);
     color: var(--moltbot-color-fg);
-    font-family: -apple-system, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    font-family: var(--moltbot-font-sans);
     color-scheme: dark;
     font-size: var(--moltbot-font-md);
 }
@@ -1030,6 +1031,17 @@ select.moltbot-input:disabled {
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* The surfaces OpenClaw owns outside moltbot-sidebar-container (the page-body toasts, the help modal overlay and the
+   floating panel; the error boundary sets its own in error_boundary.css) never receive the container's family and body
+   size, so each root takes them from the tokens. A rule below may set its own size (the toast is 12 px). */
+.moltbot-modal-overlay,
+.moltbot-toast,
+.moltbot-blocked-toast,
+.moltbot-floating-panel {
+    font-family: var(--moltbot-font-sans);
+    font-size: var(--moltbot-font-md);
 }
 
 /* Modals */

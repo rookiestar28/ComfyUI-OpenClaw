@@ -72,12 +72,13 @@ export class OpenClawActions {
         const toast = this.documentRef.createElement("div");
         toast.className = "openclaw-blocked-toast moltbot-blocked-toast";
         applyOpenClawTheme(toast, this.documentRef, this.documentRef.defaultView);
+        // The font family and size come from the .openclaw-blocked-toast rule (the sidebar tokens): this toast sits on the
+        // page body outside the sidebar root, and an inline family here would put the host or an unshipped font back.
         toast.style.cssText = `
             position: fixed; bottom: 20px; right: 20px; z-index: 99999;
             background: var(--openclaw-surface-1); border: 1px solid var(--openclaw-tone-warn);
             border-radius: 9px; padding: 12px 16px; max-width: 380px;
             box-shadow: var(--openclaw-shadow-modal);
-            font-family: 'Inter', sans-serif; font-size: 13px;
             color: var(--openclaw-text-1); animation: slideIn 0.3s ease;
         `;
         toast.innerHTML = `

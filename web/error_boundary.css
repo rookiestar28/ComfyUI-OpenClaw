@@ -10,12 +10,14 @@
     color: var(--openclaw-text-1);
     border-radius: 9px;
     margin: 8px;
-    font-family: sans-serif;
+    font-family: var(--openclaw-font-sans);
+    font-size: var(--openclaw-font-md);
 }
 
 .openclaw-error-boundary h3,
 .moltbot-error-boundary h3 {
     margin-top: 0;
+    font-size: var(--openclaw-font-lg);
     color: var(--openclaw-tone-error-on-tint);
 }
 

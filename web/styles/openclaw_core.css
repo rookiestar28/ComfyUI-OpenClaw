@@ -14,6 +14,7 @@
     --openclaw-font-sm: 12px;
     --openclaw-font-md: 13px;
     --openclaw-font-lg: 14px;
+    --openclaw-font-sans: -apple-system, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
     --openclaw-font-mono: 'Consolas', 'Monaco', 'Courier New', monospace;
 
     /* Theme tokens: dark is the default; the light block follows the :root block. Derived aliases below keep
@@ -196,7 +197,7 @@
     min-height: 0; /* allow children to shrink for overflow handling */
     background: var(--openclaw-color-bg);
     color: var(--openclaw-color-fg);
-    font-family: -apple-system, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    font-family: var(--openclaw-font-sans);
     color-scheme: dark;
     font-size: var(--openclaw-font-md);
 }
@@ -1356,6 +1357,17 @@ select.openclaw-input:disabled {
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* The surfaces OpenClaw owns outside .openclaw-sidebar-container (the page-body toasts, the help modal overlay and the
+   floating panel; the error boundary sets its own in error_boundary.css) never receive the container's family and body
+   size, so each root takes them from the tokens. A rule below may set its own size (the toast is 12 px). */
+.openclaw-modal-overlay,
+.openclaw-toast,
+.openclaw-blocked-toast,
+.openclaw-floating-panel {
+    font-family: var(--openclaw-font-sans);
+    font-size: var(--openclaw-font-md);
 }
 
 /* Modals */
