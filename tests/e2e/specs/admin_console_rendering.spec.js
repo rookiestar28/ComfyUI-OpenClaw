@@ -135,3 +135,69 @@ test.describe('S104 admin console render safety', () => {
     await expect(page.locator('#schedulesList')).toContainText('No schedules configured.', { timeout: 15000 });
   });
 });
+
+test.describe('R312 admin console recent errors box states', () => {
+  const ERROR_RGB = 'rgb(239, 111, 121)';
+  const WARN_RGB = 'rgb(240, 180, 76)';
+  const MUTED_RGB = 'rgb(152, 171, 193)';
+
+  /** Route the logs-tail request after the baseline so this answer wins (the last route runs first). */
+  async function openWithLogs(page, baseURL, answer) {
+    await mockRemoteAdminBaseline(page, {});
+    await page.route('**/logs/tail**', async (route) => {
+      const request = route.request();
+      if (request.method() !== 'GET' || !new URL(request.url()).pathname.endsWith('/logs/tail')) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: answer.status,
+        contentType: 'application/json',
+        body: JSON.stringify(answer.body),
+      });
+    });
+    await page.goto(new URL('/web/admin_console.html', baseURL).toString());
+    await waitForAdminConsoleReady(page);
+  }
+
+  test('shows the error lines in red', async ({ page, baseURL }) => {
+    await openWithLogs(page, baseURL, {
+      status: 200,
+      body: { ok: true, content: ['INFO boot', 'ERROR database unreachable', 'fatal disk full'] },
+    });
+
+    const box = page.locator('#errorsBox');
+    await expect(box).toHaveClass('box is-error', { timeout: 15000 });
+    // toHaveText collapses the line break between the two lines into one space.
+    await expect(box).toHaveText('ERROR database unreachable fatal disk full');
+    await expect(box).toHaveCSS('color', ERROR_RGB);
+    await expect(box).toHaveCSS('border-top-color', 'rgba(239, 111, 121, 0.6)');
+    await expect(box).toHaveCSS('background-image', /linear-gradient\(rgba\(239, 111, 121, 0\.1\)/);
+  });
+
+  test('keeps a log without error lines neutral and muted', async ({ page, baseURL }) => {
+    await openWithLogs(page, baseURL, { status: 200, body: { ok: true, content: ['INFO boot'] } });
+
+    const box = page.locator('#errorsBox');
+    await expect(box).toHaveClass('box is-empty', { timeout: 15000 });
+    await expect(box).toHaveText('No recent error lines.');
+    await expect(box).toHaveCSS('color', MUTED_RGB);
+    await expect(box).toHaveCSS('border-top-color', 'rgb(42, 58, 77)');
+    await expect(box).toHaveCSS('background-image', 'none');
+  });
+
+  test('shows an unavailable log in orange with the status as the only reason', async ({ page, baseURL }) => {
+    await openWithLogs(page, baseURL, { status: 403, body: { ok: false, error: 'forbidden' } });
+
+    const box = page.locator('#errorsBox');
+    await expect(box).toHaveClass('box is-unavailable', { timeout: 15000 });
+    await expect(box.locator('.box-title')).toHaveText('Recent error lines unavailable.');
+    await expect(box.locator('.box-detail')).toHaveText('The log request failed: HTTP 403.');
+    await expect(box).not.toContainText('forbidden');
+    await expect(box).toHaveCSS('border-top-color', 'rgba(240, 180, 76, 0.6)');
+    await expect(box).toHaveCSS('background-image', /linear-gradient\(rgba\(240, 180, 76, 0\.1\)/);
+    await expect(box.locator('.box-title')).toHaveCSS('color', WARN_RGB);
+    await expect(box.locator('.box-title')).toHaveCSS('font-weight', '600');
+    await expect(box.locator('.box-detail')).toHaveCSS('color', MUTED_RGB);
+  });
+});

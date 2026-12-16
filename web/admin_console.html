@@ -30,6 +30,11 @@
     .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; font-size:12px; }
     .kv .k { color:var(--muted); }
     .box { max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:8px; background:#101822; white-space:pre-wrap; word-break:break-word; font-family:Consolas,monospace; font-size:12px; }
+    .box.is-error { border-color:rgba(239,111,121,.6); background:linear-gradient(rgba(239,111,121,.1),rgba(239,111,121,.1)),#101822; color:var(--err); }
+    .box.is-empty { color:var(--muted); }
+    .box.is-unavailable { border-color:rgba(240,180,76,.6); background:linear-gradient(rgba(240,180,76,.1),rgba(240,180,76,.1)),#101822; }
+    .box.is-unavailable .box-title { color:var(--warn); font-weight:600; }
+    .box.is-unavailable .box-detail { color:var(--muted); }
     .list { max-height:260px; overflow:auto; display:grid; gap:8px; }
     .item { border:1px solid var(--line); border-radius:8px; padding:8px; background:#101822; display:grid; gap:6px; font-size:12px; }
     .chips { display:flex; flex-wrap:wrap; gap:6px; }

@@ -42,6 +42,36 @@ function boldRow(root, text) {
     return node;
 }
 
+/**
+ * The second line of the "unavailable" recent-errors state.
+ *
+ * GUARD: build it from the HTTP status only. `logsRes.error` can carry a server code or a
+ * client exception string (`String(error)` in the request layer), and the response body is
+ * not ours to echo; do not append either to this line.
+ */
+function logsUnavailableReason(logsRes) {
+    if (logsRes?.ok === true) {
+        return "The log response was not in the expected format.";
+    }
+    const status = logsRes?.status;
+    if (Number.isInteger(status) && status >= 100 && status <= 599) {
+        return `The log request failed: HTTP ${status}.`;
+    }
+    return "The log request failed: no response.";
+}
+
+/** Show the "unavailable" recent-errors state as two text-only lines (title, then reason). */
+function renderErrorsUnavailable(root, node, logsRes) {
+    node.className = "box is-unavailable";
+    const title = root.createElement("div");
+    title.className = "box-title";
+    title.textContent = "Recent error lines unavailable.";
+    const detail = root.createElement("div");
+    detail.className = "box-detail";
+    detail.textContent = logsUnavailableReason(logsRes);
+    node.replaceChildren(title, detail);
+}
+
 function createElements(root) {
     return {
         token: query(root, "token"),
@@ -180,11 +210,20 @@ export function mountAdminConsole(root = document) {
         // entry that is not text is skipped, never rendered), and keep the pattern an inline
         // literal without the `g` flag: a global pattern would carry its position from one line
         // to the next and skip matches.
-        const logLines = logsRes.ok && Array.isArray(logsRes.data?.content) ? logsRes.data.content : [];
-        const errorLines = logLines
-            .filter((line) => typeof line === "string" && /\b(error|traceback|fatal|critical)\b/i.test(line))
-            .slice(-40);
-        fillBox(elements.errorsBox, errorLines.length ? errorLines.join("\n") : "No recent error lines.");
+        //
+        // GUARD: a failed request and an answer without a content list are the "unavailable"
+        // state, never the empty text: "No recent error lines." must keep meaning "the log was
+        // read and has none". Every run sets the class from scratch (`box` plus one state class)
+        // so a state never leaves a class or a child element behind for the next one.
+        if (logsRes.ok === true && Array.isArray(logsRes.data?.content)) {
+            const errorLines = logsRes.data.content
+                .filter((line) => typeof line === "string" && /\b(error|traceback|fatal|critical)\b/i.test(line))
+                .slice(-40);
+            elements.errorsBox.className = errorLines.length ? "box is-error" : "box is-empty";
+            fillBox(elements.errorsBox, errorLines.length ? errorLines.join("\n") : "No recent error lines.");
+        } else {
+            renderErrorsUnavailable(root, elements.errorsBox, logsRes);
+        }
         elements.cfgKey.value = config.llm_key_configured ? "Configured" : "Missing";
         setStatus(elements.globalStatus, `Dashboard refreshed at ${now()}`, "ok");
     }
