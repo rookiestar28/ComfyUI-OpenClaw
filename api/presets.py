@@ -208,8 +208,12 @@ class PresetHandlers:
                 status=403,
             )
         except Exception as e:
-            logger.error(f"Failed to create preset: {e}")
-            return web.json_response({"error": str(e)}, status=500)
+            # GUARD: an unexpected failure answers a stable code only; the text stays in the server
+            # log. Do not return `str(e)` "to help debugging".
+            logger.error(
+                f"Failed to create preset (error_type={type(e).__name__}): {e}"
+            )
+            return web.json_response({"error": "preset_create_failed"}, status=500)
 
     @endpoint_metadata(
         auth=AuthTier.ADMIN,

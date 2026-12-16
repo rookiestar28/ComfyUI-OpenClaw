@@ -206,10 +206,13 @@ async def webhook_validate_handler(request: web.Request) -> web.Response:
     except ValueError as e:
         metrics.inc("webhook_denied")
         return _safe_error_response(400, "template_error", str(e))
-    except Exception as e:
+    except Exception:
         metrics.inc("errors")
+        # GUARD: a 5xx body keeps its code and answers fixed text in `detail`; the exception text
+        # (it can carry template paths) stays in the server log. Do not return `str(e)` "to help
+        # debugging". The 400 branch above is a designed template message and stays as it is.
         logger.exception("Unexpected template rendering failure")
-        return _safe_error_response(500, "template_error", str(e))
+        return _safe_error_response(500, "template_error", "unexpected_failure")
 
     if not isinstance(workflow, dict):
         metrics.inc("webhook_denied")

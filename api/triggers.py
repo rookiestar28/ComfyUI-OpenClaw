@@ -276,8 +276,15 @@ class TriggerHandlers:
             )  # 202 Accepted
 
         except ValueError as e:
-            logger.error(f"Failed to create approval request: {e}")
-            return web.json_response({"error": str(e)}, status=500)
+            # GUARD: a 5xx body answers a stable code only, even for a ValueError (a service
+            # message is not a designed response here); the text stays in the server log. Do not
+            # return `str(e)` "to help debugging". The execution handler below follows the rule.
+            logger.error(
+                f"Failed to create approval request (error_type={type(e).__name__}): {e}"
+            )
+            return web.json_response(
+                {"error": "trigger_approval_create_failed"}, status=500
+            )
 
     async def _execute_trigger(
         self,
@@ -337,8 +344,10 @@ class TriggerHandlers:
                 headers={"Retry-After": str(getattr(e, "retry_after", 1))},
             )
         except Exception as e:
-            logger.error(f"Trigger execution failed: {e}")
-            return web.json_response({"error": str(e)}, status=500)
+            logger.error(
+                f"Trigger execution failed (error_type={type(e).__name__}): {e}"
+            )
+            return web.json_response({"error": "trigger_execution_failed"}, status=500)
 
 
 async def execute_approved_trigger(

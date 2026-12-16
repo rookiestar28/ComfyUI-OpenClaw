@@ -264,9 +264,17 @@ async def llm_chat_response(request: Any, deps: ConfigHandlerDependencies) -> An
     except ValueError as exc:
         return deps.web.json_response({"ok": False, "error": str(exc)}, status=400)
     except ProviderHTTPError as exc:
+        # GUARD: `exc.message` is the upstream provider's text. The upstream status can be 5xx, and
+        # the status is not a literal here, so the body answers a stable code only (the key set,
+        # `provider`, `status_code`, `retry_after` and the status stay). Do not put the text back.
+        deps.logger.warning(
+            "LLM chat provider request failed (error_type=%s, status_code=%s)",
+            type(exc).__name__,
+            exc.status_code,
+        )
         payload = {
             "ok": False,
-            "error": f"{exc.provider} HTTP {exc.status_code}: {exc.message}",
+            "error": "llm_chat_provider_failed",
             "provider": exc.provider,
             "status_code": exc.status_code,
         }

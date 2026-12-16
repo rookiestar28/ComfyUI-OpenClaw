@@ -157,6 +157,10 @@ async def templates_list_handler(request: web.Request) -> web.Response:
             {"ok": False, "error": e.code, "message": str(e)},
             status=403,
         )
-    except Exception as e:
+    except Exception:
+        # GUARD: an unexpected failure answers a stable code only; the exception text (it can carry
+        # template directories) stays in the server log. Do not return `str(e)` "to help debugging".
         logger.exception("Failed to list templates")
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        return web.json_response(
+            {"ok": False, "error": "templates_list_failed"}, status=500
+        )

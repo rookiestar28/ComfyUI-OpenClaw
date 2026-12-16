@@ -31,6 +31,7 @@ except ImportError:
 
     web = MockWeb()
 
+import logging
 import os
 import re
 import shutil
@@ -61,6 +62,8 @@ else:
         RoutePlane,
         endpoint_metadata,
     )
+
+logger = logging.getLogger("ComfyUI-OpenClaw.api.packs")
 
 # Strict pattern for pack name/version URL route parameters.
 _SAFE_SEGMENT_RE = re.compile(r"[a-zA-Z0-9._-]+")
@@ -130,8 +133,14 @@ class PacksHandlers:
         try:
             packs = self.registry.list_packs()
             return web.json_response({"ok": True, "packs": packs})
-        except Exception as e:
-            return web.json_response({"ok": False, "error": str(e)}, status=500)
+        except Exception:
+            # GUARD: an unexpected failure answers a stable code only. The exception text can carry
+            # server paths (pack directories, temp files); it stays in the server log. Do not return
+            # `str(e)` "to help debugging". Every other 500 branch in this file follows the same rule.
+            logger.exception("packs.list.failed")
+            return web.json_response(
+                {"ok": False, "error": "packs_list_failed"}, status=500
+            )
 
     @endpoint_metadata(
         auth=AuthTier.ADMIN,
@@ -179,8 +188,11 @@ class PacksHandlers:
             except PackError as e:
                 return web.json_response({"ok": False, "error": str(e)}, status=400)
 
-        except Exception as e:
-            return web.json_response({"ok": False, "error": str(e)}, status=500)
+        except Exception:
+            logger.exception("packs.import.failed")
+            return web.json_response(
+                {"ok": False, "error": "packs_import_failed"}, status=500
+            )
         finally:
             if os.path.exists(temp_path):
                 os.remove(temp_path)
@@ -222,8 +234,11 @@ class PacksHandlers:
                 return web.json_response(
                     {"ok": False, "error": "Not found"}, status=404
                 )
-        except Exception as e:
-            return web.json_response({"ok": False, "error": str(e)}, status=500)
+        except Exception:
+            logger.exception("packs.delete.failed")
+            return web.json_response(
+                {"ok": False, "error": "packs_delete_failed"}, status=500
+            )
 
     @endpoint_metadata(
         auth=AuthTier.ADMIN,
@@ -282,10 +297,13 @@ class PacksHandlers:
                     "Content-Type": "application/zip",
                 },
             )
-        except Exception as e:
+        except Exception:
             if os.path.exists(temp_zip):
                 os.remove(temp_zip)
-            return web.json_response({"ok": False, "error": str(e)}, status=500)
+            logger.exception("packs.export.failed")
+            return web.json_response(
+                {"ok": False, "error": "packs_export_failed"}, status=500
+            )
 
     async def _check_auth(self, request: web.Request) -> bool:
         # Re-use require_admin_token logic from access_control?

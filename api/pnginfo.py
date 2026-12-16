@@ -5,6 +5,7 @@ POST /openclaw/pnginfo (legacy: /moltbot/pnginfo)
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
 try:
@@ -36,6 +37,7 @@ except ImportError:  # pragma: no cover
     )
 
 web = import_aiohttp_web()
+logger = logging.getLogger("ComfyUI-OpenClaw.api.pnginfo")
 
 
 def _json(payload: dict[str, Any], status: int = 200) -> web.Response:
@@ -78,6 +80,21 @@ async def pnginfo_handler(request: web.Request) -> web.Response:
     try:
         result = await run_in_thread(parse_image_metadata, payload.get("image_b64", ""))
     except PngInfoError as exc:
+        # GUARD: `PngInfoError` carries designed messages, but a raise site can set a 5xx status
+        # (503 when Pillow is missing). A 5xx body must never carry the exception's text, so
+        # `detail` is fixed text from 500 up; below 500 the designed message stays byte-identical.
+        # Do not return `exc.detail` unconditionally "because the message is designed".
+        if exc.status >= 500:
+            logger.error(
+                "pnginfo.failed (error_type=%s, code=%s, status=%d)",
+                type(exc).__name__,
+                exc.code,
+                exc.status,
+            )
+            return _json(
+                {"ok": False, "error": exc.code, "detail": "unexpected_failure"},
+                exc.status,
+            )
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, exc.status)
     except Exception:
         return _json({"ok": False, "error": "internal_error"}, 500)

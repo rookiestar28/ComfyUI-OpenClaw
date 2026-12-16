@@ -75,6 +75,9 @@ logger = logging.getLogger("ComfyUI-OpenClaw.api.secrets")
 
 _TRUTHY = ("1", "true", "yes", "on")
 
+# Fixed `message` text of an unexpected-failure 500 body; the exception text stays in the log.
+_UNEXPECTED_MESSAGE = "unexpected_failure"
+
 
 def _deny_if_remote_admin_not_allowed(request: web.Request) -> Optional[web.Response]:
     allow_remote = (
@@ -303,7 +306,7 @@ async def secrets_put_handler(request: web.Request) -> web.Response:
             {"ok": True, "message": f"Secret saved for provider '{provider}'"}
         )
     except Exception as e:
-        logger.error(f"S25: Failed to save secret: {e}")
+        logger.error(f"S25: Failed to save secret (error_type={type(e).__name__}): {e}")
         emit_audit_event(
             action="secrets.write",
             target=provider,
@@ -313,8 +316,12 @@ async def secrets_put_handler(request: web.Request) -> web.Response:
             details={"actor_ip": actor_ip, "error": str(e)},
             request=request,
         )
+        # GUARD: the body keeps its code and answers fixed text in `message`; the exception text
+        # (it can carry the secret store path) stays in the server log. The audit `details.error`
+        # above is a separate, authenticated record. Do not return `str(e)` "to help debugging".
         return web.json_response(
-            {"ok": False, "error": "save_failed", "message": str(e)}, status=500
+            {"ok": False, "error": "save_failed", "message": _UNEXPECTED_MESSAGE},
+            status=500,
         )
 
 
@@ -415,7 +422,9 @@ async def secrets_delete_handler(request: web.Request) -> web.Response:
                 status=404,
             )
     except Exception as e:
-        logger.error(f"S25: Failed to clear secret: {e}")
+        logger.error(
+            f"S25: Failed to clear secret (error_type={type(e).__name__}): {e}"
+        )
         emit_audit_event(
             action="secrets.delete",
             target=provider,
@@ -426,5 +435,6 @@ async def secrets_delete_handler(request: web.Request) -> web.Response:
             request=request,
         )
         return web.json_response(
-            {"ok": False, "error": "clear_failed", "message": str(e)}, status=500
+            {"ok": False, "error": "clear_failed", "message": _UNEXPECTED_MESSAGE},
+            status=500,
         )

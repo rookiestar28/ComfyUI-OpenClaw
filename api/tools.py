@@ -197,11 +197,19 @@ async def tools_run_handler(request: web.Request) -> web.Response:
             },
             request=request,
         )
+        # GUARD: `result.error` can be the text of an exception caught inside the tool runner (it
+        # can carry executable paths and argument values). A 5xx body answers the result's stable
+        # `error_code` instead; the 400 branch has no error text and stays as it is. Do not put
+        # `result.error` back "to help debugging"; the runner logs the text server-side.
         return web.json_response(
             {
                 "ok": False,
                 "tool": tool_name,
-                "error": result.error,
+                "error": (
+                    (result.error_code or "tool_execution_failed")
+                    if result.error
+                    else result.error
+                ),
                 "output": result.output,  # Redacted output might contain useful error info
                 "exit_code": result.exit_code,
                 "duration_ms": result.duration_ms,

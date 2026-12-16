@@ -65,6 +65,9 @@ else:
 
 logger = logging.getLogger("ComfyUI-OpenClaw.api.preflight")
 
+# Fixed `detail` text of an unexpected-failure 500 body; the exception text stays in the log.
+_UNEXPECTED_DETAIL = "unexpected_failure"
+
 
 def _remote_admin_allowed() -> bool:
     val = (
@@ -159,10 +162,14 @@ async def preflight_handler(request: web.Request) -> web.Response:
     try:
         report = run_preflight_check(workflow)
         return web.json_response(report)
-    except Exception as e:
+    except Exception:
+        # GUARD: an unexpected failure keeps its code and answers fixed text in `detail`; the
+        # exception text (it can carry node, model and server paths) stays in the server log.
+        # Do not return `str(e)` "to help debugging". The inventory handler follows the rule.
         logger.exception("Preflight check failed")
         return web.json_response(
-            {"ok": False, "error": "internal_error", "detail": str(e)}, status=500
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL},
+            status=500,
         )
 
 
@@ -221,8 +228,9 @@ async def inventory_handler(request: web.Request) -> web.Response:
                 "last_error": inventory_snapshot["last_error"],
             }
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Inventory fetch failed")
         return web.json_response(
-            {"ok": False, "error": "internal_error", "detail": str(e)}, status=500
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL},
+            status=500,
         )

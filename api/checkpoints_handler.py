@@ -123,9 +123,12 @@ async def list_checkpoints_handler(request: web.Request) -> web.Response:
     try:
         checkpoints = list_checkpoints()
         return _json_resp({"ok": True, "checkpoints": checkpoints})
-    except Exception as e:
+    except Exception:
+        # GUARD: an unexpected failure answers a stable code only. The exception text can carry
+        # server paths and internals; it stays in the server log (traceback below). Do not return
+        # `str(e)` "to help debugging". Every other 500 branch in this file follows the same rule.
         logger.exception("List checkpoints failed")
-        return _json_resp({"ok": False, "error": str(e)}, 500)
+        return _json_resp({"ok": False, "error": "checkpoints_list_failed"}, 500)
 
 
 @endpoint_metadata(
@@ -184,9 +187,9 @@ async def create_checkpoint_handler(request: web.Request) -> web.Response:
         return _json_resp(
             {"ok": False, "error": "validation_error", "detail": str(e)}, 400
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Create checkpoint failed")
-        return _json_resp({"ok": False, "error": str(e)}, 500)
+        return _json_resp({"ok": False, "error": "checkpoints_create_failed"}, 500)
 
 
 @endpoint_metadata(
@@ -218,9 +221,9 @@ async def get_checkpoint_handler(request: web.Request) -> web.Response:
         if not data:
             return _json_resp({"ok": False, "error": "not_found"}, 404)
         return _json_resp({"ok": True, "checkpoint": data})
-    except Exception as e:
+    except Exception:
         logger.exception("Get checkpoint failed")
-        return _json_resp({"ok": False, "error": str(e)}, 500)
+        return _json_resp({"ok": False, "error": "checkpoints_get_failed"}, 500)
 
 
 @endpoint_metadata(
@@ -252,6 +255,6 @@ async def delete_checkpoint_handler(request: web.Request) -> web.Response:
         if not deleted:
             return _json_resp({"ok": False, "error": "not_found"}, 404)
         return _json_resp({"ok": True})
-    except Exception as e:
+    except Exception:
         logger.exception("Delete checkpoint failed")
-        return _json_resp({"ok": False, "error": str(e)}, 500)
+        return _json_resp({"ok": False, "error": "checkpoints_delete_failed"}, 500)

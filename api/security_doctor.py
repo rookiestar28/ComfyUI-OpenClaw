@@ -129,6 +129,10 @@ async def security_doctor_handler(request: web.Request) -> web.Response:
             {"ok": True, "report": report.to_dict()},
             status=200,
         )
-    except Exception as e:
+    except Exception:
+        # GUARD: an unexpected failure answers a stable code only; the exception text (it can carry
+        # config and state paths) stays in the server log. Do not return `str(e)` "to help debugging".
         logger.exception("Security doctor failed")
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        return web.json_response(
+            {"ok": False, "error": "security_doctor_failed"}, status=500
+        )

@@ -700,7 +700,9 @@ class ToolRunner:
             )
         except Exception as e:
             elapsed_ms = (time.monotonic() - start_time) * 1000
-            logger.error(f"Error executing tool '{tool_name}': {e}")
+            logger.error(
+                f"Error executing tool '{tool_name}' (error_type={type(e).__name__}): {e}"
+            )
             return _diagnostic_failure_result(
                 tool_name=tool_name,
                 duration_ms=elapsed_ms,

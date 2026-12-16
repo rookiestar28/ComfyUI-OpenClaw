@@ -63,6 +63,9 @@ except ImportError:
 logger = logging.getLogger("ComfyUI-OpenClaw.api.rewrite_recipes")
 web = import_aiohttp_web()
 
+# Fixed `detail` text of an unexpected-failure 500 body; the exception text stays in the log.
+_UNEXPECTED_DETAIL = "unexpected_failure"
+
 
 def _json(data: Dict[str, Any], status: int = 200) -> web.Response:
     return web.json_response(data, status=status)
@@ -206,9 +209,14 @@ async def rewrite_recipe_create_handler(request: web.Request) -> web.Response:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
-    except Exception as exc:
+    except Exception:
+        # GUARD: an unexpected failure keeps its code and answers fixed text in `detail`; the
+        # exception text (it can carry recipe store paths) stays in the server log. Do not return
+        # `str(exc)` "to help debugging". The update, dry-run and apply handlers follow the rule.
         logger.exception("Failed to create rewrite recipe")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )
 
 
 @endpoint_metadata(
@@ -252,9 +260,11 @@ async def rewrite_recipe_update_handler(request: web.Request) -> web.Response:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
-    except Exception as exc:
+    except Exception:
         logger.exception("Failed to update rewrite recipe")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )
 
 
 @endpoint_metadata(
@@ -332,9 +342,11 @@ async def rewrite_recipe_dry_run_handler(request: web.Request) -> web.Response:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
-    except Exception as exc:
+    except Exception:
         logger.exception("Rewrite dry-run failed")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )
 
 
 @endpoint_metadata(
@@ -395,6 +407,8 @@ async def rewrite_recipe_apply_handler(request: web.Request) -> web.Response:
             },
             400,
         )
-    except Exception as exc:
+    except Exception:
         logger.exception("Rewrite apply failed")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )

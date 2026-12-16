@@ -41,6 +41,9 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger("ComfyUI-OpenClaw.api.model_manager")
 web = import_aiohttp_web()
 
+# Fixed `detail` text of an unexpected-failure 500 body; the exception text stays in the log.
+_UNEXPECTED_DETAIL = "unexpected_failure"
+
 
 def _json(data: Dict[str, Any], status: int = 200) -> web.Response:
     return web.json_response(data, status=status)
@@ -144,9 +147,14 @@ async def model_download_create_handler(request: web.Request) -> web.Response:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except ModelManagerError as exc:
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, exc.status)
-    except Exception as exc:
+    except Exception:
+        # GUARD: an unexpected failure keeps its code and answers fixed text in `detail`; the
+        # exception text (it can carry download URLs and model paths) stays in the server log.
+        # Do not return `str(exc)` "to help debugging". The import handler below follows the rule.
         logger.exception("Failed to create model download task")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )
 
 
 @endpoint_metadata(
@@ -298,9 +306,11 @@ async def model_import_handler(request: web.Request) -> web.Response:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except ModelManagerError as exc:
         return _json({"ok": False, "error": exc.code, "detail": exc.detail}, exc.status)
-    except Exception as exc:
+    except Exception:
         logger.exception("Failed to import model download")
-        return _json({"ok": False, "error": "internal_error", "detail": str(exc)}, 500)
+        return _json(
+            {"ok": False, "error": "internal_error", "detail": _UNEXPECTED_DETAIL}, 500
+        )
 
 
 @endpoint_metadata(

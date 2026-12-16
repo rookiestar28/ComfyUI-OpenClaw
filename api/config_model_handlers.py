@@ -151,8 +151,14 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                                 "warning": warning,
                             }
                         )
+                    # GUARD: `error_text` is the upstream exception text (it can carry the
+                    # provider URL or response excerpt). A 5xx body answers a stable code only;
+                    # the text stays out of the body. Do not return it "to help debugging".
+                    deps.logger.warning(
+                        "Model list upstream failed (error_type=%s)", type(exc).__name__
+                    )
                     return deps.web.json_response(
-                        {"ok": False, "error": f"Upstream error: {error_text}"},
+                        {"ok": False, "error": "model_list_upstream_failed"},
                         status=502,
                     )
                 raise
@@ -176,7 +182,7 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                     )
                 deps.logger.exception("Failed to fetch model list")
                 return deps.web.json_response(
-                    {"ok": False, "error": str(exc)}, status=500
+                    {"ok": False, "error": "model_list_failed"}, status=500
                 )
     except deps.tenant_boundary_error as exc:
         return deps.web.json_response(

@@ -433,8 +433,10 @@ class ScheduleHandlers:
                 }
             )
         except Exception as e:
-            logger.error(f"Manual run failed: {e}")
-            return web.json_response({"error": str(e)}, status=500)
+            # GUARD: a 5xx body answers a stable code only; the text (it can carry template paths
+            # and queue errors) stays in the server log. Do not return `str(e)` "to help debugging".
+            logger.error(f"Manual run failed (error_type={type(e).__name__}): {e}")
+            return web.json_response({"error": "schedule_run_failed"}, status=500)
 
     async def list_runs(self, request: web.Request) -> web.Response:
         """GET /moltbot/schedules/{schedule_id}/runs - List runs for a schedule."""
