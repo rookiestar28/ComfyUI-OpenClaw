@@ -2554,6 +2554,60 @@ def _scan_source(source: str, name: str = "fixture.py") -> List[_Finding]:
     return project.scan()
 
 
+# Top-level names that never ship response code (tooling, tests, docs, data and caches).
+_NOT_SHIPPED_DIRS = {
+    "reference",
+    "REFERENCE",
+    "node_modules",
+    "__pycache__",
+    "tests",
+    "scripts",
+    "docs",
+    "web",
+    "assets",
+    "data",
+    "openclaw_state",
+    "registry",
+}
+_RESPONSE_CALL = re.compile(
+    r"\b(json_response|StreamResponse|FileResponse|web\.Response)\b"
+)
+
+
+def _response_dirs(root: str) -> Set[str]:
+    """Top-level directories under `root` whose Python files build HTTP responses.
+
+    GUARD: this walk also sees untracked local directories that differ per checkout (virtual
+    environments such as `.venv-wsl`, tool caches, scratch worktrees). A hard-coded list of such
+    names let the check fail on the gate host and pass in a worktree that lacked the directory.
+    Skip them by shape: any name that starts with a dot, and any directory (at any level) that
+    holds a `pyvenv.cfg`. Do not narrow this back to a name list.
+    """
+
+    def skipped(parent: str, name: str) -> bool:
+        return (
+            name.startswith(".")
+            or name in _NOT_SHIPPED_DIRS
+            or os.path.isfile(os.path.join(parent, name, "pyvenv.cfg"))
+        )
+
+    found: Set[str] = set()
+    for entry in os.listdir(root):
+        if skipped(root, entry) or not os.path.isdir(os.path.join(root, entry)):
+            continue
+        for dirpath, dirnames, filenames in os.walk(os.path.join(root, entry)):
+            dirnames[:] = [d for d in dirnames if not skipped(dirpath, d)]
+            for name in filenames:
+                if not name.endswith(".py"):
+                    continue
+                with open(os.path.join(dirpath, name), "rb") as handle:
+                    if _RESPONSE_CALL.search(
+                        handle.read().decode("utf-8-sig", "replace")
+                    ):
+                        found.add(entry)
+    return found
+
+
 class TestStandingResponseCheck(unittest.TestCase):
     """AC03: the whole shipped set, fail closed."""
 
@@ -2582,44 +2636,35 @@ class TestStandingResponseCheck(unittest.TestCase):
             self.assertTrue(_REASONS[declared].strip(), key)
 
     def test_scanned_directories_cover_every_directory_with_response_calls(self):
-        skip = {
-            ".git",
-            ".venv",
-            ".tmp",
-            ".planning",
-            ".sessions",
-            "reference",
-            "REFERENCE",
-            "node_modules",
-            "__pycache__",
-            "tests",
-            "scripts",
-            "docs",
-            "web",
-            "assets",
-            "data",
-            "openclaw_state",
-            "registry",
-        }
-        marker = re.compile(
-            r"\b(json_response|StreamResponse|FileResponse|web\.Response)\b"
-        )
-        found = set()
-        for entry in os.listdir(self._ROOT):
-            path = os.path.join(self._ROOT, entry)
-            if entry in skip or not os.path.isdir(path):
-                continue
-            for dirpath, dirnames, filenames in os.walk(path):
-                dirnames[:] = [d for d in dirnames if d not in skip]
-                for name in filenames:
-                    if not name.endswith(".py"):
-                        continue
-                    with open(os.path.join(dirpath, name), "rb") as handle:
-                        if marker.search(handle.read().decode("utf-8-sig", "replace")):
-                            found.add(entry)
         self.assertLessEqual(
-            found, set(_SCAN_DIRS), "a directory builds responses but is not scanned"
+            _response_dirs(self._ROOT),
+            set(_SCAN_DIRS),
+            "a directory builds responses but is not scanned",
         )
+
+    def test_fixture_response_dirs_ignore_local_environments_only(self):
+        """Virtual environments are skipped by shape; a new package with response calls is reported."""
+        call = 'async def h(request):\n    return web.json_response({"ok": True})\n'
+        root = tempfile.mkdtemp(prefix="openclaw_s_dirs_")
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+
+        def put(*parts: str, text: str = call) -> None:
+            path = os.path.join(root, *parts)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+
+        put(".venv-x", "pyvenv.cfg", text="home = /x\n")
+        put(".venv-x", "lib", "module.py")
+        put("venvlike", "pyvenv.cfg", text="home = /x\n")
+        put("venvlike", "module.py")
+        put("newpkg", "module.py")
+        put("outer", "inner_env", "pyvenv.cfg", text="home = /x\n")
+        put("outer", "inner_env", "module.py")
+        put("outer", "plain.py", text="VALUE = 1\n")
+        self.assertEqual(_response_dirs(root), {"newpkg"})
+        put("outer", "handler.py")
+        self.assertEqual(_response_dirs(root), {"newpkg", "outer"})
 
     # ----- negative fixtures: the check must fail on each of these
     def _assert_flagged(self, source: str, status_class: Optional[str] = None):
