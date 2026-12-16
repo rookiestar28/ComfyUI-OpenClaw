@@ -185,6 +185,8 @@ Set webhook auth environment variables as described in the README quick-start se
 
 This usually means your OpenClaw build is older than the local-loopback SSRF fix. For local providers, `127.0.0.1` and `localhost` are valid targets and should not require insecure SSRF flags.
 
+From this release, the 403 response body says `SSRF policy blocked outbound URL.` followed by fixed guidance and no longer includes the blocked address. The blocked reason and address are written to the ComfyUI server log.
+
 Checklist:
 
 1. Update OpenClaw to the latest release.
