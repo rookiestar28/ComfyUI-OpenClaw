@@ -16,6 +16,7 @@ import { OpenClawBannerManager } from "./openclaw_banner_manager.js";
 import { acquireHostSurfaceMetadata } from "./openclaw_host_surface.js";
 import { acquireOpenClawSidebarLayout } from "./openclaw_sidebar_layout.js";
 import { watchOpenClawSidebarOwnership } from "./openclaw_sidebar_ownership.js";
+import { bindOpenClawTheme, observeOpenClawTheme } from "./openclaw_theme.js";
 
 export class OpenClawUI {
     constructor() {
@@ -54,6 +55,7 @@ export class OpenClawUI {
 
         this.hostContainer = container;
         let disconnectObserver = () => {};
+        let disposeTheme = () => {};
         let root = null;
         let disposed = false;
         const disposeOwnership = () => {
@@ -62,6 +64,7 @@ export class OpenClawUI {
             // CRITICAL: stop ownership observation before exact restoration. Reversing
             // this order lets a stale callback leak or overwrite cross-extension state.
             disconnectObserver();
+            disposeTheme();
             if (this.sidebarOwnershipDisposer === disposeOwnership) {
                 this.sidebarOwnershipDisposer = null;
                 if (this.hostContainer === container) this.hostContainer = null;
@@ -79,6 +82,8 @@ export class OpenClawUI {
                     throw new Error("OpenClaw render did not return its direct owned root");
                 }
                 this.container = root;
+                // The theme attribute lives on the owned root only; the host elements are only read.
+                disposeTheme = observeOpenClawTheme(root, document, window);
                 disconnectObserver = watchOpenClawSidebarOwnership(
                     container,
                     root,
@@ -113,6 +118,8 @@ export class OpenClawUI {
         if (!this.floating.panel) {
             const panel = document.createElement("div");
             panel.className = "openclaw-floating-panel";
+            // The panel sits on the body outside the sidebar root and lives until the page ends, so it follows host switches.
+            bindOpenClawTheme(panel, document, window);
 
             const close = document.createElement("button");
             close.className = "openclaw-floating-close";
@@ -195,23 +202,11 @@ export class OpenClawUI {
 
                 const cpMode = data?.control_plane?.mode || data?.deployment_profile || "local";
                 const modeBadge = document.createElement("span");
-                modeBadge.className = `openclaw-mode-badge openclaw-mode-${cpMode}`;
+                // The chip face comes from the stylesheet (mode classes carry the tint); the legacy twins are added here
+                // because this node is created after the mount-time alias pass has already run.
+                modeBadge.className = `openclaw-mode-badge openclaw-mode-${cpMode} moltbot-mode-badge moltbot-mode-${cpMode}`;
                 modeBadge.textContent = cpMode.toUpperCase();
                 modeBadge.title = `Control plane: ${cpMode}`;
-                modeBadge.style.cssText = `
-                    font-size: 10px; padding: 1px 6px; border-radius: 4px;
-                    font-weight: 600; margin-left: 6px; letter-spacing: 0.5px;
-                `;
-                if (cpMode === "split") {
-                    modeBadge.style.background = "#f59e0b";
-                    modeBadge.style.color = "#1a1a2e";
-                } else if (cpMode === "hardened") {
-                    modeBadge.style.background = "#ef4444";
-                    modeBadge.style.color = "#fff";
-                } else {
-                    modeBadge.style.background = "#22c55e";
-                    modeBadge.style.color = "#1a1a2e";
-                }
                 badges.appendChild(modeBadge);
                 this._controlPlaneMode = cpMode;
 

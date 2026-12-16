@@ -4,6 +4,8 @@
  * modeled after ComfyUI-Doctor.
  */
 
+import { applyOpenClawTheme } from "./openclaw_theme.js";
+
 export class ErrorBoundary {
     constructor(componentName = "Unknown Component") {
         this.componentName = componentName;
@@ -31,6 +33,8 @@ export class ErrorBoundary {
 
         const box = document.createElement("div");
         box.className = "openclaw-error-boundary moltbot-error-boundary";
+        // The box renders into the host mount, outside the sidebar root, so it takes the resolved theme itself.
+        applyOpenClawTheme(box, document, window);
 
         const h3 = document.createElement("h3");
         h3.textContent = `Error in ${this.componentName}`;

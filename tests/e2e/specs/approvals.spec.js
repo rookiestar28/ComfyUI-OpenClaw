@@ -6,8 +6,9 @@ import {
   waitForOpenClawReady,
 } from '../utils/helpers.js';
 
-// The product reads these four host variables (openclaw_core.css); the base harness page sets none, so each
-// spec sets them itself. One dark set and one light set, defined once here.
+// The host colour sets below choose the sidebar's light or dark theme (the resolver reads --comfy-menu-bg); the
+// sidebar's controls take their colours from its own tokens, not from the other host variables. The base harness
+// page sets none, so each spec sets them itself. One dark set and one light set, defined once here.
 const HOST_COLOR_SETS = Object.freeze({
   dark: Object.freeze({
     '--comfy-menu-bg': '#202020',
@@ -23,25 +24,53 @@ const HOST_COLOR_SETS = Object.freeze({
   }),
 });
 
-function hexToRgb(hex) {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
-}
-
+// A host changes its palette by changing an html or body attribute (a class or the style); the sidebar re-resolves
+// its light or dark theme on that change. The spec makes the same kind of change after it adds the colours.
+let paletteChanges = 0;
 async function applyHostColors(page, colors) {
   const rules = Object.entries(colors)
     .map(([name, value]) => `${name}: ${value};`)
     .join(' ');
-  return page.addStyleTag({ content: `:root { ${rules} }` });
+  const style = await page.addStyleTag({ content: `:root { ${rules} }` });
+  paletteChanges += 1;
+  await page.evaluate((count) => document.documentElement.setAttribute('data-host-palette', String(count)), paletteChanges);
+  return style;
 }
 
-// Computed fill of every button of one filter group, in DOM order: [[key, background-color], ...].
+// The full face of a shared button variant in the sidebar's resolved theme (background image and colour), read
+// from a probe that takes its face from the token the stylesheet defines. The spec compares whole faces, never only
+// the background colour: a face is a gradient image over a transparent colour, so a colour-only read would see every
+// button as equal.
+async function tokenFace(page, name) {
+  return page.evaluate((token) => {
+    const container = document.querySelector('.openclaw-sidebar-container');
+    const probe = document.createElement('div');
+    probe.style.background = `var(--openclaw-${token})`;
+    container.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const face = `${style.backgroundImage} | ${style.backgroundColor}`;
+    probe.remove();
+    return face;
+  }, name);
+}
+
+// Computed face of every button of one filter group, in DOM order: [[key, 'background-image | background-color'], ...].
 async function readFilterFills(page, selector, key) {
   return page.locator(selector).evaluateAll(
     (buttons, dataKey) =>
-      buttons.map((button) => [button.dataset[dataKey], getComputedStyle(button).backgroundColor]),
+      buttons.map((button) => {
+        const style = getComputedStyle(button);
+        return [button.dataset[dataKey], `${style.backgroundImage} | ${style.backgroundColor}`];
+      }),
     key,
   );
+}
+
+async function faceOf(locator) {
+  return locator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return `${style.backgroundImage} | ${style.backgroundColor}`;
+  });
 }
 
 const pendingApproval = {
@@ -219,19 +248,22 @@ test.describe('Approvals surfaces', () => {
     await expect(page.locator('#apr-list .openclaw-list-item')).toHaveCount(1, { timeout: 15000 });
     await page.mouse.move(0, 0);
 
-    const plainFills = {};
+    const plainFaces = {};
     for (const [setName, colors] of Object.entries(HOST_COLOR_SETS)) {
       const style = await applyHostColors(page, colors);
+      await expect(page.locator('.openclaw-sidebar-container')).toHaveAttribute('data-openclaw-theme', setName);
       await expect
         .poll(async () => {
           const fills = await readFilterFills(page, '#apr-filter-btns button[data-status]', 'status');
-          return fills.find(([status]) => status === 'approved')[1];
+          const fill = fills.find(([status]) => status === 'approved')[1];
+          const neutral = await tokenFace(page, 'face-neutral');
+          return fill === neutral ? 'neutral face' : `${fill} != ${neutral}`;
         })
-        .toBe(hexToRgb(colors['--comfy-input-bg']));
-      plainFills[setName] = hexToRgb(colors['--comfy-input-bg']);
+        .toBe('neutral face');
+      plainFaces[setName] = await tokenFace(page, 'face-neutral');
       await style.evaluate((node) => node.remove());
     }
-    expect(plainFills.dark).not.toBe(plainFills.light);
+    expect(plainFaces.dark).not.toBe(plainFaces.light);
   });
 
   for (const [setName, colors] of Object.entries(HOST_COLOR_SETS)) {
@@ -240,21 +272,23 @@ test.describe('Approvals surfaces', () => {
       await page.goto('test-harness.html');
       await waitForOpenClawReady(page);
       await applyHostColors(page, colors);
+      await expect(page.locator('.openclaw-sidebar-container')).toHaveAttribute('data-openclaw-theme', setName);
       await clickTab(page, 'Approvals');
       await expect(page.locator('#apr-list .openclaw-list-item')).toHaveCount(1, { timeout: 15000 });
 
       const selector = '#apr-filter-btns button[data-status]';
       const statuses = ['pending', 'approved', 'rejected', ''];
-      const plain = hexToRgb(colors['--comfy-input-bg']);
+      const plain = await tokenFace(page, 'face-neutral');
+      const primary = await tokenFace(page, 'face-primary');
       await page.mouse.move(0, 0);
 
-      // Before any click the default filter (Pending) must already be painted differently: this also proves
-      // that the product sheet and the host colours are applied.
+      // Before any click the default filter (Pending) must already carry the primary face while the others carry the
+      // neutral face: this also proves that the product sheet and the host colours are applied. The two faces must
+      // differ, or "exactly one is active" could pass vacuously.
+      expect(primary).not.toBe(plain);
       await expect
         .poll(async () => (await readFilterFills(page, selector, 'status'))[0][1])
-        .not.toBe(plain);
-      const primary = (await readFilterFills(page, selector, 'status'))[0][1];
-      expect(primary).not.toBe(plain);
+        .toBe(primary);
 
       const expectOnlyActive = async (active) => {
         await page.mouse.move(0, 0);
@@ -279,9 +313,7 @@ test.describe('Approvals surfaces', () => {
         await expectOnlyActive(status);
 
         // A control outside the filter group keeps the plain fill throughout.
-        const refreshFill = await page
-          .locator('#apr-refresh-btn')
-          .evaluate((node) => getComputedStyle(node).backgroundColor);
+        const refreshFill = await faceOf(page.locator('#apr-refresh-btn'));
         expect(refreshFill).toBe(plain);
       }
     });

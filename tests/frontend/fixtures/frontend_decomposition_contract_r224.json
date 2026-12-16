@@ -155,10 +155,15 @@
       "openclaw-model-controls",
       "openclaw-model-list",
       "openclaw-note",
+      "openclaw-note-error",
+      "openclaw-note-warn",
       "openclaw-panel",
       "openclaw-scroll-area",
       "openclaw-section",
+      "openclaw-section-flash",
       "openclaw-settings-scroll",
+      "openclaw-shim-line",
+      "openclaw-shim-line-missing",
       "openclaw-status"
     ],
     "section_headings": [

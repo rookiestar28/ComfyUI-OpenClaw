@@ -44,11 +44,11 @@ function buildSearchItemCard(item, index) {
     const queueReady = !installed && hasRequiredDownloadContract(item);
     const tags = Array.isArray(item?.tags) ? item.tags.join(", ") : "";
     const statusHtml = installed
-        ? '<span class="openclaw-chip" style="background:#24421f;border:1px solid #35662d;color:#98d08d;">Installed</span>'
-        : '<span class="openclaw-chip" style="background:#2d2d2d;border:1px solid #555;color:#ddd;">Catalog</span>';
+        ? '<span class="openclaw-chip openclaw-chip-ok">Installed</span>'
+        : '<span class="openclaw-chip">Catalog</span>';
     const missingHtml = queueReady
         ? ""
-        : '<div style="margin-top:6px;font-size:12px;color:#d4a35e;">Missing download contract fields (url/sha256/provenance).</div>';
+        : '<div style="margin-top:6px;font-size:12px;color:var(--openclaw-tone-warn);">Missing download contract fields (url/sha256/provenance).</div>';
     const queueBtn = installed
         ? ""
         : `<button class="openclaw-btn openclaw-btn openclaw-btn-sm" data-action="queue" data-index="${index}" ${queueReady ? "" : "disabled"}>Queue Download</button>`;
@@ -60,10 +60,10 @@ function buildSearchItemCard(item, index) {
                     <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
                         id=${escapeHtml(item?.id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")} | source=${escapeHtml(item?.source_label || item?.source || "unknown")}
                     </div>
-                    <div style="font-size:12px;color:#999;margin-top:2px;word-break:break-all;">
+                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;word-break:break-all;">
                         ${escapeHtml(item?.download_url || "")}
                     </div>
-                    ${tags ? `<div style="font-size:12px;color:#999;margin-top:2px;">tags: ${escapeHtml(tags)}</div>` : ""}
+                    ${tags ? `<div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;">tags: ${escapeHtml(tags)}</div>` : ""}
                     ${missingHtml}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
@@ -95,10 +95,10 @@ function buildTaskCard(task) {
                     <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
                         task=${escapeHtml(task?.task_id || "")} | state=${escapeHtml(state)} | progress=${pct}%
                     </div>
-                    <div style="font-size:12px;color:#999;margin-top:2px;">
+                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;">
                         bytes=${escapeHtml(detail)}${task?.imported ? " | imported" : ""}
                     </div>
-                    ${task?.error ? `<div style="font-size:12px;color:#de7e7e;margin-top:2px;">error=${escapeHtml(task.error)}</div>` : ""}
+                    ${task?.error ? `<div style="font-size:12px;color:var(--openclaw-tone-error);margin-top:2px;">error=${escapeHtml(task.error)}</div>` : ""}
                 </div>
                 <div>${actionHtml}</div>
             </div>
@@ -113,7 +113,7 @@ function buildInstallationCard(item) {
             <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
                 model_id=${escapeHtml(item?.model_id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")}
             </div>
-            <div style="font-size:12px;color:#999;margin-top:2px;word-break:break-all;">
+            <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;word-break:break-all;">
                 path=${escapeHtml(item?.installation_path || "")}
             </div>
         </div>
@@ -205,7 +205,7 @@ export const ModelManagerTab = {
                         <input id="mm-tags" class="openclaw-input openclaw-input" placeholder="import tags (comma-separated)" />
                         <button id="mm-refresh-btn" class="openclaw-btn openclaw-btn">Refresh All</button>
                     </div>
-                    <div style="font-size:12px;color:#999;margin-top:6px;">
+                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:6px;">
                         Queue from catalog rows with full download contract, then import completed tasks into managed install root.
                     </div>
                 </div>

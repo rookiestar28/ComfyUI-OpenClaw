@@ -1,4 +1,5 @@
 /** Render recent logs and bounded deep-link highlighting. */
+import { setCanonicalClassWithLegacyTwin } from "../openclaw_utils.js";
 import { createSection } from "./settings_tab_dom.js";
 
 export function renderSettingsLogs({ scroll, logRes, schedule }) {
@@ -54,9 +55,9 @@ export function renderSettingsLogs({ scroll, logRes, schedule }) {
 
             if (target) {
                 target.scrollIntoView({ behavior: "smooth", block: "start" });
-                target.style.outline = "2px solid var(--primary-color, #2196F3)";
-                target.style.transition = "outline 1s";
-                schedule(() => target.style.outline = "none", 2000);
+                // The flash is a class (the stylesheet owns the colour); the bounded timer removes it again.
+                setCanonicalClassWithLegacyTwin(target, "openclaw-section-flash", true);
+                schedule(() => setCanonicalClassWithLegacyTwin(target, "openclaw-section-flash", false), 2000);
             }
         }
     }, 100);

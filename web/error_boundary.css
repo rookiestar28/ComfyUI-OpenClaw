@@ -1,12 +1,14 @@
 /* R6: Error Boundary Styles */
 
+/* The boundary renders into the host mount, outside the themed sidebar root, so it reads the dark tokens
+   declared on :root. */
 .openclaw-error-boundary,
 .moltbot-error-boundary {
     padding: 1rem;
-    border: 1px solid #ff4444;
-    background: #2a0000;
-    color: #ffcccc;
-    border-radius: 4px;
+    border: 1px solid var(--openclaw-tone-error);
+    background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-banner), var(--openclaw-canvas));
+    color: var(--openclaw-text-1);
+    border-radius: 9px;
     margin: 8px;
     font-family: sans-serif;
 }
@@ -14,13 +16,13 @@
 .openclaw-error-boundary h3,
 .moltbot-error-boundary h3 {
     margin-top: 0;
-    color: #ff8888;
+    color: var(--openclaw-tone-error-on-tint);
 }
 
 .openclaw-error-boundary code,
 .moltbot-error-boundary code {
     display: block;
-    background: #000;
+    background: var(--openclaw-well);
     padding: 8px;
     margin-top: 8px;
     overflow-x: auto;

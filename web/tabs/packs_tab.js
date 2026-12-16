@@ -49,7 +49,7 @@ export const PacksTab = {
                         <div style="font-size: var(--moltbot-font-sm); color: var(--moltbot-color-fg-muted); margin-top: 4px;">
                             ${escapeHtml(pack.description || "No description")}
                         </div>
-                        <div style="font-size: var(--moltbot-font-xs); color: #666; margin-top: 4px;">
+                        <div style="font-size: var(--moltbot-font-xs); color: var(--openclaw-text-3); margin-top: 4px;">
                             Author: ${escapeHtml(pack.author || "Unknown")} • Type: ${escapeHtml(pack.type)}
                         </div>
                     </div>

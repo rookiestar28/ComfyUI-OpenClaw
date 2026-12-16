@@ -34,9 +34,9 @@ function renderApprovalItem(request) {
                         <span style="font-size: var(--openclaw-font-xs); font-weight: normal; color: var(--openclaw-color-fg-muted); margin-left:8px;">${escapeHtml(request.approval_id)}</span>
                     </div>
                     <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top: 4px;">
-                        Inputs: <span style="color: #aaa;">${renderInputsSummary(request.inputs)}</span>
+                        Inputs: <span style="color: var(--openclaw-text-2);">${renderInputsSummary(request.inputs)}</span>
                     </div>
-                    <div style="font-size: var(--openclaw-font-xs); color: #666; margin-top: 4px;">
+                    <div style="font-size: var(--openclaw-font-xs); color: var(--openclaw-text-3); margin-top: 4px;">
                         Requested: ${new Date(request.requested_at).toLocaleString()}
                         ${request.source ? `via ${escapeHtml(request.source)}` : ""}
                     </div>
@@ -89,7 +89,7 @@ export const ApprovalsTab = {
                         <span id="apr-modal-title">Request Details</span>
                     </div>
                     <div class="openclaw-modal-body">
-                        <div style="font-family: var(--openclaw-font-mono); font-size: var(--openclaw-font-xs); background: #111; padding: 10px; border: 1px solid #333; height: 300px; overflow: auto; white-space: pre-wrap;" id="apr-modal-content"></div>
+                        <div style="font-family: var(--openclaw-font-mono); font-size: var(--openclaw-font-xs); background: var(--openclaw-well); padding: 10px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--openclaw-line-strong); height: 300px; overflow: auto; white-space: pre-wrap;" id="apr-modal-content"></div>
                     </div>
                     <div class="openclaw-modal-footer">
                         <button class="openclaw-btn" id="apr-modal-close">Close</button>

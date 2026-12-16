@@ -33,7 +33,7 @@ function renderPresetItem(preset) {
             <div>
                 <div style="font-weight: bold;">${escapeHtml(preset.name)}</div>
                 <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top:4px;">
-                    <span class="openclaw-badge" style="background:#555; color:#eee;">${escapeHtml(preset.category)}</span>
+                    <span class="openclaw-badge">${escapeHtml(preset.category)}</span>
                 </div>
             </div>
             <div style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end;">
@@ -51,7 +51,7 @@ function renderPackItem(pack) {
             <div>
                 <div style="font-weight: bold;">${escapeHtml(pack.name)} <span style="font-weight:normal; opacity:0.7">v${escapeHtml(pack.version)}</span></div>
                 <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top:4px;">
-                    <span class="openclaw-badge" style="background:#2c4f7c; color:#eee;">${escapeHtml(pack.type)}</span>
+                    <span class="openclaw-badge openclaw-badge-info">${escapeHtml(pack.type)}</span>
                     <span style="margin-left:6px;">by ${escapeHtml(pack.author)}</span>
                 </div>
             </div>

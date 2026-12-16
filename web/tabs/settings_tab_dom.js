@@ -1,4 +1,5 @@
 /** Stable DOM builders shared by Settings section owners. */
+import { bindOpenClawTheme, releaseOpenClawTheme } from "../openclaw_theme.js";
 
 export function createSection(title) {
     const div = document.createElement("div");
@@ -118,12 +119,19 @@ export function createHelpButton(title, html) {
 export function showHelpModal(title, html) {
     // Remove any existing modal overlay
     const existing = document.querySelector(".openclaw-modal-overlay");
-    if (existing) existing.remove();
+    if (existing) {
+        releaseOpenClawTheme(existing);
+        existing.remove();
+    }
 
     const overlay = document.createElement("div");
     overlay.className = "openclaw-modal-overlay openclaw-modal-overlay moltbot-modal-overlay";
+    const closeOverlay = () => {
+        releaseOpenClawTheme(overlay);
+        overlay.remove();
+    };
     overlay.addEventListener("click", (e) => {
-        if (e.target === overlay) overlay.remove();
+        if (e.target === overlay) closeOverlay();
     });
 
     const modal = document.createElement("div");
@@ -136,7 +144,7 @@ export function showHelpModal(title, html) {
     const closeBtn = document.createElement("button");
     closeBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-secondary openclaw-btn-secondary moltbot-btn-secondary";
     closeBtn.textContent = "Close";
-    closeBtn.onclick = () => overlay.remove();
+    closeBtn.onclick = closeOverlay;
     header.appendChild(closeBtn);
 
     const body = document.createElement("div");
@@ -147,6 +155,9 @@ export function showHelpModal(title, html) {
     modal.appendChild(body);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
+    // The overlay sits on the body, outside the sidebar root: it takes the resolved theme and follows a host switch
+    // while it is open.
+    bindOpenClawTheme(overlay, document, window);
 }
 
 export function addRow(container, key, val, valClass = "") {

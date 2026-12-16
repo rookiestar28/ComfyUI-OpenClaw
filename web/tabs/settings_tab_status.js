@@ -9,8 +9,7 @@ export async function renderSettingsStatus({ scroll, healthRes, logRes, configRe
     if (all404) {
         const warn = createSection("Backend Not Loaded");
         const hint = document.createElement("div");
-        hint.className = "openclaw-note openclaw-note moltbot-note";
-        hint.style.borderLeft = "4px solid #ff4444";
+        hint.className = "openclaw-note openclaw-note moltbot-note openclaw-note-error moltbot-note-error";
         hint.innerHTML = `
             OpenClaw UI loaded, but the server endpoints returned <code>HTTP 404</code>.
             This usually means ComfyUI did not load the Python part of this custom node pack.
@@ -33,8 +32,7 @@ export async function renderSettingsStatus({ scroll, healthRes, logRes, configRe
     if (!all404 && healthRes.ok && Object.keys(capabilities).length === 0) {
         const degradedWarn = createSection("Limited Mode");
         const degradedHint = document.createElement("div");
-        degradedHint.className = "openclaw-note openclaw-note moltbot-note";
-        degradedHint.style.borderLeft = "4px solid #ffaa00";
+        degradedHint.className = "openclaw-note openclaw-note moltbot-note openclaw-note-warn moltbot-note-warn";
         degradedHint.innerHTML = `
             <b>⚠ Capabilities endpoint unavailable.</b> Some features may be hidden or behave differently.
             This can happen if the backend pack version is older than the frontend UI.
@@ -83,7 +81,7 @@ export async function renderSettingsStatus({ scroll, healthRes, logRes, configRe
         <div style="margin-top:4px; opacity:0.8;">
             ComfyUI: ${comfyVersion || "Unknown"} | Pack: ${packVer} | Prefix: ${basePath}
         </div>
-        <div style="margin-top:4px; font-size:11px; color:${hasShim ? "var(--input-text)" : "#ff6666"}">
+        <div class="openclaw-shim-line moltbot-shim-line${hasShim ? "" : " openclaw-shim-line-missing moltbot-shim-line-missing"}" style="margin-top:4px; font-size:11px;">
             Shim: ${hasShim ? "✓ Detected" : "⚠️ Missing (shim broken)"}
         </div>
     `;

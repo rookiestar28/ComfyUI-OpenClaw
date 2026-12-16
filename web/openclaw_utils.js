@@ -3,6 +3,7 @@
  * Shared Utilities for Moltbot UI
  */
 import { openclawNotifications } from "./openclaw_notifications.js";
+import { applyOpenClawTheme } from "./openclaw_theme.js";
 
 /**
  * Simple DOM factory helper.
@@ -235,11 +236,9 @@ export function showToast(message, variant = "info", options = {}) {
     toast.style.right = "16px";
     toast.style.bottom = "16px";
     toast.style.padding = "8px 12px";
-    toast.style.borderRadius = "6px";
-    toast.style.background = variant === "error" ? "#5a1e1e" : (variant === "success" ? "#1e5a2b" : "#2d2d2d");
-    toast.style.color = "#fff";
     toast.style.zIndex = "9999";
-    toast.style.boxShadow = "0 4px 12px rgba(0,0,0,0.3)";
+    // A toast lives on the body, outside the sidebar root, so it takes the sidebar's resolved theme itself.
+    applyOpenClawTheme(toast, document, window);
     document.body.appendChild(toast);
 
     const shouldPersist = options.persist != null ? Boolean(options.persist) : variant === "error";

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenClaw component sheet</title>
+  <link rel="stylesheet" href="../../web/openclaw.css" />
+  <!-- The product loads the error boundary sheet separately (openclaw.js); the sheet page does the same. -->
+  <link rel="stylesheet" href="../../web/error_boundary.css" />
+  <style>
+    /* Page chrome only: the components below take every colour from the sidebar tokens. */
+    body { margin: 0; padding: 16px; background: var(--openclaw-well); color: var(--openclaw-text-1); font-family: system-ui, sans-serif; }
+    h1 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+    .sheet-grid { display: flex; gap: 16px; align-items: flex-start; }
+    .sheet-pane { width: 560px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; border-radius: 12px; }
+    .sheet-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sheet-title { margin: 0; font-size: 11px; font-weight: 500; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <h1>OpenClaw component sheet</h1>
+  <div class="sheet-grid">
+    <div id="pane-dark" class="sheet-pane openclaw-sidebar-container moltbot-sidebar-container" data-openclaw-theme="dark"></div>
+    <div id="pane-light" class="sheet-pane openclaw-sidebar-container moltbot-sidebar-container" data-openclaw-theme="light"></div>
+  </div>
+
+  <template id="sheet">
+    <p class="sheet-title">Buttons</p>
+    <div class="sheet-row" data-group="buttons">
+      <button class="openclaw-btn" type="button">Default</button>
+      <button class="openclaw-btn openclaw-btn-primary" type="button">Primary</button>
+      <button class="openclaw-btn openclaw-btn-danger" type="button">Danger</button>
+      <button class="openclaw-btn openclaw-btn-success" type="button">Success</button>
+      <button class="openclaw-btn secondary" type="button">Secondary</button>
+      <button class="openclaw-btn openclaw-btn-sm" type="button">Small</button>
+      <button class="openclaw-btn-icon" type="button" aria-label="Icon button">+</button>
+      <button class="openclaw-help-btn" type="button" aria-label="Help">?</button>
+      <button class="openclaw-btn" type="button" disabled>Disabled</button>
+      <button class="openclaw-btn openclaw-btn-primary" type="button" disabled>Disabled primary</button>
+    </div>
+
+    <p class="sheet-title">Fields</p>
+    <div class="sheet-row" data-group="fields">
+      <input class="openclaw-input" type="text" value="Text input" aria-label="Text input" />
+      <select class="openclaw-select" aria-label="Select"><option>Select</option><option>Second</option></select>
+      <textarea class="openclaw-textarea" rows="2" aria-label="Text area">Text area</textarea>
+      <input class="openclaw-input" type="text" value="Disabled input" aria-label="Disabled input" disabled />
+    </div>
+
+    <p class="sheet-title">Chips and badges</p>
+    <div class="sheet-row" data-group="chips">
+      <span class="openclaw-chip">Neutral</span>
+      <span class="openclaw-chip openclaw-chip-ok">Installed</span>
+      <span class="openclaw-chip openclaw-chip-info">Info</span>
+      <span class="openclaw-badge pending">pending</span>
+      <span class="openclaw-badge approved">approved</span>
+      <span class="openclaw-badge rejected">rejected</span>
+      <span class="openclaw-badge expired">expired</span>
+      <span class="openclaw-mode-badge openclaw-mode-local">LOCAL</span>
+      <span class="openclaw-mode-badge openclaw-mode-split">SPLIT</span>
+      <span class="openclaw-mode-badge openclaw-mode-hardened">HARDENED</span>
+      <span class="openclaw-pnginfo-source-badge openclaw-pnginfo-source-a1111">A1111</span>
+      <span class="openclaw-pnginfo-source-badge openclaw-pnginfo-source-comfyui">ComfyUI</span>
+      <span class="openclaw-pnginfo-source-badge openclaw-pnginfo-source-unknown">Unknown</span>
+    </div>
+
+    <p class="sheet-title">Banners</p>
+    <div class="sheet-row" data-group="banners" style="flex-direction: column; align-items: stretch;">
+      <div class="openclaw-banner openclaw-banner-warning"><span>Warning banner text</span><button class="openclaw-banner-action" type="button">Action</button></div>
+      <div class="openclaw-banner openclaw-banner-info"><span>Info banner text</span><button class="openclaw-banner-action" type="button">Action</button></div>
+      <div class="openclaw-banner openclaw-banner-success"><span>Success banner text</span><button class="openclaw-banner-action" type="button">Action</button></div>
+      <div class="openclaw-banner openclaw-banner-error"><span>Error banner text</span><button class="openclaw-banner-action" type="button">Action</button></div>
+    </div>
+
+    <p class="sheet-title">Surfaces</p>
+    <div class="openclaw-card" data-group="surfaces">
+      <div class="openclaw-section-header">Card on surface 1</div>
+      <div class="openclaw-note">A note on surface 2 with <code>mono text</code>.</div>
+      <div class="openclaw-log-viewer">Log viewer on the well</div>
+      <div class="openclaw-empty-state">Empty state</div>
+    </div>
+
+    <p class="sheet-title">Status text</p>
+    <div class="sheet-row" data-group="status">
+      <span class="openclaw-status ok">ok</span>
+      <span class="openclaw-status error">error</span>
+      <span class="openclaw-kv-val ok">ok</span>
+      <span class="openclaw-kv-val error">error</span>
+      <span class="run-status pending">pending</span>
+      <span class="run-status running">running</span>
+      <span class="run-status success">success</span>
+      <span class="run-status error">error</span>
+    </div>
+
+    <p class="sheet-title">Tabs</p>
+    <div class="openclaw-tabs" data-group="tabs">
+      <button class="openclaw-tab active" type="button">Active</button>
+      <button class="openclaw-tab" type="button">Idle</button>
+    </div>
+
+    <p class="sheet-title">Legacy twins (the moltbot-* names must render like the openclaw-* names)</p>
+    <div class="sheet-row" data-group="twins">
+      <button class="moltbot-btn" type="button" data-twin="btn">Default</button>
+      <button class="moltbot-btn moltbot-btn-primary" type="button" data-twin="primary">Primary</button>
+      <button class="moltbot-btn moltbot-btn-danger" type="button" data-twin="danger">Danger</button>
+      <input class="moltbot-input" type="text" value="Text input" aria-label="Legacy text input" data-twin="input" />
+      <span class="moltbot-badge approved" data-twin="badge">approved</span>
+    </div>
+  </template>
+
+  <script>
+    const template = document.getElementById("sheet");
+    for (const id of ["pane-dark", "pane-light"]) {
+      document.getElementById(id).appendChild(template.content.cloneNode(true));
+    }
+  </script>
+  <script type="module">
+    // The real code paths that draw OpenClaw-owned surfaces outside the sidebar root, for the spec to drive.
+    import { ErrorBoundary } from "../../web/ErrorBoundary.js";
+    import { showToast } from "../../web/openclaw_utils.js";
+    import { showHelpModal } from "../../web/tabs/settings_tab_dom.js";
+    window.__sheetSurfaces = { ErrorBoundary, showHelpModal, showToast };
+    window.__OPENCLAW_SHEET_READY__ = true;
+  </script>
+</body>
+</html>

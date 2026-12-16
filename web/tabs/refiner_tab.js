@@ -19,7 +19,7 @@ export const RefinerTab = {
                             <label class="openclaw-label">Source Image</label>
                             <div style="display:flex; gap:10px; align-items:center;">
                                 <input type="file" id="refiner-img-upload" class="openclaw-input" accept="image/png, image/jpeg">
-                                <img id="refiner-img-preview" style="height:40px; border-radius:4px; display:none; border:1px solid #444;">
+                                <img id="refiner-img-preview" style="height:40px; border-radius:4px; display:none; outline:1px solid var(--openclaw-line); outline-offset:-1px;">
                             </div>
                         </div>
 

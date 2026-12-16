@@ -83,7 +83,6 @@ export const ExplorerTab = {
         const invList = makeEl("div", "openclaw-inventory-list openclaw-inventory-list moltbot-inventory-list");
         invList.style.flex = "1";
         invList.style.overflowY = "auto";
-        invList.style.border = "1px solid var(--border-color, #444)";
         invList.style.padding = "0.5rem";
 
         const invStatus = makeEl("div", "openclaw-inventory-status openclaw-inventory-status moltbot-inventory-status");
@@ -99,7 +98,6 @@ export const ExplorerTab = {
         const snapList = makeEl("div", "openclaw-snapshot-list openclaw-snapshot-list moltbot-snapshot-list");
         snapList.style.flex = "1";
         snapList.style.overflowY = "auto";
-        snapList.style.border = "1px solid var(--border-color, #444)";
         snapList.style.padding = "0.5rem";
 
         snapsContent.appendChild(snapList);
@@ -132,7 +130,6 @@ export const ExplorerTab = {
         const resultsArea = makeEl("div", "openclaw-preflight-results openclaw-preflight-results moltbot-preflight-results");
         resultsArea.style.marginTop = "10px";
         resultsArea.style.padding = "10px";
-        resultsArea.style.border = "1px solid var(--border-color, #444)";
         resultsArea.style.minHeight = "100px";
         resultsArea.style.display = "none";
 
@@ -320,7 +317,7 @@ export const ExplorerTab = {
             headerRow.style.justifyContent = "space-between";
             headerRow.style.alignItems = "center";
 
-            const statusColor = report.ok ? "var(--success-color, #4caf50)" : "var(--error-color, #f44336)";
+            const statusColor = report.ok ? "var(--openclaw-tone-ok)" : "var(--openclaw-tone-error)";
             const summaryEl = makeEl("div", "", "");
             summaryEl.style.color = statusColor;
             summaryEl.style.fontWeight = "bold";
