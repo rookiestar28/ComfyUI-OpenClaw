@@ -23,6 +23,8 @@ PLAYWRIGHT_PACKAGES = ("@playwright/test", "playwright", "playwright-core")
 PLAYWRIGHT_UBUNTU_2604_FLOOR = (1, 61, 0)
 # First `ws` release that is not affected by GHSA-37g9-w4hg-h9qr (>= 8.0.0 < 8.23.0).
 WS_PATCHED_FLOOR = (8, 23, 0)
+# First `vite` release that is not affected by GHSA-p4f5-76q4-ffq7 (>= 8.3.0 < 8.3.7).
+VITE_PATCHED_FLOOR = (8, 3, 7)
 
 
 def _version_tuple(value: str) -> tuple[int, int, int]:
@@ -93,6 +95,29 @@ class TestFrontendDependencyHardening(unittest.TestCase):
         for version in versions:
             with self.subTest(version=version):
                 self.assertGreaterEqual(_version_tuple(version), WS_PATCHED_FLOOR)
+
+    def test_lock_resolves_patched_vite_dependency(self):
+        versions = [
+            package["version"]
+            for path, package in self.lock["packages"].items()
+            if path.endswith("node_modules/vite")
+        ]
+        self.assertTrue(versions, "expected the Vitest bundler dependency")
+        # IMPORTANT: vite 8.3.0 - 8.3.6 starts a network-exposed dev server that permits
+        # remote code execution (critical advisory). Vite is only a transitive test-toolchain
+        # dependency (vitest accepts `^6 || ^7 || ^8`), so the manifest must never name it
+        # and the full-tree audit gate is the only other check. Keep this floor on every
+        # locked copy, otherwise a lock re-resolution or a nested copy can quietly return to
+        # the vulnerable range and every acceptance gate stops at the audit stage again.
+        for version in versions:
+            with self.subTest(version=version):
+                self.assertGreaterEqual(_version_tuple(version), VITE_PATCHED_FLOOR)
+        root_dependencies = {
+            name
+            for section in ("dependencies", "devDependencies", "optionalDependencies")
+            for name in self.package.get(section, {})
+        }
+        self.assertNotIn("vite", root_dependencies)
 
     def test_lock_resolves_patched_source_map_dependencies(self):
         versions = [
