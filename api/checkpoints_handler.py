@@ -184,8 +184,14 @@ async def create_checkpoint_handler(request: web.Request) -> web.Response:
         meta = create_checkpoint(name, workflow, description)
         return _json_resp({"ok": True, "checkpoint": meta}, 201)
     except ValueError as e:
+        # GUARD: a ValueError from the store is not a designed response; `detail` answers fixed
+        # text and the text stays in the server log. Do not return `str(e)` "to help debugging".
+        logger.warning(
+            "checkpoints.create.invalid (error_type=%s): %s", type(e).__name__, e
+        )
         return _json_resp(
-            {"ok": False, "error": "validation_error", "detail": str(e)}, 400
+            {"ok": False, "error": "validation_error", "detail": "invalid_checkpoint"},
+            400,
         )
     except Exception:
         logger.exception("Create checkpoint failed")

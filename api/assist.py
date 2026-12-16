@@ -639,7 +639,12 @@ class AssistHandlers:
                 )
             )
         except ValueError as e:
-            return web.json_response({"error": str(e)}, status=400)
+            # GUARD: a ValueError from the composer is not a designed response; the body answers
+            # a stable code only and the text stays in the server log. Do not return `str(e)`.
+            logger.warning(
+                "assist.compose.failed (error_type=%s): %s", type(e).__name__, e
+            )
+            return web.json_response({"error": "compose_request_invalid"}, status=400)
         except Exception:
             logger.exception("Automation compose API failed")
             return web.json_response({"error": "Internal server error"}, status=500)

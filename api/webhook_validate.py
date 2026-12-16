@@ -152,7 +152,15 @@ async def webhook_validate_handler(request: web.Request) -> web.Response:
         data: Dict[str, Any] = json.loads(raw_body.decode("utf-8"))
     except Exception as e:
         metrics.inc("webhook_denied")
-        return _safe_error_response(400, "invalid_json", str(e))
+        # GUARD: a parse, mapping, schema or render ValueError is not a designed response;
+        # `detail` answers fixed text and the text stays in the server log. Do not return `str(e)`
+        # "to help debugging". The three handlers below follow the same rule.
+        logger.warning(
+            "Webhook validate: body parse failed (error_type=%s): %s",
+            type(e).__name__,
+            e,
+        )
+        return _safe_error_response(400, "invalid_json", "invalid_json_body")
 
     if "payload" in data and isinstance(data["payload"], dict):
         data = data["payload"]
@@ -184,7 +192,12 @@ async def webhook_validate_handler(request: web.Request) -> web.Response:
             data, mapping_warnings = apply_mapping(mapping_profile, data)
         except ValueError as e:
             metrics.inc("webhook_denied")
-            return _safe_error_response(400, "mapping_error", str(e))
+            logger.warning(
+                "Webhook validate: mapping failed (error_type=%s): %s",
+                type(e).__name__,
+                e,
+            )
+            return _safe_error_response(400, "mapping_error", "invalid_mapping")
 
     # Schema validation
     try:
@@ -193,8 +206,10 @@ async def webhook_validate_handler(request: web.Request) -> web.Response:
     except ValueError as e:
         metrics.inc("webhook_denied")
         # Log validation error for debugging test failures
-        logger.warning(f"Webhook validation failed: {e}")
-        return _safe_error_response(400, "validation_error", str(e))
+        logger.warning(
+            "Webhook validation failed (error_type=%s): %s", type(e).__name__, e
+        )
+        return _safe_error_response(400, "validation_error", "invalid_request")
 
     template_id = normalized["template_id"]
     inputs = normalized.get("inputs", {}) or {}
@@ -205,7 +220,12 @@ async def webhook_validate_handler(request: web.Request) -> web.Response:
         workflow = template_service.render_template(template_id, inputs)
     except ValueError as e:
         metrics.inc("webhook_denied")
-        return _safe_error_response(400, "template_error", str(e))
+        logger.warning(
+            "Webhook validate: template render failed (error_type=%s): %s",
+            type(e).__name__,
+            e,
+        )
+        return _safe_error_response(400, "template_error", "invalid_template_inputs")
     except Exception:
         metrics.inc("errors")
         # GUARD: a 5xx body keeps its code and answers fixed text in `detail`; the exception text

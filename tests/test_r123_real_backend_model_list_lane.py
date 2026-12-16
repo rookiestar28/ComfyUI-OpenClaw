@@ -171,15 +171,25 @@ class TestR123RealBackendModelListLane(AioHTTPTestCase):
             },
         ):
             _MODEL_LIST_CACHE.clear()
-            resp = await self.client.get(
-                "/openclaw/llm/models",
-                headers=self._admin_headers(),
-            )
+            with self.assertLogs(level="WARNING") as captured:
+                resp = await self.client.get(
+                    "/openclaw/llm/models",
+                    headers=self._admin_headers(),
+                )
 
         self.assertEqual(resp.status, 403)
         data = await resp.json()
-        self.assertIn("SSRF policy blocked", data.get("error", ""))
-        self.assertIn("Private/reserved IP blocked", data.get("error", ""))
+        error_text = data.get("error", "")
+        self.assertIn("SSRF policy blocked", error_text)
+        # The 403 body carries fixed guidance only: the guard's own text (the blocked reason and the
+        # resolved address) is withheld from the response and kept in the server log.
+        self.assertIn("private/reserved IP targets still require", error_text)
+        self.assertNotIn("192.168.1.5", error_text)
+        self.assertNotIn("Private/reserved IP blocked", error_text)
+        self.assertTrue(
+            any("error_type=SSRFError" in line for line in captured.output),
+            captured.output,
+        )
 
     @unittest_run_loop
     async def test_allow_any_public_host_does_not_break_loopback_parity(self):

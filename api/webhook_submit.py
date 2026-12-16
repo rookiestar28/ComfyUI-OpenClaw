@@ -202,7 +202,13 @@ async def webhook_submit_handler(request: web.Request) -> web.Response:
                     logger.warning(f"Mapping warning (trace: {trace_id}): {w}")
             except ValueError as e:
                 metrics.inc("webhook_denied")
-                return safe_error_response(400, "mapping_error", str(e))
+                # GUARD: a ValueError from mapping, schema parsing or template rendering is not a
+                # designed response; `detail` answers fixed text and the text stays in the server
+                # log. Do not return `str(e)` "to help debugging".
+                logger.warning(
+                    "Webhook mapping failed (error_type=%s): %s", type(e).__name__, e
+                )
+                return safe_error_response(400, "mapping_error", "invalid_mapping")
 
         # Validate against schema
         # S59: enforce canonical post-map schema gate before typed parsing.
@@ -220,7 +226,10 @@ async def webhook_submit_handler(request: web.Request) -> web.Response:
             normalized = job_request.to_normalized()
         except ValueError as e:
             metrics.inc("webhook_denied")
-            return safe_error_response(400, "validation_error", str(e))
+            logger.warning(
+                "Webhook validation failed (error_type=%s): %s", type(e).__name__, e
+            )
+            return safe_error_response(400, "validation_error", "invalid_request")
 
         # --- 3. R3: Idempotency ---
         job_id = normalized.get("job_id")
@@ -256,7 +265,12 @@ async def webhook_submit_handler(request: web.Request) -> web.Response:
         except ValueError as e:
             # Template not found or invalid inputs
             metrics.inc("webhook_denied")
-            return safe_error_response(400, "template_error", str(e))
+            logger.warning(
+                "Webhook template render failed (error_type=%s): %s",
+                type(e).__name__,
+                e,
+            )
+            return safe_error_response(400, "template_error", "invalid_template_inputs")
 
         # Submit to queue
         try:

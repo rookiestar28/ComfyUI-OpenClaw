@@ -12,6 +12,10 @@ else:  # pragma: no cover - test-only import mode
     from services.env_aliases import get_env_value
 
 
+# Fixed `warning` text of a stale-cache 200 body; the refresh failure's text stays in the log.
+_STALE_CACHE_WARNING = "Using cached list (refresh failed)"
+
+
 async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> Any:
     """Serve tenant-isolated bounded provider model discovery."""
 
@@ -104,6 +108,11 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                     allow_insecure_base_url=deps.llm_insecure_override_enabled(),
                 )
             except Exception as exc:
+                deps.logger.warning(
+                    "Model list egress check failed (error_type=%s): %s",
+                    type(exc).__name__,
+                    exc,
+                )
                 return deps.web.json_response(
                     {"ok": False, "error": deps.format_llm_ssrf_error(exc)},
                     status=403,
@@ -130,6 +139,11 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                     }
                 )
             except SSRFError as exc:
+                deps.logger.warning(
+                    "Model list fetch blocked (error_type=%s): %s",
+                    type(exc).__name__,
+                    exc,
+                )
                 return deps.web.json_response(
                     {"ok": False, "error": deps.format_llm_ssrf_error(exc)},
                     status=403,
@@ -140,7 +154,16 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                     stale = deps.get_stale_cached_models(target.cache_key)
                     if stale:
                         _timestamp, models = stale
-                        warning = f"Using cached list (refresh failed: {error_text})"
+                        # GUARD: the stale-cache `warning` is served in a 200 body, so it carries
+                        # fixed text only; the upstream text (`error_text`) can hold the provider
+                        # URL or a response excerpt. Do not put it back "to help debugging".
+                        warning = _STALE_CACHE_WARNING
+                        deps.logger.warning(
+                            "Model list refresh failed, serving cached list "
+                            "(error_type=%s): %s",
+                            type(exc).__name__,
+                            error_text,
+                        )
                         return deps.web.json_response(
                             {
                                 "ok": True,
@@ -166,10 +189,13 @@ async def llm_models_response(request: Any, deps: ConfigHandlerDependencies) -> 
                 stale = deps.get_stale_cached_models(target.cache_key)
                 if stale:
                     deps.logger.warning(
-                        "Model list refresh failed, serving cached list: %s", exc
+                        "Model list refresh failed, serving cached list "
+                        "(error_type=%s): %s",
+                        type(exc).__name__,
+                        exc,
                     )
                     _timestamp, models = stale
-                    warning = f"Using cached list (refresh failed: {exc!s})"
+                    warning = _STALE_CACHE_WARNING
                     return deps.web.json_response(
                         {
                             "ok": True,

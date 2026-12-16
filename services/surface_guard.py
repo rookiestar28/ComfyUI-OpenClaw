@@ -137,7 +137,7 @@ def check_surface(surface_id: str, request: web.Request = None) -> web.Response 
         return None
 
     except Exception as e:
-        logger.error(f"S62: Surface guard error: {e}")
+        logger.error(f"S62: Surface guard error (error_type={type(e).__name__}): {e}")
         if _is_fail_closed_profile():
             logger.error(
                 f"S62: Failing closed for surface '{surface_id}' due to guard error"
@@ -148,7 +148,9 @@ def check_surface(surface_id: str, request: web.Request = None) -> web.Response 
                     "error": f"S62: Surface '{surface_id}' blocked (guard error in non-local profile).",
                     "code": "SURFACE_BLOCKED",
                     "surface_id": surface_id,
-                    "reason": f"Guard error: {e}",
+                    # GUARD: the 403 body answers fixed text; the guard error's text can carry
+                    # module paths and stays in the server log (logged above). Do not put it back.
+                    "reason": "Guard error",
                     "remediation": "Check logs for control_plane errors or switch to local profile.",
                 },
                 status=403,

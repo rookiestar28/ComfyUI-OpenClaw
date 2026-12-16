@@ -96,9 +96,12 @@ def get_llm_allowed_hosts() -> set[str]:
 
 
 def format_llm_ssrf_error(exc: Exception) -> str:
-    detail = str(exc)
+    # GUARD: this text is served in a 403 body, so it is fixed guidance only. The caught exception's
+    # text can carry the blocked URL or resolved addresses; the response site logs it server-side.
+    # Do not interpolate `str(exc)` back "to help debugging".
+    del exc
     return (
-        f"SSRF policy blocked outbound URL: {detail}. "
+        "SSRF policy blocked outbound URL. "
         "OPENCLAW_LLM_ALLOWED_HOSTS only allows additional exact public hosts; "
         "private/reserved IP targets still require "
         "scoped allow_private_network=true for the configured LLM target or "

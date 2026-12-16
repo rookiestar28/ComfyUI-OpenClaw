@@ -262,7 +262,14 @@ async def llm_chat_response(request: Any, deps: ConfigHandlerDependencies) -> An
             {"ok": False, "error": exc.code, "message": str(exc)}, status=403
         )
     except ValueError as exc:
-        return deps.web.json_response({"ok": False, "error": str(exc)}, status=400)
+        # GUARD: a ValueError from the client or the config is not a designed response; the body
+        # answers a stable code only and the text stays in the server log. Do not return `str(exc)`.
+        deps.logger.warning(
+            "LLM chat request invalid (error_type=%s): %s", type(exc).__name__, exc
+        )
+        return deps.web.json_response(
+            {"ok": False, "error": "llm_chat_request_invalid"}, status=400
+        )
     except ProviderHTTPError as exc:
         # GUARD: `exc.message` is the upstream provider's text. The upstream status can be 5xx, and
         # the status is not a literal here, so the body answers a stable code only (the key set,

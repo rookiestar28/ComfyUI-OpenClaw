@@ -81,7 +81,16 @@ web = import_aiohttp_web()
 
 
 def _delivery_error_response(exc: DeliveryContractError) -> web.Response:
-    return web.json_response({"error": str(exc), "code": exc.code}, status=400)
+    # GUARD: `DeliveryContractError` is built from caller-supplied delivery data and a service
+    # message, so the body answers the error's stable `code` in the error field instead of the
+    # text (the key set and the 400 status stay). Do not return `str(exc)` "to help debugging".
+    logger.warning(
+        "schedules.delivery_contract.failed (error_type=%s, code=%s): %s",
+        type(exc).__name__,
+        exc.code,
+        exc,
+    )
+    return web.json_response({"error": exc.code, "code": exc.code}, status=400)
 
 
 _DELIVERY_ID = re.compile(r"^dlv_[0-9a-f]{24}$")
@@ -265,7 +274,13 @@ class ScheduleHandlers:
         except DeliveryContractError as e:
             return _delivery_error_response(e)
         except ValueError as e:
-            return web.json_response({"error": str(e)}, status=400)
+            # GUARD: a ValueError from schedule construction is not a designed response; the body
+            # answers a stable code only and the text stays in the server log. Do not return
+            # `str(e)` "to help debugging". The update handler follows the same rule.
+            logger.warning(
+                "schedules.create.invalid (error_type=%s): %s", type(e).__name__, e
+            )
+            return web.json_response({"error": "schedule_invalid"}, status=400)
 
         # Store
         if not self._store.add(schedule):
@@ -331,7 +346,10 @@ class ScheduleHandlers:
         except DeliveryContractError as e:
             return _delivery_error_response(e)
         except ValueError as e:
-            return web.json_response({"error": str(e)}, status=400)
+            logger.warning(
+                "schedules.update.invalid (error_type=%s): %s", type(e).__name__, e
+            )
+            return web.json_response({"error": "schedule_invalid"}, status=400)
 
         # Save
         from datetime import datetime

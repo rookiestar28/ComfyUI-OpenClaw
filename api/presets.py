@@ -193,8 +193,16 @@ class PresetHandlers:
                 try:
                     preset.validate_content()
                 except ValueError as e:
+                    # GUARD: a ValueError from content validation is not a designed response; the
+                    # body answers a stable code only and the text stays in the server log. Do not
+                    # return `str(e)` "to help debugging". The update handler follows the rule.
+                    logger.warning(
+                        "Preset content invalid (error_type=%s): %s",
+                        type(e).__name__,
+                        e,
+                    )
                     return web.json_response(
-                        {"error": f"Validation Error: {str(e)}"}, status=400
+                        {"error": "preset_validation_failed"}, status=400
                     )
 
                 # Save
@@ -263,8 +271,13 @@ class PresetHandlers:
                 try:
                     preset.validate_content()
                 except ValueError as e:
+                    logger.warning(
+                        "Preset content invalid (error_type=%s): %s",
+                        type(e).__name__,
+                        e,
+                    )
                     return web.json_response(
-                        {"error": f"Validation Error: {str(e)}"}, status=400
+                        {"error": "preset_validation_failed"}, status=400
                     )
 
                 preset.updated_at = time.time()

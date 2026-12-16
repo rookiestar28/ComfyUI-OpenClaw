@@ -32,6 +32,10 @@ except Exception:
 
 logger = logging.getLogger("ComfyUI-OpenClaw.services.automation_composer")
 
+# Fixed `warnings` text of a compose 200 body when tool calling falls back; the failure's text
+# stays in the log. Keep the `tool_call_fallback` prefix: clients and tests match on it.
+_TOOL_CALL_FALLBACK_WARNING = "tool_call_fallback: tool-call composition failed"
+
 MAX_INTENT_LEN = 4000
 
 
@@ -217,7 +221,11 @@ class AutomationComposerService:
                 response.get("raw", {}), tool_name
             )
             if tool_error:
-                warnings.append(f"tool_call_fallback: {tool_error}")
+                # GUARD: `warnings` is returned in the compose 200 body, so it carries fixed
+                # text only; `tool_error` can hold an upstream JSON parse message. The text
+                # stays in the server log. Do not put it back "to help debugging".
+                logger.warning("F25 compose tool-call fallback: %s", tool_error)
+                warnings.append(_TOOL_CALL_FALLBACK_WARNING)
                 return {"payload": None, "warnings": warnings}
 
             candidate = self._merge_tool_args(
@@ -229,8 +237,10 @@ class AutomationComposerService:
             return {"payload": validated, "warnings": warnings}
 
         except Exception as e:
-            logger.warning(f"F25 compose tool-call fallback: {e}")
-            warnings.append(f"tool_call_fallback: {e}")
+            logger.warning(
+                f"F25 compose tool-call fallback (error_type={type(e).__name__}): {e}"
+            )
+            warnings.append(_TOOL_CALL_FALLBACK_WARNING)
             return {"payload": None, "warnings": warnings}
 
     def _merge_tool_args(

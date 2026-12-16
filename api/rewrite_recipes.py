@@ -66,6 +66,34 @@ web = import_aiohttp_web()
 # Fixed `detail` text of an unexpected-failure 500 body; the exception text stays in the log.
 _UNEXPECTED_DETAIL = "unexpected_failure"
 
+# Fixed `detail` text of a 400 recipe-validation or apply failure; the failure's text stays in the log.
+_INVALID_RECIPE_DETAIL = "invalid_recipe"
+
+
+def _recipe_error_response(
+    exc: Exception, what: str, *, extra: dict[str, Any] | None = None
+) -> Any:
+    """400 body for a recipe validation or apply failure: the error's stable `code`, fixed text.
+
+    GUARD: `exc.detail` is built from the submitted recipe and the workflow, so it is logged and
+    never returned. The key set and the status stay. Do not return `exc.detail` "to help debugging".
+    """
+    logger.warning(
+        "Rewrite recipe failed (error_type=%s, code=%s) on %s: %s",
+        type(exc).__name__,
+        getattr(exc, "code", ""),
+        what,
+        getattr(exc, "detail", exc),
+    )
+    body: dict[str, Any] = {
+        "ok": False,
+        "error": getattr(exc, "code", "validation_error"),
+        "detail": _INVALID_RECIPE_DETAIL,
+    }
+    if extra:
+        body.update(extra)
+    return _json(body, 400)
+
 
 def _json(data: Dict[str, Any], status: int = 200) -> web.Response:
     return web.json_response(data, status=status)
@@ -208,7 +236,7 @@ async def rewrite_recipe_create_handler(request: web.Request) -> web.Response:
     except TenantBoundaryError as exc:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
-        return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
+        return _recipe_error_response(exc, "rewrite recipe request")
     except Exception:
         # GUARD: an unexpected failure keeps its code and answers fixed text in `detail`; the
         # exception text (it can carry recipe store paths) stays in the server log. Do not return
@@ -259,7 +287,7 @@ async def rewrite_recipe_update_handler(request: web.Request) -> web.Response:
     except TenantBoundaryError as exc:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
-        return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
+        return _recipe_error_response(exc, "rewrite recipe request")
     except Exception:
         logger.exception("Failed to update rewrite recipe")
         return _json(
@@ -341,7 +369,7 @@ async def rewrite_recipe_dry_run_handler(request: web.Request) -> web.Response:
     except TenantBoundaryError as exc:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeValidationError as exc:
-        return _json({"ok": False, "error": exc.code, "detail": exc.detail}, 400)
+        return _recipe_error_response(exc, "rewrite recipe request")
     except Exception:
         logger.exception("Rewrite dry-run failed")
         return _json(
@@ -398,14 +426,10 @@ async def rewrite_recipe_apply_handler(request: web.Request) -> web.Response:
     except TenantBoundaryError as exc:
         return _json({"ok": False, "error": exc.code, "detail": str(exc)}, 403)
     except RecipeApplyError as exc:
-        return _json(
-            {
-                "ok": False,
-                "error": exc.code,
-                "detail": exc.detail,
-                "rollback_snapshot": exc.rollback_snapshot,
-            },
-            400,
+        return _recipe_error_response(
+            exc,
+            "rewrite recipe apply",
+            extra={"rollback_snapshot": exc.rollback_snapshot},
         )
     except Exception:
         logger.exception("Rewrite apply failed")

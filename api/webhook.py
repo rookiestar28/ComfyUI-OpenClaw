@@ -181,11 +181,18 @@ async def webhook_handler(request: web.Request) -> web.Response:
             job_request = WebhookJobRequest.from_dict(data)
         except ValueError as e:
             metrics.inc("webhook_denied")
+            # GUARD: a ValueError from schema parsing is not a designed response; `detail` answers
+            # fixed text and the text stays in the server log. Do not return `str(e)`.
+            # NOTE: this module's `logger` is a `ScopedLogger` (`warning(msg, **kwargs)`), so it
+            # takes a formatted message; `%s` arguments raise a TypeError and turn the 400 into 500.
+            logger.warning(
+                f"Webhook schema validation failed (error_type={type(e).__name__}): {e}"
+            )
             return create_error_response(
                 message="Validation Error",
                 code=ErrorCode.VALIDATION_ERROR,
                 status=400,
-                detail={"error": str(e)},
+                detail={"error": "invalid_request"},
             )
         except Exception as e:
             logger.error(f"Unexpected validation error: {e}")

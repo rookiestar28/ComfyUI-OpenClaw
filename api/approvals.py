@@ -363,7 +363,13 @@ class ApprovalHandlers:
                 status_code=400,
                 details={"error": str(e), "actor": actor},
             )
-            return web.json_response({"error": str(e)}, status=400)
+            # GUARD: a ValueError from the service is not a designed response, so the body answers
+            # a stable code only; the text stays in the audit record and the server log. Do not
+            # return `str(e)` "to help debugging". The reject handler below follows the rule.
+            logger.warning(
+                "approvals.approve.failed (error_type=%s): %s", type(e).__name__, e
+            )
+            return web.json_response({"error": "approval_approve_invalid"}, status=400)
 
     async def reject_request(self, request: web.Request) -> web.Response:
         """POST /moltbot/approvals/{approval_id}/reject - Reject a request."""
@@ -442,7 +448,10 @@ class ApprovalHandlers:
                 status_code=400,
                 details={"error": str(e), "actor": actor},
             )
-            return web.json_response({"error": str(e)}, status=400)
+            logger.warning(
+                "approvals.reject.failed (error_type=%s): %s", type(e).__name__, e
+            )
+            return web.json_response({"error": "approval_reject_invalid"}, status=400)
 
 
 def register_approval_routes(
