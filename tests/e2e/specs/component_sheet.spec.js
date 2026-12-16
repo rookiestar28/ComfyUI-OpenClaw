@@ -53,6 +53,39 @@ test.describe("component sheet", () => {
         expect(light.fieldBackground).toBe("rgb(255, 255, 255)");
     });
 
+    test("a select that carries the input class draws the select face, never the text-field well", async ({ page, baseURL }) => {
+        await openSheet(page, baseURL);
+        const faceOf = (theme, sample) => pane(page, theme).locator(`[data-sample="${sample}"]`).evaluate((node) => {
+            const style = getComputedStyle(node);
+            return {
+                image: style.backgroundImage,
+                color: style.backgroundColor,
+                shadow: style.boxShadow,
+                text: style.color,
+                height: node.getBoundingClientRect().height,
+            };
+        });
+        const faces = {};
+        for (const theme of THEMES) {
+            const select = await faceOf(theme, "select");
+            const inputClass = await faceOf(theme, "input-class");
+            expect(inputClass, `${theme}: enabled select with the input class`).toEqual(select);
+            expect(await faceOf(theme, "input-class-disabled"), `${theme}: disabled select with the input class`).toEqual(
+                await faceOf(theme, "select-disabled"),
+            );
+            // The face is a raised gradient, not the text-field well: a text field has no background image.
+            expect(inputClass.image).not.toBe("none");
+            faces[theme] = inputClass;
+        }
+        // A text field keeps the well and the field edge in the same theme.
+        const field = await pane(page, "dark").locator('[data-group="fields"] .openclaw-input').first().evaluate((node) => ({
+            image: getComputedStyle(node).backgroundImage,
+            color: getComputedStyle(node).backgroundColor,
+        }));
+        expect(field.image).toBe("none");
+        expect(faces.dark.image).not.toBe(faces.light.image);
+    });
+
     test("no text is under 11px and nothing is forced to upper case by CSS", async ({ page, baseURL }) => {
         await openSheet(page, baseURL);
         for (const theme of THEMES) {

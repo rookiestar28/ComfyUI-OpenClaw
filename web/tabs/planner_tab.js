@@ -35,9 +35,9 @@ export const PlannerTab = {
                         </div>
 
                         <!-- R38-Lite: Loading state container -->
-                        <div id="planner-loading" style="display:none; margin: 12px 0; padding: 12px; background: var(--input-background); border-radius: 6px;">
+                        <div id="planner-loading" style="display:none; margin: 12px 0; padding: 12px; background: var(--openclaw-surface-2); border-radius: 6px;">
                             <div style="display: flex; align-items: center; gap: 12px;">
-                                <div class="spinner-border" style="width: 20px; height: 20px; border: 2px solid; border-color: var(--primary-color) transparent transparent transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                                <div class="spinner-border" style="width: 20px; height: 20px; border: 2px solid; border-color: var(--openclaw-accent) transparent transparent transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div>
                                 <div>
                                     <div id="planner-stage" style="font-weight: 600; margin-bottom: 4px;">Preparing request...</div>
                                     <div id="planner-elapsed" style="font-size: 0.9em; opacity: 0.7;">Elapsed: 0s</div>
@@ -47,7 +47,7 @@ export const PlannerTab = {
                                 <div style="font-size:0.85em; opacity:0.8; margin-bottom:4px;">Live Preview (best effort)</div>
                                 <textarea id="planner-stream-preview" class="openclaw-textarea" style="min-height:70px;" readonly></textarea>
                             </div>
-                            <button id="planner-cancel-btn" class="openclaw-btn" style="margin-top: 8px; width: 100%; background: var(--input-background); border: 1px solid var(--border-color);">Cancel</button>
+                            <button id="planner-cancel-btn" class="openclaw-btn" style="margin-top: 8px; width: 100%;">Cancel</button>
                         </div>
 
                         <button id="planner-run-btn" class="openclaw-btn openclaw-btn-primary">Plan Generation</button>

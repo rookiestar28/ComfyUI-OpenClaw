@@ -47,12 +47,11 @@ export async function renderSettingsStatus({ scroll, healthRes, logRes, configRe
 
     // F26: Diagnostics Block (Shim status + ComfyUI version)
     const diagDetails = document.createElement("details");
+    diagDetails.className = "openclaw-diag-details moltbot-diag-details";
     diagDetails.style.marginBottom = "10px";
     diagDetails.style.padding = "8px";
-    diagDetails.style.background = "var(--comfy-input-bg)";
     diagDetails.style.borderRadius = "4px";
     diagDetails.style.fontSize = "12px";
-    diagDetails.style.color = "var(--input-text)";
 
     // Detect Shim
     const hasShim = typeof window.comfyAPI?.fetchApi === "function" || typeof window.fetchApi === "function" || !!healthRes.ok;

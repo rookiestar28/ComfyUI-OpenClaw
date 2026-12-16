@@ -325,22 +325,22 @@
 .moltbot-banner-warning {
     background: color-mix(in srgb, var(--moltbot-tone-warn) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-warn) var(--moltbot-tint-ring), transparent);
-    color: var(--moltbot-tone-warn-on-tint);
+    color: var(--moltbot-text-1);
 }
 .moltbot-banner-info {
     background: color-mix(in srgb, var(--moltbot-tone-info) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-info) var(--moltbot-tint-ring), transparent);
-    color: var(--moltbot-tone-info-on-tint);
+    color: var(--moltbot-text-1);
 }
 .moltbot-banner-success {
     background: color-mix(in srgb, var(--moltbot-tone-ok) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-ok) var(--moltbot-tint-ring), transparent);
-    color: var(--moltbot-tone-ok-on-tint);
+    color: var(--moltbot-text-1);
 }
 .moltbot-banner-error {
     background: color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-ring), transparent);
-    color: var(--moltbot-tone-error-on-tint);
+    color: var(--moltbot-text-1);
 }
 
 .moltbot-banner-action {
@@ -669,7 +669,10 @@
     line-height: 16px;
     width: 100%;
 }
-.moltbot-select {
+/* Settings builds its dropdowns as <select class="moltbot-input">: they take the select face, never the text-field well.
+   The tag in the selector outranks the plain text-field rule whatever the source order. */
+.moltbot-select,
+select.moltbot-input {
     box-sizing: border-box;
     min-height: 32px;
     padding: 0 10px;
@@ -690,7 +693,8 @@
     color: var(--moltbot-text-3);
     cursor: not-allowed;
 }
-.moltbot-select:disabled {
+.moltbot-select:disabled,
+select.moltbot-input:disabled {
     background: var(--moltbot-face-disabled);
     box-shadow: var(--moltbot-shadow-disabled);
     color: var(--moltbot-text-disabled);
@@ -1412,6 +1416,11 @@
     background: var(--moltbot-well);
     border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
+}
+
+.moltbot-diag-details {
+    background: var(--moltbot-well);
+    color: var(--moltbot-text-1);
 }
 
 .moltbot-note-error {

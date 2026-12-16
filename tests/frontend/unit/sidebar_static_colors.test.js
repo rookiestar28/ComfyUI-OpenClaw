@@ -252,3 +252,60 @@ describe("sidebar static colours: the sidebar scripts", () => {
         }
     });
 });
+
+// HOST COLOUR VARIABLES: a sidebar script must not colour anything with a host theme variable (--primary-color,
+// --input-background, --border-color, --bg-color, --fg-color, --comfy-*, --input-text and the like). The sidebar's
+// own theme blocks decide its colours, so a host variable would follow the host instead of the sidebar's resolved
+// theme, and it is simply absent in some hosts (the progress ring drew almost invisible there). Only the variables of
+// the sidebar's own namespaces (--openclaw-*, --moltbot-*) are allowed. The two allowlisted declarations in
+// web/openclaw.js stay: they colour the host menu button outside the sidebar container. The resolver's read of
+// --comfy-menu-bg is a property name passed to getPropertyValue, not a var() use, so it is not matched.
+function collectHostVariableViolations(sources, allowlist = ALLOWLIST) {
+    const violations = [];
+    for (const [file, text] of Object.entries(sources)) {
+        for (const literal of findStringLiterals(text)) {
+            for (const segment of literal.text.split(";").map(collapse).filter(Boolean)) {
+                const names = [...segment.matchAll(/var\(\s*(--(?!openclaw-|moltbot-)[a-z0-9_-]+)/gi)].map((match) => match[1]);
+                if (names.length === 0) continue;
+                if (allowlist.some((entry) => entry.file === file && collapse(entry.declaration) === segment)) continue;
+                for (const name of names) violations.push(`${file}:${lineOf(text, literal.index)} string var(${name})`);
+            }
+        }
+    }
+    return violations;
+}
+
+describe("sidebar static colours: host colour variables", () => {
+    it("finds a host variable in an inline style, a style assignment and a template (negative control)", () => {
+        const source = [
+            'row.style.borderBottom = "1px solid var(--border-color)";',
+            "const html = `<div style=\"border-color: var(--primary-color) transparent; background: var(--input-background)\"></div>`;",
+            'ok.style.color = "var(--openclaw-text-1)"; legacy.style.color = "var(--moltbot-text-1, #fff)";',
+        ].join("\n");
+        expect(collectHostVariableViolations({ "web/tabs/x.js": source }, [])).toEqual([
+            "web/tabs/x.js:1 string var(--border-color)",
+            "web/tabs/x.js:2 string var(--primary-color)",
+            "web/tabs/x.js:2 string var(--input-background)",
+        ]);
+    });
+
+    it("honours an allowlist entry by file and declaration and nothing wider", () => {
+        const source = 'a.style.cssText = "color: var(--fg-color, #ccc); background: var(--bg-color)";';
+        const allow = [{ file: "web/x.js", declaration: "color: var(--fg-color, #ccc)", reason: "fixture" }];
+        expect(collectHostVariableViolations({ "web/x.js": source, "web/y.js": source }, allow)).toEqual([
+            "web/x.js:1 string var(--bg-color)",
+            "web/y.js:1 string var(--fg-color)",
+            "web/y.js:1 string var(--bg-color)",
+        ]);
+    });
+
+    it("ignores a comment and a property name that is not a var() use", () => {
+        const source = ['// uses var(--primary-color) in prose', 'const MENU = "--comfy-menu-bg"; style.getPropertyValue(MENU);'].join("\n");
+        expect(collectHostVariableViolations({ "web/x.js": source }, [])).toEqual([]);
+    });
+
+    it("no sidebar script colours anything with a host variable beyond the two allowlisted declarations", () => {
+        const sources = Object.fromEntries(listSidebarScripts().map((file) => [file, readRepoFile(file)]));
+        expect(collectHostVariableViolations(sources)).toEqual([]);
+    });
+});

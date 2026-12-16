@@ -108,7 +108,7 @@ export const jobMonitorTab = {
             currentJobs.forEach((job) => {
                 const row = document.createElement("div");
                 row.className = "openclaw-job-row moltbot-job-row";
-                row.style.borderBottom = "1px solid var(--border-color)";
+                row.style.borderBottom = "1px solid var(--openclaw-line)";
                 row.style.padding = "8px 0";
 
                 // Header
@@ -169,8 +169,8 @@ export const jobMonitorTab = {
                             evtSpan.textContent = evt.event; // e.g. "queued"
                             evtSpan.title = new Date(evt.ts * 1000).toLocaleString();
                             evtSpan.style.padding = "2px 4px";
-                            evtSpan.style.background = "var(--bg-color)";
-                            evtSpan.style.border = "1px solid var(--border-color)";
+                            evtSpan.style.background = "var(--openclaw-surface-2)";
+                            evtSpan.style.border = "1px solid var(--openclaw-line)";
                             evtSpan.style.borderRadius = "3px";
 
                             timelineDiv.appendChild(evtSpan);

@@ -239,7 +239,7 @@ export const ExplorerTab = {
                     const more = makeEl("div", "", `...and ${filteredNodes.length - MAX_ITEMS_PER_CAT} more`);
                     more.style.fontStyle = "italic";
                     more.style.opacity = "0.6";
-                    more.style.fontSize = "0.8em";
+                    more.style.fontSize = "var(--openclaw-font-xs)";
                     invList.appendChild(more);
                 }
             }
@@ -265,7 +265,7 @@ export const ExplorerTab = {
                         const more = makeEl("div", "", `...and ${filteredVars.length - MAX_ITEMS_PER_CAT} more`);
                         more.style.fontStyle = "italic";
                         more.style.opacity = "0.6";
-                        more.style.fontSize = "0.8em";
+                        more.style.fontSize = "var(--openclaw-font-xs)";
                         invList.appendChild(more);
                     }
                 }

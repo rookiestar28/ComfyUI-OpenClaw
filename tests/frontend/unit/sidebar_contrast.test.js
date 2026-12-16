@@ -234,3 +234,59 @@ describe("sidebar contrast: the text input and text area edge at 3:1", () => {
         expect(surfaceColor("light", "well")).toEqual(parseColor("#ffffff"));
     });
 });
+
+// Banner text. The design board draws the text of every banner in the primary text colour, with the tone carried by
+// the tint, the ring and a tone-coloured icon, so a banner's text is --openclaw-text-1 (--moltbot-text-1 in the
+// legacy sheet) for all four tones. The tint is composited over every surface a banner sits on: the canvas below the
+// title bar, and a card or a list row inside a page. The on-tint inks stay for chips (the banner placement in the
+// table above is kept so that the ink values do not move).
+const BANNER_TONE_CLASSES = { ok: "success", info: "info", warn: "warning", error: "error" };
+const BANNER_SURFACES = ["canvas", "surface-1", "surface-2"];
+
+function bannerTextRefs(sheetText, prefix) {
+    const refs = {};
+    for (const rule of parseCssRules(sheetText)) {
+        for (const [tone, name] of Object.entries(BANNER_TONE_CLASSES)) {
+            if (rule.selector.trim() !== `.${prefix}-banner-${name}`) continue;
+            const color = rule.declarations.find(([property]) => property === "color");
+            refs[tone] = color ? color[1].trim() : null;
+        }
+    }
+    return refs;
+}
+
+describe("sidebar contrast: banner text is the primary text colour (4.5:1 over the composited tint)", () => {
+    for (const theme of THEMES) {
+        for (const tone of TONE_NAMES) {
+            for (const surface of BANNER_SURFACES) {
+                it(`${theme}: text-1 on the ${tone} banner tint over ${surface}`, () => {
+                    const background = tintOver(theme, tone, { kind: "banner", surface });
+                    expect(contrast(TEXT[theme]["text-1"], background)).toBeGreaterThanOrEqual(4.5);
+                });
+            }
+        }
+    }
+
+    it("the core sheet sets every banner's text to --openclaw-text-1", () => {
+        expect(bannerTextRefs(readRepoFile("web/styles/openclaw_core.css"), "openclaw")).toEqual({
+            ok: "var(--openclaw-text-1)",
+            info: "var(--openclaw-text-1)",
+            warn: "var(--openclaw-text-1)",
+            error: "var(--openclaw-text-1)",
+        });
+    });
+
+    it("the legacy sheet mirrors it with --moltbot-text-1", () => {
+        expect(bannerTextRefs(readRepoFile("web/styles/openclaw_legacy_aliases.css"), "moltbot")).toEqual({
+            ok: "var(--moltbot-text-1)",
+            info: "var(--moltbot-text-1)",
+            warn: "var(--moltbot-text-1)",
+            error: "var(--moltbot-text-1)",
+        });
+    });
+
+    it("the reader finds a tone-coloured banner text (positive control)", () => {
+        const sample = ".openclaw-banner-warning { color: var(--openclaw-tone-warn-on-tint); } .openclaw-banner-info { background: red; }";
+        expect(bannerTextRefs(sample, "openclaw")).toEqual({ warn: "var(--openclaw-tone-warn-on-tint)", info: null });
+    });
+});

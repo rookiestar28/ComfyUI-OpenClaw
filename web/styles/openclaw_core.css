@@ -502,22 +502,22 @@
 .openclaw-banner-warning {
     background: color-mix(in srgb, var(--openclaw-tone-warn) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-warn) var(--openclaw-tint-ring), transparent);
-    color: var(--openclaw-tone-warn-on-tint);
+    color: var(--openclaw-text-1);
 }
 .openclaw-banner-info {
     background: color-mix(in srgb, var(--openclaw-tone-info) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-info) var(--openclaw-tint-ring), transparent);
-    color: var(--openclaw-tone-info-on-tint);
+    color: var(--openclaw-text-1);
 }
 .openclaw-banner-success {
     background: color-mix(in srgb, var(--openclaw-tone-ok) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-ok) var(--openclaw-tint-ring), transparent);
-    color: var(--openclaw-tone-ok-on-tint);
+    color: var(--openclaw-text-1);
 }
 .openclaw-banner-error {
     background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-ring), transparent);
-    color: var(--openclaw-tone-error-on-tint);
+    color: var(--openclaw-text-1);
 }
 
 .openclaw-banner-action {
@@ -846,7 +846,10 @@
     line-height: 16px;
     width: 100%;
 }
-.openclaw-select {
+/* Settings builds its dropdowns as <select class="openclaw-input">: they take the select face, never the text-field well.
+   The tag in the selector outranks the plain text-field rule whatever the source order. */
+.openclaw-select,
+select.openclaw-input {
     box-sizing: border-box;
     min-height: 32px;
     padding: 0 10px;
@@ -867,7 +870,8 @@
     color: var(--openclaw-text-3);
     cursor: not-allowed;
 }
-.openclaw-select:disabled {
+.openclaw-select:disabled,
+select.openclaw-input:disabled {
     background: var(--openclaw-face-disabled);
     box-shadow: var(--openclaw-shadow-disabled);
     color: var(--openclaw-text-disabled);
@@ -1815,6 +1819,11 @@
     background: var(--openclaw-well);
     border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
+}
+
+.openclaw-diag-details {
+    background: var(--openclaw-well);
+    color: var(--openclaw-text-1);
 }
 
 .openclaw-note-error {
