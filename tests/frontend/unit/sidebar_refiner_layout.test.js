@@ -94,6 +94,21 @@ describe("Refiner structure", () => {
         expect(container.querySelector("#refiner-stream-preview").readOnly).toBe(true);
     });
 
+    it("sizes the wells by the board: the originals keep their row counts; goal 72, new positive 92, new negative 56", () => {
+        const container = render();
+        const has = (id, name) => container.querySelector(`#${id}`).classList.contains(name);
+        expect(has("refiner-issue", "openclaw-textarea-compact")).toBe(true);
+        expect(has("refiner-issue", "openclaw-textarea-sm")).toBe(false);
+        expect(has("refiner-new-pos", "openclaw-textarea-out")).toBe(true);
+        expect(has("refiner-new-pos", "openclaw-textarea-md")).toBe(false);
+        expect(has("refiner-new-neg", "openclaw-textarea-out-short")).toBe(true);
+        for (const id of ["refiner-orig-pos", "refiner-orig-neg"]) {
+            for (const name of ["openclaw-textarea-compact", "openclaw-textarea-out", "openclaw-textarea-out-short", "openclaw-textarea-sm", "openclaw-textarea-md"]) {
+                expect(has(id, name), `${id} ${name}`).toBe(false);
+            }
+        }
+    });
+
     it("lays the running state out as head, label, preview well and a lone Cancel", () => {
         const container = render();
         const block = container.querySelector("#refiner-loading");
@@ -170,6 +185,16 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(declarationsOf(rules, `.${prefix}-textarea-fixed`).get("resize")).toBe("none");
             expect(declarationsOf(rules, `.${prefix}-textarea-text`).get("font-family")).toBe("inherit");
             expect(declarationsOf(rules, `.${prefix}-stream-preview`).get("min-height")).toBe("72px");
+        });
+
+        it("the goal well is a 72 px fixed box", () => {
+            const goal = declarationsOf(rules, `.${prefix}-textarea-compact`);
+            expect(goal.get("height")).toBe("72px");
+            expect(goal.get("min-height")).toBe("72px");
+        });
+
+        it("the thumbnail ring is the 8 % line (board: inset 0 0 0 1px rgba(255,255,255,.08)), defined for both themes", () => {
+            expect(declarationsOf(rules, `.${prefix}-file-thumb`).get("box-shadow")).toBe(`inset 0 0 0 1px ${token("line-thumb")}`);
         });
 
         it("a monospace well is set at 12/18 and a regular-type well at 12/16 (board wells: 12/18 mono, fields 12/16)", () => {

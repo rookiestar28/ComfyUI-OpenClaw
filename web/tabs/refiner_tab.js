@@ -40,7 +40,7 @@ export const RefinerTab = {
                     <div class="openclaw-card openclaw-card-form">
                         <h3 class="openclaw-card-title">Goal / Issue</h3>
                         <div class="openclaw-input-group">
-                            <textarea id="refiner-issue" class="openclaw-textarea openclaw-textarea-sm openclaw-textarea-fixed openclaw-textarea-text" placeholder="What's wrong? or What to change?"></textarea>
+                            <textarea id="refiner-issue" class="openclaw-textarea openclaw-textarea-compact openclaw-textarea-fixed openclaw-textarea-text" placeholder="What's wrong? or What to change?"></textarea>
                         </div>
 
                         <!-- R38-Lite: Loading state container -->
@@ -75,11 +75,11 @@ export const RefinerTab = {
                             </div>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">New Positive</label>
-                                <textarea id="refiner-new-pos" class="openclaw-textarea openclaw-textarea-md openclaw-textarea-fixed"></textarea>
+                                <textarea id="refiner-new-pos" class="openclaw-textarea openclaw-textarea-out openclaw-textarea-fixed"></textarea>
                             </div>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">New Negative</label>
-                                <textarea id="refiner-new-neg" class="openclaw-textarea openclaw-textarea-fixed" rows="2"></textarea>
+                                <textarea id="refiner-new-neg" class="openclaw-textarea openclaw-textarea-out-short openclaw-textarea-fixed" rows="2"></textarea>
                             </div>
                         </div>
                     </div>

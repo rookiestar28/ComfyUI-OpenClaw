@@ -592,6 +592,22 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(data.long.min).toBe('92px');
   });
 
+  test('Refiner wells are sized by board 07: goal 72, new positive 92, new negative 56, originals keep their rows', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'refiner', width: 560, theme: 'dark' });
+    await page.locator('#refiner-issue').waitFor({ state: 'attached' });
+    const heights = await page.evaluate(() => {
+      // The result cards stay hidden until a refinement exists; show them so the wells have a box to measure.
+      document.querySelector('#refiner-results').style.display = 'block';
+      const height = (selector) => document.querySelector(selector).getBoundingClientRect().height;
+      return { goal: height('#refiner-issue'), newPos: height('#refiner-new-pos'), newNeg: height('#refiner-new-neg'), origPos: height('#refiner-orig-pos'), origNeg: height('#refiner-orig-neg') };
+    });
+    expect(heights.goal).toBeCloseTo(72, 0);
+    expect(heights.newPos).toBeCloseTo(92, 0);
+    expect(heights.newNeg).toBeCloseTo(56, 0);
+    expect(heights.origPos).toBeGreaterThan(0);
+    expect(heights.origNeg).toBeGreaterThan(0);
+  });
+
   for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
     test(`Refiner wells follow the board type at ${width}px (${theme}): goal well in the page font at 12/16, mono wells 12/18, fixed, preview in the secondary ink`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'refiner', width, theme });

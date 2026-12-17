@@ -47,6 +47,7 @@
     /* Hairlines, scrim and tint strengths */
     --openclaw-line: rgba(255,255,255,.06);
     --openclaw-line-strong: rgba(255,255,255,.1);
+    --openclaw-line-thumb: rgba(255,255,255,.08);
     --openclaw-field-edge: rgba(255,255,255,.34);
     --openclaw-scrim: rgba(0,0,0,.5);
     --openclaw-tint: 14%;
@@ -154,6 +155,7 @@
     /* Hairlines, scrim and tint strengths */
     --openclaw-line: rgba(0,0,0,.06);
     --openclaw-line-strong: rgba(0,0,0,.16);
+    --openclaw-line-thumb: rgba(0,0,0,.06);
     --openclaw-field-edge: rgba(0,0,0,.42);
     --openclaw-scrim: rgba(0,0,0,.35);
     --openclaw-tint: 12%;
@@ -1606,7 +1608,7 @@
     height: 40px;
     border-radius: 9px;
     object-fit: cover;
-    box-shadow: inset 0 0 0 1px var(--openclaw-line);
+    box-shadow: inset 0 0 0 1px var(--openclaw-line-thumb);
     pointer-events: none;
 }
 .openclaw-file-field > input[type="file"].openclaw-input {
@@ -1857,6 +1859,10 @@ select.openclaw-input:disabled {
 .openclaw-textarea-out-short {
     height: 56px;
     min-height: 56px;
+}
+.openclaw-textarea-compact {
+    height: 72px;
+    min-height: 72px;
 }
 .openclaw-textarea-json {
     height: 128px;
