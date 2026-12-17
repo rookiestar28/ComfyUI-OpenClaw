@@ -8,7 +8,7 @@ import {
     loadBoundedTextOutput,
     resolveTextOutputViewUrl,
 } from "../openclaw_text_output.js";
-import { parseJsonSafe } from "../openclaw_utils.js";
+import { parseJsonSafe, setCanonicalClassWithLegacyTwin } from "../openclaw_utils.js";
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_ATTEMPTS = 150;
@@ -64,10 +64,12 @@ export const jobMonitorTab = {
         input.type = "text";
         input.placeholder = "prompt_id";
         input.style.flex = "1";
-        input.style.padding = "4px";
+        // The shared field class draws the face and the padding; no inline padding may override it.
+        setCanonicalClassWithLegacyTwin(input, "openclaw-input", true);
 
         const addBtn = document.createElement("button");
         addBtn.textContent = "Add";
+        setCanonicalClassWithLegacyTwin(addBtn, "openclaw-btn", true);
         addBtn.onclick = () => {
             const val = input.value.trim();
             if (val) {
@@ -107,29 +109,27 @@ export const jobMonitorTab = {
 
             currentJobs.forEach((job) => {
                 const row = document.createElement("div");
+                // The block face, padding and gap come from the stylesheet (one item block per job).
                 row.className = "openclaw-job-row moltbot-job-row";
-                row.style.borderBottom = "1px solid var(--openclaw-line)";
-                row.style.padding = "8px 0";
 
                 // Header
                 const jobHeader = document.createElement("div");
-                jobHeader.style.display = "flex";
-                jobHeader.style.justifyContent = "space-between";
-                jobHeader.style.alignItems = "center";
+                jobHeader.className = "openclaw-job-header moltbot-job-header";
 
                 const idSpan = document.createElement("span");
-                idSpan.style.fontFamily = "monospace";
+                idSpan.className = "openclaw-job-id moltbot-job-id";
                 idSpan.textContent = job.promptId.substring(0, 16) + "...";
                 idSpan.title = job.promptId;
 
                 const statusBadge = document.createElement("span");
-                statusBadge.className = `openclaw-kv-val moltbot-kv-val ${job.status === "completed" ? "ok" : job.status === "error" ? "error" : ""}`;
+                // The `ok`/`error` tone classes and `openclaw-kv-val` stay: browser specs and the chip tone both read them.
+                statusBadge.className = `openclaw-kv-val moltbot-kv-val openclaw-chip moltbot-chip ${job.status === "completed" ? "ok" : job.status === "error" ? "error" : ""}`.trim();
                 statusBadge.textContent = job.status;
 
                 const removeBtn = document.createElement("button");
                 removeBtn.textContent = "×";
                 removeBtn.title = "Remove";
-                removeBtn.style.marginLeft = "8px";
+                setCanonicalClassWithLegacyTwin(removeBtn, "openclaw-btn-icon", true);
                 removeBtn.onclick = () => {
                     currentJobs = currentJobs.filter((j) => j.promptId !== job.promptId);
                     if (pollIntervals[job.promptId]) {
@@ -147,7 +147,6 @@ export const jobMonitorTab = {
 
                 if (job.traceId) {
                     const traceLine = document.createElement("div");
-                    traceLine.style.marginTop = "4px";
                     traceLine.style.opacity = "0.75";
                     traceLine.style.fontSize = "12px";
                     traceLine.style.fontFamily = "monospace";
@@ -157,7 +156,6 @@ export const jobMonitorTab = {
                     // Milestone D: Timeline Visualization
                     if (job.timeline && job.timeline.length > 0) {
                         const timelineDiv = document.createElement("div");
-                        timelineDiv.style.marginTop = "4px";
                         timelineDiv.style.fontSize = "11px";
                         timelineDiv.style.display = "flex";
                         timelineDiv.style.alignItems = "center";
@@ -189,16 +187,12 @@ export const jobMonitorTab = {
                 // Outputs
                 if (job.outputs && job.outputs.length > 0) {
                     const outputGrid = document.createElement("div");
-                    outputGrid.style.display = "flex";
-                    outputGrid.style.flexWrap = "wrap";
-                    outputGrid.style.gap = "4px";
-                    outputGrid.style.marginTop = "8px";
+                    outputGrid.className = "openclaw-job-outputs moltbot-job-outputs";
 
                     job.outputs.forEach((out) => {
                         if (out.media_type === "images" && out.view_url && isHdrImageOutputRef(out)) {
                             const hdrFallback = document.createElement("div");
                             hdrFallback.className = "openclaw-job-output-fallback openclaw-job-output-media-fallback openclaw-job-output-hdr-fallback";
-                            hdrFallback.style.width = "110px";
                             hdrFallback.style.minHeight = "80px";
                             hdrFallback.style.padding = "6px";
                             hdrFallback.style.display = "flex";
@@ -221,10 +215,7 @@ export const jobMonitorTab = {
                         if (out.media_type === "images" && out.view_url) {
                             const img = document.createElement("img");
                             img.src = out.view_url;
-                            img.style.maxWidth = "80px";
-                            img.style.maxHeight = "80px";
-                            img.style.objectFit = "cover";
-                            img.style.cursor = "pointer";
+                            img.className = "openclaw-job-thumb moltbot-job-thumb";
                             img.title = out.filename;
                             img.onclick = () => window.open(out.view_url, "_blank");
                             outputGrid.appendChild(img);
@@ -234,7 +225,6 @@ export const jobMonitorTab = {
                         if (out.media_type === "text" && out.content) {
                             const textOutput = document.createElement("div");
                             textOutput.className = "openclaw-job-output-fallback openclaw-job-output-text";
-                            textOutput.style.width = "160px";
                             textOutput.style.minHeight = "80px";
                             textOutput.style.padding = "6px";
                             textOutput.style.fontSize = "11px";
@@ -256,7 +246,6 @@ export const jobMonitorTab = {
                             const safeViewUrl = resolveTextOutputViewUrl(out.view_url);
                             const textFileOutput = document.createElement("div");
                             textFileOutput.className = "openclaw-job-output-fallback openclaw-job-output-text-file";
-                            textFileOutput.style.width = "200px";
                             textFileOutput.style.minHeight = "80px";
                             textFileOutput.style.padding = "6px";
                             textFileOutput.style.fontSize = "11px";
@@ -331,7 +320,6 @@ export const jobMonitorTab = {
                         if (out.asset_api_required) {
                             const fallback = document.createElement("div");
                             fallback.className = "openclaw-job-output-fallback";
-                            fallback.style.width = "80px";
                             fallback.style.minHeight = "80px";
                             fallback.style.padding = "6px";
                             fallback.style.display = "flex";
@@ -352,7 +340,6 @@ export const jobMonitorTab = {
                         if (out.view_url) {
                             const mediaFallback = document.createElement("div");
                             mediaFallback.className = "openclaw-job-output-fallback openclaw-job-output-media-fallback";
-                            mediaFallback.style.width = "110px";
                             mediaFallback.style.minHeight = "80px";
                             mediaFallback.style.padding = "6px";
                             mediaFallback.style.display = "flex";

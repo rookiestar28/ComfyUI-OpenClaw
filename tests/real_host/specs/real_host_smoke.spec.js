@@ -295,7 +295,7 @@ const BINDING_FIRST = { name: 'OpenClaw binding A', id: '00000000-0000-4000-8000
 const BINDING_SECOND = { name: 'OpenClaw binding B', id: '00000000-0000-4000-8000-0000000000b2', width: 640 };
 const BINDING_PLANNED_WIDTH = 704;
 const BANNER_BUDGET_MS = 15_000;
-// Where the node menu fixture sits: right of the 560px OpenClaw sidebar floor and inside the default viewport.
+// Where the node menu fixture sits: right of the 600px OpenClaw sidebar floor and inside the default viewport.
 const NODE_MENU_POSITION = [760, 260];
 // The host's DOM context menu and a Vue menu both mark each entry with this role.
 const NODE_MENU_ENTRIES = '.litecontextmenu [role="menuitem"], [role="menu"] [role="menuitem"]';

@@ -1,0 +1,366 @@
+import { expect, test } from '@playwright/test';
+
+import { buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
+import { NAV_TOKENS, gradientStops } from '../../frontend/unit/support/sidebar_nav_model.js';
+
+// Computed-style checks for the sidebar chrome: the title bar, the tab track and its navigation keys, the disclosure
+// rows, the file field, the diagnostics ring, and the Jobs and Parameter Lab rows. Every value is read in the browser
+// with getBoundingClientRect and getComputedStyle; nothing is read back from the style sheets. The expected column
+// counts come from an independent copy of the arithmetic below, not from the product module.
+
+const WIDTHS = [340, 373, 560, 600, 800];
+// The widest key needs about 125 px (measured), so the narrow widths hold two columns and the wide ones four.
+const EXPECTED_COLUMNS = { 340: 2, 373: 2, 560: 4, 600: 4, 800: 4 };
+const THEMES = ['dark', 'light'];
+
+// Independent oracle for the adaptive grid: key width = side padding 8 + icon 16 + gap 6 + label + side padding 8.
+function expectedColumns({ trackClientWidth, trackPadding, labelWidth, count }) {
+  const keyWidth = 8 + 16 + 6 + labelWidth + 8;
+  const inner = trackClientWidth - 2 * trackPadding;
+  const most = Math.min(6, Math.max(1, Math.floor((inner + 4) / (keyWidth + 4))));
+  const rows = Math.ceil(count / Math.min(most, count));
+  return Math.ceil(count / rows);
+}
+
+function hexToRgb(hex) {
+  const value = hex.replace('#', '');
+  return `${parseInt(value.slice(0, 2), 16)},${parseInt(value.slice(2, 4), 16)},${parseInt(value.slice(4, 6), 16)}`;
+}
+
+function rgbStops(computed) {
+  return [...String(computed).matchAll(/rgba?\(([^)]*)\)/g)].map((match) => match[1].split(',').slice(0, 3).map((part) => part.trim()).join(','));
+}
+
+async function readTrack(page) {
+  return page.evaluate(() => {
+    const track = document.querySelector('.openclaw-tabs');
+    const style = getComputedStyle(track);
+    const trackRect = track.getBoundingClientRect();
+    const keys = [...track.querySelectorAll('.openclaw-tab')].filter((key) => key.getBoundingClientRect().width > 0);
+    const widest = Math.max(...keys.map((key) => key.querySelector('.openclaw-tab-label').scrollWidth));
+    return {
+      columnsProperty: track.style.getPropertyValue('--openclaw-nav-columns'),
+      templateColumns: style.gridTemplateColumns.split(' ').length,
+      display: style.display,
+      gap: style.columnGap,
+      rowGap: style.rowGap,
+      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      radius: style.borderTopLeftRadius,
+      clientWidth: track.clientWidth,
+      right: trackRect.right,
+      left: trackRect.left,
+      count: keys.length,
+      widestLabel: widest,
+      keys: keys.map((key) => {
+        const rect = key.getBoundingClientRect();
+        const keyStyle = getComputedStyle(key);
+        const label = key.querySelector('.openclaw-tab-label');
+        return {
+          height: rect.height,
+          left: rect.left,
+          right: rect.right,
+          radius: keyStyle.borderTopLeftRadius,
+          paddingLeft: keyStyle.paddingLeft,
+          paddingRight: keyStyle.paddingRight,
+          gap: keyStyle.columnGap,
+          fontSize: keyStyle.fontSize,
+          labelWhole: label.scrollWidth <= label.clientWidth + 0.5,
+          // The icon is a host icon-font glyph (an empty <i> on the standalone page); its fixed 16 px slot is what gives it a box.
+          iconFontSize: getComputedStyle(key.querySelector('.openclaw-tab-icon')).fontSize,
+          iconWidth: key.querySelector('.openclaw-tab-icon').getBoundingClientRect().width,
+          iconHeight: key.querySelector('.openclaw-tab-icon').getBoundingClientRect().height,
+        };
+      }),
+    };
+  });
+}
+
+async function faceStops(page, selector) {
+  return page.evaluate((target) => getComputedStyle(document.querySelector(target)).backgroundImage, selector);
+}
+
+test.describe('Sidebar chrome, computed styles', () => {
+  for (const width of WIDTHS) {
+    test(`the track at ${width}px: adaptive columns, whole labels, key and track geometry`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width });
+      const track = await readTrack(page);
+      expect(track.display).toBe('grid');
+      expect(track.gap).toBe('4px');
+      expect(track.rowGap).toBe('4px');
+      expect(track.padding).toEqual(['4px', '4px', '4px', '4px']);
+      expect(track.radius).toBe('10px');
+      expect(track.count).toBe(12);
+      const expected = expectedColumns({ trackClientWidth: track.clientWidth, trackPadding: 4, labelWidth: track.widestLabel, count: track.count });
+      expect(Number(track.columnsProperty), 'the controller writes the oracle column count').toBe(expected);
+      expect(expected, `the narrow claim: ${width}px holds ${EXPECTED_COLUMNS[width]} columns`).toBe(EXPECTED_COLUMNS[width]);
+      expect(track.templateColumns, 'the grid really uses that many columns').toBe(expected);
+      for (const key of track.keys) {
+        expect(key.height).toBeCloseTo(44, 0);
+        expect(key.radius).toBe('7px');
+        expect(key.paddingLeft).toBe('8px');
+        expect(key.paddingRight).toBe('8px');
+        expect(key.gap).toBe('6px');
+        expect(key.fontSize).toBe('12px');
+        expect(key.iconFontSize).toBe('16px');
+        // The icon slot is a fixed 16 px box, so it has this width even where no icon font loads (the board page, a late font).
+        expect(key.iconWidth).toBeCloseTo(16, 0);
+        expect(key.iconHeight).toBeCloseTo(16, 0);
+        expect(key.labelWhole, 'every label is whole').toBe(true);
+        expect(key.right).toBeLessThanOrEqual(track.right + 0.5);
+        expect(key.left).toBeGreaterThanOrEqual(track.left - 0.5);
+      }
+    });
+  }
+
+  for (const theme of THEMES) {
+    test(`navigation key faces in the ${theme} theme: rest, selected, hover, pressed and the recessed track`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width: 560, theme });
+      const model = NAV_TOKENS[theme];
+      const wanted = (name) => gradientStops(model[name]).map(hexToRgb);
+
+      const trackColor = await page.evaluate(() => getComputedStyle(document.querySelector('.openclaw-tabs')).backgroundColor);
+      expect(rgbStops(trackColor)).toEqual([hexToRgb(model['nav-track'])]);
+
+      expect(rgbStops(await faceStops(page, '.openclaw-tab.active'))).toEqual(wanted('nav-face-selected'));
+      expect(rgbStops(await faceStops(page, '.openclaw-tab:not(.active)'))).toEqual(wanted('nav-face'));
+
+      const rest = page.locator('.openclaw-tab:not(.active)').nth(1);
+      await rest.hover();
+      await expect
+        .poll(async () => rgbStops(await rest.evaluate((element) => getComputedStyle(element).backgroundImage)))
+        .toEqual(wanted('nav-face-hover'));
+
+      await page.mouse.down();
+      await expect
+        .poll(async () => rgbStops(await rest.evaluate((element) => getComputedStyle(element).backgroundImage)))
+        .toEqual(wanted('nav-face-pressed'));
+      // Release away from the key so the press does not switch tabs.
+      await page.mouse.move(1270, 890);
+      await page.mouse.up();
+    });
+  }
+
+  for (const width of [560, 600, 800]) {
+    test(`the title bar at ${width}px is one 48px line in order, and the tab order skips the mode chip`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width });
+      // The mode chip is created after the health call returns.
+      await page.locator('.openclaw-mode-badge').waitFor({ state: 'attached' });
+      const bar = await page.evaluate(() => {
+        const header = document.querySelector('.openclaw-header');
+        const pick = (selector) => {
+          const element = document.querySelector(selector);
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, centre: rect.top + rect.height / 2, width: rect.width, text: (element.textContent || '').trim() };
+        };
+        return {
+          height: header.getBoundingClientRect().height,
+          dot: pick('.openclaw-status-dot'),
+          title: pick('.openclaw-title'),
+          version: pick('.openclaw-version'),
+          mode: pick('.openclaw-mode-badge'),
+          link: pick('.openclaw-repo-link'),
+          toggle: pick('#openclaw-notification-toggle'),
+          titleStyle: (({ fontSize, fontWeight }) => ({ fontSize, fontWeight }))(getComputedStyle(document.querySelector('.openclaw-title'))),
+          versionSize: getComputedStyle(document.querySelector('.openclaw-version')).fontSize,
+          dotSize: [getComputedStyle(document.querySelector('.openclaw-status-dot')).width, getComputedStyle(document.querySelector('.openclaw-status-dot')).height],
+        };
+      });
+      expect(bar.height).toBeGreaterThanOrEqual(47.5);
+      expect(bar.height).toBeLessThanOrEqual(49);
+      const order = [bar.dot, bar.title, bar.version, bar.mode, bar.link, bar.toggle];
+      for (let index = 1; index < order.length; index += 1) {
+        expect(order[index].left, `element ${index} sits right of element ${index - 1}`).toBeGreaterThan(order[index - 1].left);
+        expect(Math.abs(order[index].centre - order[0].centre), `element ${index} is on the first line`).toBeLessThanOrEqual(2);
+      }
+      expect(bar.title.text).toBe('OpenClaw');
+      expect(bar.titleStyle).toEqual({ fontSize: '14px', fontWeight: '600' });
+      expect(bar.versionSize).toBe('11px');
+      expect(bar.dotSize).toEqual(['8px', '8px']);
+      expect(bar.link.text).toContain('GitHub');
+
+      // Keyboard order follows the DOM, not the visual order: from the title the next stops are the link, then Alerts.
+      await page.evaluate(() => {
+        const title = document.querySelector('.openclaw-title');
+        title.setAttribute('tabindex', '-1');
+        title.focus();
+      });
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement.className)).toContain('openclaw-repo-link');
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement.id)).toBe('openclaw-notification-toggle');
+      expect(await page.evaluate(() => document.querySelector('.openclaw-mode-badge').tabIndex)).toBe(-1);
+
+      // The wrapper takes no box of its own, so both controls must keep their names and roles.
+      await expect(page.getByRole('link', { name: 'View on GitHub' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Alerts/ })).toBeVisible();
+    });
+  }
+
+  test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'settings', width: 560 });
+    const header = page.locator('button.openclaw-collapsible-header').first();
+    await expect(header).toBeVisible();
+    const before = await header.evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      firstIsChevron: element.firstElementChild?.getAttribute('data-disclosure') === 'chevron',
+      expanded: element.getAttribute('aria-expanded'),
+      fontSize: getComputedStyle(element).fontSize,
+      fontWeight: getComputedStyle(element).fontWeight,
+    }));
+    expect(before.height).toBeCloseTo(44, 0);
+    expect(before.firstIsChevron).toBe(true);
+    expect(before.fontSize).toBe('14px');
+    expect(before.fontWeight).toBe('600');
+    await header.click();
+    await expect(header).toHaveAttribute('aria-expanded', before.expanded === 'true' ? 'false' : 'true');
+  });
+
+  for (const theme of THEMES) {
+    test(`the diagnostics block carries the field ring in the ${theme} theme`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width: 560, theme });
+      await page.locator('.openclaw-diag-details').waitFor({ state: 'attached' });
+      const shadows = await page.evaluate(() => {
+        const details = document.querySelector('.openclaw-diag-details');
+        const probe = document.createElement('div');
+        probe.style.boxShadow = 'var(--openclaw-shadow-field)';
+        details.parentElement.appendChild(probe);
+        const expected = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return { actual: getComputedStyle(details).boxShadow, expected };
+      });
+      expect(shadows.expected, `${theme}: the ring token resolves`).not.toBe('none');
+      expect(shadows.actual, `${theme}: the block draws the ring`).toBe(shadows.expected);
+    });
+  }
+
+  test('the file field is a 52px well with a 32px secondary button', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'refiner', width: 560 });
+    const field = await page.evaluate(() => {
+      const input = document.querySelector('#refiner-img-upload');
+      const style = getComputedStyle(input);
+      const button = getComputedStyle(input, '::file-selector-button');
+      return {
+        height: input.getBoundingClientRect().height,
+        buttonHeight: button.height,
+        buttonRadius: button.borderTopLeftRadius,
+        buttonImage: button.backgroundImage,
+        cursor: style.cursor,
+      };
+    });
+    expect(field.height).toBeGreaterThanOrEqual(51.5);
+    expect(field.height).toBeLessThanOrEqual(53);
+    expect(field.buttonHeight).toBe('32px');
+    expect(field.buttonRadius).toBe('7px');
+    expect(field.cursor).toBe('pointer');
+  });
+
+  test('Jobs rows: header order, chip tones, 32px remove button with a 44px hit area, equal thumbnails', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'jobs', width: 560 });
+    const jobs = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.openclaw-job-row')];
+      return rows.map((row) => {
+        const header = row.querySelector('.openclaw-job-header');
+        const [id, chip, remove] = header.children;
+        const idRect = id.getBoundingClientRect();
+        const chipRect = chip.getBoundingClientRect();
+        const removeRect = remove.getBoundingClientRect();
+        const after = getComputedStyle(remove, '::after');
+        const probeAt = (x, y) => document.elementFromPoint(x, y);
+        const centreY = removeRect.top + removeRect.height / 2;
+        const thumbs = [...row.querySelectorAll('.openclaw-job-thumb')].map((thumb) => thumb.getBoundingClientRect());
+        return {
+          text: chip.textContent,
+          chipBackground: getComputedStyle(chip).backgroundColor,
+          chipHeight: chipRect.height,
+          order: idRect.left < chipRect.left && chipRect.left < removeRect.left,
+          idFont: getComputedStyle(id).fontFamily,
+          removeWidth: removeRect.width,
+          removeHeight: removeRect.height,
+          hitWidth: after.width,
+          hitHeight: after.height,
+          insideHit: probeAt(removeRect.left - 4, centreY) === remove,
+          outsideHit: probeAt(removeRect.left - 9, centreY) === remove,
+          rowBackground: getComputedStyle(row).backgroundColor,
+          rowRadius: getComputedStyle(row).borderTopLeftRadius,
+          thumbWidths: thumbs.map((rect) => rect.width),
+          thumbHeights: thumbs.map((rect) => rect.height),
+        };
+      });
+    });
+    expect(jobs.map((job) => job.text)).toEqual(['completed', 'pending', 'error']);
+    for (const job of jobs) {
+      expect(job.order).toBe(true);
+      expect(job.chipHeight).toBeCloseTo(20, 0);
+      expect(job.idFont.toLowerCase()).toMatch(/mono|consolas|courier/);
+      expect(job.removeWidth).toBeCloseTo(32, 0);
+      expect(job.removeHeight).toBeCloseTo(32, 0);
+      expect(job.hitWidth).toBe('44px');
+      expect(job.hitHeight).toBe('44px');
+      expect(job.insideHit, 'a point 4px outside the button still hits it').toBe(true);
+      expect(job.outsideHit, 'a point 9px outside no longer hits it').toBe(false);
+      expect(job.rowRadius).toBe('10px');
+    }
+    expect(new Set(jobs.map((job) => job.chipBackground)).size, 'completed, pending and error chips differ').toBe(3);
+    const thumbs = jobs[0];
+    expect(thumbs.thumbWidths).toHaveLength(3);
+    for (const width of thumbs.thumbWidths) expect(Math.abs(width - thumbs.thumbWidths[0])).toBeLessThanOrEqual(1);
+    thumbs.thumbWidths.forEach((width, index) => expect(Math.abs(width - thumbs.thumbHeights[index])).toBeLessThanOrEqual(1));
+  });
+
+  test('Parameter Lab: dimension block pair and corner button, 18px chip remove, run rows and status tones', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'parameter-lab', width: 560 });
+    await buildParameterLabPlan(page);
+    const lab = await page.evaluate(() => {
+      const block = document.querySelector('.openclaw-lab-dim-row');
+      const blockRect = block.getBoundingClientRect();
+      const [nodeGroup, widgetGroup] = block.querySelectorAll(':scope > .openclaw-form-group.narrow');
+      const values = block.querySelector(':scope > .openclaw-form-group.wide');
+      const remove = block.querySelector(':scope > .remove-dim');
+      const removeRect = remove.getBoundingClientRect();
+      const nodeRect = nodeGroup.getBoundingClientRect();
+      const widgetRect = widgetGroup.getBoundingClientRect();
+      const valuesRect = values.getBoundingClientRect();
+      const chipRemove = block.querySelector('.dim-value-chips .chip-rm');
+      const chipRect = chipRemove ? chipRemove.getBoundingClientRect() : null;
+      const firstRun = document.querySelector('.openclaw-lab-run-item');
+      const replay = firstRun.querySelector('.replay-run').getBoundingClientRect();
+      const status = firstRun.querySelector('.run-status');
+      return {
+        blockRadius: getComputedStyle(block).borderTopLeftRadius,
+        blockPadding: getComputedStyle(block).paddingTop,
+        pairWidthDifference: Math.abs(nodeRect.width - widgetRect.width),
+        pairSameRow: Math.abs(nodeRect.top - widgetRect.top) <= 1,
+        valuesBelow: valuesRect.top > nodeRect.bottom - 1,
+        valuesSpan: Math.abs(valuesRect.width - (widgetRect.right - nodeRect.left)),
+        removeSize: [removeRect.width, removeRect.height],
+        removeCorner: [blockRect.right - removeRect.right, removeRect.top - blockRect.top],
+        removeHit: [getComputedStyle(remove, '::after').width, getComputedStyle(remove, '::after').height],
+        chipRemoveSize: chipRect ? [chipRect.width, chipRect.height] : null,
+        replaySize: [replay.width, replay.height],
+        statusText: status.textContent,
+        statusDot: getComputedStyle(status, '::before').width,
+        statusHeight: status.getBoundingClientRect().height,
+        runRadius: getComputedStyle(firstRun).borderTopLeftRadius,
+        runTracks: getComputedStyle(firstRun).gridTemplateColumns.split(' ').length,
+      };
+    });
+    expect(lab.blockRadius).toBe('10px');
+    expect(lab.blockPadding).toBe('12px');
+    expect(lab.pairWidthDifference).toBeLessThanOrEqual(1);
+    expect(lab.pairSameRow).toBe(true);
+    expect(lab.valuesBelow).toBe(true);
+    expect(lab.valuesSpan).toBeLessThanOrEqual(1);
+    expect(lab.removeSize[0]).toBeCloseTo(32, 0);
+    expect(lab.removeSize[1]).toBeCloseTo(32, 0);
+    expect(lab.removeCorner[0]).toBeCloseTo(12, 0);
+    expect(lab.removeCorner[1]).toBeCloseTo(12, 0);
+    expect(lab.removeHit).toEqual(['44px', '44px']);
+    // The built plan always carries value chips (two per dimension), so this check never skips.
+    expect(lab.chipRemoveSize).toEqual([18, 18]);
+    expect(lab.runTracks, 'the run row keeps the four tracks of the board in the host layout too').toBe(4);
+    expect(lab.replaySize[0]).toBeCloseTo(32, 0);
+    expect(lab.statusDot).toBe('6px');
+    expect(lab.statusHeight).toBeCloseTo(20, 0);
+    expect(lab.runRadius).toBe('10px');
+  });
+});

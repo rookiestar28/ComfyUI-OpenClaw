@@ -4,6 +4,7 @@
  */
 import { ErrorBoundary } from "./ErrorBoundary.js";
 import { STORAGE_KEYS, getMirroredStorageValue, setMirroredStorageValue } from "./openclaw_compat.js";
+import { createTabTrackController } from "./openclaw_tab_track.js";
 import {
     applyLegacyClassAliases,
     appendChildren,
@@ -30,6 +31,7 @@ export class TabManager {
         this.tabsEl = null;
         this.contentEl = null;
         this.activeTabId = null;
+        this.trackController = null;
     }
 
     init(tabsEl, contentEl) {
@@ -42,6 +44,12 @@ export class TabManager {
 
         this._loadTabs();
         this._restoreActiveTab();
+
+        // IMPORTANT: one controller per mounted track. A remount creates a new track element, so the previous
+        // controller must release its observer or it keeps measuring a detached node.
+        if (this.trackController) this.trackController.dispose();
+        this.trackController = createTabTrackController(tabsEl);
+        this.trackController.refresh();
     }
 
     /**
@@ -58,6 +66,12 @@ export class TabManager {
         }
         // If initialized, re-render
         if (this.tabsEl) this._renderTabs();
+    }
+
+    /** Stop measuring the mounted track (the UI was unmounted); the next init creates a fresh controller. */
+    releaseTrack() {
+        if (this.trackController) this.trackController.dispose();
+        this.trackController = null;
     }
 
     _loadTabs() {
@@ -103,6 +117,9 @@ export class TabManager {
         normalizeLegacyClassNames(this.contentEl);
         applyLegacyClassAliases(this.tabsEl);
         applyLegacyClassAliases(this.contentEl);
+
+        // The key set changed: measure the widest label again (a no-op until the controller exists).
+        if (this.trackController) this.trackController.refresh();
     }
 
     activateTab(id) {

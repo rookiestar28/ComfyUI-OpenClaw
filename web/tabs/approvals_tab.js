@@ -6,6 +6,7 @@ import {
     setCanonicalClassWithLegacyTwin,
 } from "../openclaw_utils.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
+import { renderApprovalBadge } from "./approvals_badge.js";
 
 function stringifyVal(value) {
     if (typeof value === "object" && value !== null) return "{...}";
@@ -22,7 +23,6 @@ function renderInputsSummary(inputs) {
 }
 
 function renderApprovalItem(request) {
-    const statusClass = request.status;
     const isPending = request.status === "pending";
 
     return `
@@ -42,7 +42,7 @@ function renderApprovalItem(request) {
                     </div>
                 </div>
                 <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-                    <span class="openclaw-badge ${statusClass}">${request.status.toUpperCase()}</span>
+                    ${renderApprovalBadge(request.status)}
                     <div style="display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; justify-content: flex-end;">
                         <button class="openclaw-btn openclaw-btn-sm" data-action="details" data-id="${request.approval_id}">Details</button>
                         ${isPending ? `

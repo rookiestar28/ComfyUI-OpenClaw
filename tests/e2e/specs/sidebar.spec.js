@@ -62,7 +62,10 @@ test.describe('OpenClaw Sidebar', () => {
 
   test('renders header + tabs', async ({ page }) => {
     await expect(page.locator('.openclaw-title')).toHaveText('OpenClaw');
-    await expect(page.locator('.openclaw-repo-link')).toContainText('View on GitHub');
+    const repoLink = page.locator('.openclaw-repo-link');
+    await expect(repoLink).toHaveText('GitHub');
+    await expect(repoLink).toHaveAttribute('title', 'View on GitHub');
+    await expect(repoLink).toHaveAttribute('aria-label', 'View on GitHub');
   });
 
   test('switching tabs does not lose content', async ({ page }) => {

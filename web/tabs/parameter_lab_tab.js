@@ -3,6 +3,7 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { openclawApi } from "../openclaw_api.js";
+import { createCloseIcon, createReplayIcon } from "../openclaw_icons.js";
 import {
     captureGraphBinding,
     findComparableWidget,
@@ -22,6 +23,7 @@ import {
 } from "../openclaw_parameter_lab_policy.js";
 import { createParameterLabReceiptCoordinator } from "../openclaw_parameter_lab_receipt.js";
 import { openclawUI } from "../openclaw_ui.js";
+import { setCanonicalClassWithLegacyTwin } from "../openclaw_utils.js";
 
 const WORKFLOW_CHANGED_MESSAGE =
     "The workflow changed. Return to the original workflow or rebuild the plan.";
@@ -327,6 +329,9 @@ export const ParameterLabTab = {
         toolbar.className = "openclaw-lab-config-toolbar openclaw-lab-config-toolbar moltbot-lab-config-toolbar";
         const refreshBtn = document.createElement("button");
         refreshBtn.className = "openclaw-btn-text openclaw-btn-text moltbot-btn-text";
+        // The shared small button draws the face; the btn-text names stay as the hook.
+        setCanonicalClassWithLegacyTwin(refreshBtn, "openclaw-btn", true);
+        setCanonicalClassWithLegacyTwin(refreshBtn, "openclaw-btn-sm", true);
         refreshBtn.id = "lab-refresh-graph";
         refreshBtn.title = "Refresh from Canvas";
         refreshBtn.textContent = "\u21BB Refresh Options";
@@ -360,6 +365,7 @@ export const ParameterLabTab = {
             nodeGroup.innerHTML = `<label>Node</label>`;
             const nodeSelect = document.createElement("select");
             nodeSelect.className = "dim-node-select";
+            setCanonicalClassWithLegacyTwin(nodeSelect, "openclaw-select", true);
 
             const defaultOpt = document.createElement("option");
             defaultOpt.value = "";
@@ -392,6 +398,7 @@ export const ParameterLabTab = {
             widgetGroup.innerHTML = `<label>Widget</label>`;
             const widgetSelect = document.createElement("select");
             widgetSelect.className = "dim-widget-select";
+            setCanonicalClassWithLegacyTwin(widgetSelect, "openclaw-select", true);
 
             if (dim.node_id) {
                 const widgets = this.getWidgetCatalog(dim.node_id);
@@ -436,6 +443,7 @@ export const ParameterLabTab = {
             // Candidate Dropdown
             const candidateSelect = document.createElement("select");
             candidateSelect.className = "dim-candidate-select";
+            setCanonicalClassWithLegacyTwin(candidateSelect, "openclaw-select", true);
             let candidates = [];
             if (dim.node_id && dim.widget_name) {
                 candidates = this.getValueCandidates(dim.node_id, dim.widget_name);
@@ -479,6 +487,7 @@ export const ParameterLabTab = {
             const manualInput = document.createElement("input");
             manualInput.type = "text";
             manualInput.className = "dim-manual-input";
+            setCanonicalClassWithLegacyTwin(manualInput, "openclaw-input", true);
             manualInput.placeholder = "Custom val";
             manualInput.onkeydown = (e) => {
                 if (e.key === "Enter") {
@@ -531,10 +540,13 @@ export const ParameterLabTab = {
                 // IMPORTANT: render value via textContent to avoid UI injection/markup breakage from workflow-provided strings.
                 chip.textContent = String(v) + " ";
 
-                const rmBtn = document.createElement("span");
+                // A real button (it was a clickable span that the keyboard could not reach); the class and index hooks stay.
+                const rmBtn = document.createElement("button");
+                rmBtn.type = "button";
                 rmBtn.className = "chip-rm";
                 rmBtn.dataset.idx = vIdx;
-                rmBtn.textContent = "x";
+                rmBtn.setAttribute("aria-label", "Remove value");
+                rmBtn.appendChild(createCloseIcon(12));
                 rmBtn.onclick = (e) => {
                     dim.values.splice(vIdx, 1);
                     this.renderDimensions();
@@ -551,8 +563,9 @@ export const ParameterLabTab = {
             // Remove Button
             const rmBtn = document.createElement("button");
             rmBtn.className = "openclaw-btn-icon openclaw-btn-icon moltbot-btn-icon remove-dim";
-            rmBtn.textContent = "x";
+            rmBtn.appendChild(createCloseIcon(16));
             rmBtn.title = "Remove Dimension";
+            rmBtn.setAttribute("aria-label", "Remove Dimension");
             rmBtn.onclick = () => this.removeDimension(idx);
             row.appendChild(rmBtn);
 
@@ -753,9 +766,10 @@ export const ParameterLabTab = {
                 <span class="run-idx">#${idx + 1}</span>
                 <span class="run-params">${JSON.stringify(run).slice(0, 50)}...</span>
                 <span class="run-status ${run.status || 'pending'}">${run.status || 'Pending'}</span>
-                <button class="openclaw-btn-icon openclaw-btn-icon moltbot-btn-icon replay-run" title="Replay (Apply Values)">\u21A9\uFE0F</button>
+                <button class="openclaw-btn-icon openclaw-btn-icon moltbot-btn-icon replay-run" title="Replay (Apply Values)" aria-label="Replay (Apply Values)"></button>
             `;
             item.dataset.idx = idx;
+            item.querySelector(".replay-run").appendChild(createReplayIcon(16));
             item.querySelector(".replay-run").onclick = (e) => {
                 e.stopPropagation();
                 this.replayRun(run);

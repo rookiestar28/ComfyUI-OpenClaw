@@ -102,7 +102,7 @@
     "health_path": "/openclaw/health"
   },
   "geometry": {
-    "sidebar_min_width_px": 560,
+    "sidebar_min_width_px": 600,
     "native_sidebar_min_width_px": 312
   },
   "evidence": {

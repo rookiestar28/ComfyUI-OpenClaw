@@ -56,18 +56,18 @@ describe("OpenClaw sidebar layout ownership", () => {
         vi.unstubAllGlobals();
     });
 
-    it("allocates width and flex-basis only when the measured host owner is below 560px", () => {
+    it("allocates width and flex-basis only when the measured host owner is below 600px", () => {
         const { content, mount, panel } = buildHost();
 
         const dispose = acquireOpenClawSidebarLayout(mount);
 
-        expect(OPENCLAW_SIDEBAR_MIN_WIDTH_PX).toBe(560);
-        expect(panel.style.minWidth).toBe("560px");
-        expect(panel.style.width).toBe("560px");
-        expect(panel.style.flexBasis).toBe("560px");
-        expect(content.style.minWidth).toBe("560px");
-        expect(content.style.width).toBe("560px");
-        expect(mount.style.minWidth).toBe("560px");
+        expect(OPENCLAW_SIDEBAR_MIN_WIDTH_PX).toBe(600);
+        expect(panel.style.minWidth).toBe("600px");
+        expect(panel.style.width).toBe("600px");
+        expect(panel.style.flexBasis).toBe("600px");
+        expect(content.style.minWidth).toBe("600px");
+        expect(content.style.width).toBe("600px");
+        expect(mount.style.minWidth).toBe("600px");
         dispose();
     });
 
@@ -93,7 +93,7 @@ describe("OpenClaw sidebar layout ownership", () => {
         setMeasuredWidth(mount, 320);
 
         const disposeFallback = acquireOpenClawSidebarLayout(mount);
-        expect(panel.style.width).toBe("560px");
+        expect(panel.style.width).toBe("600px");
         disposeFallback();
 
         const floating = document.createElement("div");
@@ -111,8 +111,8 @@ describe("OpenClaw sidebar layout ownership", () => {
         content.replaceChildren(mount);
         callback();
 
-        expect(panel.style.width).toBe("560px");
-        expect(content.style.width).toBe("560px");
+        expect(panel.style.width).toBe("600px");
+        expect(content.style.width).toBe("600px");
         dispose();
     });
 
@@ -140,7 +140,7 @@ describe("OpenClaw sidebar layout ownership", () => {
         dispose();
         staleCallback();
 
-        expect(observedAtCancel).toEqual(["560px"]);
+        expect(observedAtCancel).toEqual(["600px"]);
         expect(panel.style.minWidth).toBe("17px");
         expect(panel.style.getPropertyPriority("min-width")).toBe("important");
         expect(panel.style.width).toBe("41%");
@@ -168,7 +168,7 @@ describe("OpenClaw sidebar layout ownership", () => {
     it("keeps a width the host pins while mounted and releases only OpenClaw's own writes", () => {
         const { content, mount, panel } = buildHost();
         const dispose = acquireOpenClawSidebarLayout(mount);
-        expect(panel.style.flexBasis).toBe("560px");
+        expect(panel.style.flexBasis).toBe("600px");
 
         // The host splitter sizer pins the dragged width on resize end.
         panel.style.flexBasis = "700px";
@@ -225,9 +225,9 @@ describe("OpenClaw sidebar layout ownership", () => {
         expect(document.querySelector(".p-splitterpanel")).toBeNull();
 
         const dispose = acquireOpenClawSidebarLayout(mount);
-        expect(panel.style.minWidth).toBe("560px");
-        expect(panel.style.flexBasis).toBe("560px");
-        expect(content.style.width).toBe("560px");
+        expect(panel.style.minWidth).toBe("600px");
+        expect(panel.style.flexBasis).toBe("600px");
+        expect(content.style.width).toBe("600px");
         dispose();
 
         expect([panel.style.cssText, content.style.cssText, mount.style.cssText]).toEqual(["", "", ""]);
@@ -284,13 +284,13 @@ describe("OpenClaw sidebar layout ownership", () => {
         panel.setAttribute("data-panel-group-id", "canvas");
         panel.removeAttribute(missing);
         const dispose = acquireOpenClawSidebarLayout(mount);
-        expect(panel.style.flexBasis).toBe("560px");
+        expect(panel.style.flexBasis).toBe("600px");
         expect(mount.hasAttribute("data-openclaw-layout")).toBe(false);
         dispose();
         if (missing !== "data-panel") {
             panel.setAttribute(missing, "");
             const release = acquireOpenClawSidebarLayout(mount);
-            expect(panel.style.flexBasis).toBe("560px");
+            expect(panel.style.flexBasis).toBe("600px");
             release();
         }
     });
@@ -300,10 +300,10 @@ describe("OpenClaw sidebar layout ownership", () => {
         const canonical = readFileSync(`${webRoot}/styles/openclaw_core.css`, "utf8");
         const legacy = readFileSync(`${webRoot}/styles/openclaw_legacy_aliases.css`, "utf8");
 
-        expect(canonical).toContain("--openclaw-sidebar-min-width: 560px");
+        expect(canonical).toContain("--openclaw-sidebar-min-width: 600px");
         expect(canonical).toContain("min-width: var(--openclaw-sidebar-min-width)");
         expect(canonical).toContain("box-sizing: border-box");
-        expect(legacy).toContain("--moltbot-sidebar-min-width: var(--openclaw-sidebar-min-width, 560px)");
+        expect(legacy).toContain("--moltbot-sidebar-min-width: var(--openclaw-sidebar-min-width, 600px)");
         expect(legacy).toContain("min-width: var(--moltbot-sidebar-min-width)");
         expect(legacy).toContain("box-sizing: border-box");
     });

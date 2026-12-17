@@ -1,4 +1,4 @@
-export const OPENCLAW_SIDEBAR_MIN_WIDTH_PX = 560;
+export const OPENCLAW_SIDEBAR_MIN_WIDTH_PX = 600;
 
 const OWNED_STYLE_PROPERTIES = Object.freeze([
     "min-width",

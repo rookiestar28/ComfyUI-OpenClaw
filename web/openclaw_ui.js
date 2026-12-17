@@ -12,6 +12,7 @@ import {
 import { OpenClawActions } from "./openclaw_actions.js";
 import { QueueMonitor } from "./openclaw_queue_monitor.js";
 import { OpenClawNotificationCenter } from "./openclaw_notification_center.js";
+import { createExternalLinkIcon } from "./openclaw_icons.js";
 import { OpenClawBannerManager } from "./openclaw_banner_manager.js";
 import { acquireHostSurfaceMetadata } from "./openclaw_host_surface.js";
 import { acquireOpenClawSidebarLayout } from "./openclaw_sidebar_layout.js";
@@ -107,6 +108,7 @@ export class OpenClawUI {
 
     unmount() {
         this._releaseSidebarOwnership();
+        tabManager.releaseTrack();
         this.hostContainer = null;
         this.container = null;
     }
@@ -186,8 +188,11 @@ export class OpenClawUI {
         repoLink.href = "https://github.com/rookiestar28/ComfyUI-OpenClaw";
         repoLink.target = "_blank";
         repoLink.className = "openclaw-repo-link";
+        // The visible word is short; the full phrase stays as the title and the accessible name.
         repoLink.title = "View on GitHub";
-        repoLink.textContent = "View on GitHub";
+        repoLink.setAttribute("aria-label", "View on GitHub");
+        repoLink.textContent = "GitHub";
+        repoLink.appendChild(createExternalLinkIcon(12));
 
         badges.appendChild(versionSpan);
         badges.appendChild(repoLink);

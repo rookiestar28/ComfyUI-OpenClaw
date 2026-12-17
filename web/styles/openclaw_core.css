@@ -7,7 +7,7 @@
     --openclaw-space-md: 12px;
     --openclaw-space-lg: 16px;
     --openclaw-space-xl: 24px;
-    --openclaw-sidebar-min-width: 560px;
+    --openclaw-sidebar-min-width: 600px;
 
     /* Typography */
     --openclaw-font-xs: 11px;
@@ -87,6 +87,17 @@
     --openclaw-shadow-card: 0 0 0 1px var(--openclaw-line);
     --openclaw-shadow-modal: 0 0 0 1px var(--openclaw-line), 0 18px 40px rgba(0,0,0,.5);
     --openclaw-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), var(--openclaw-shadow-neutral);
+
+    /* Navigation keys */
+    --openclaw-nav-track: #0a0b0d;
+    --openclaw-nav-track-shadow: inset 0 2px 5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.08);
+    --openclaw-nav-face: linear-gradient(#3a3c43 0%, #2b2c31 55%, #232428 100%);
+    --openclaw-nav-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.6), 0 2px 3px rgba(0,0,0,.55), 0 4px 8px rgba(0,0,0,.25);
+    --openclaw-nav-face-hover: linear-gradient(#45474f 0%, #34363c 55%, #2b2c31 100%);
+    --openclaw-nav-face-pressed: linear-gradient(#1f2023 0%, #27282c 100%);
+    --openclaw-nav-shadow-pressed: inset 0 2px 5px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.6);
+    --openclaw-nav-face-selected: linear-gradient(#52545d 0%, #43454c 55%, #3a3c43 100%);
+    --openclaw-nav-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.65), 0 3px 6px rgba(0,0,0,.6), 0 6px 12px rgba(0,0,0,.3);
 
     /* Older names, now derived from the tokens */
     --openclaw-color-bg: var(--openclaw-canvas);
@@ -175,6 +186,17 @@
     --openclaw-shadow-modal: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.12);
     --openclaw-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), var(--openclaw-shadow-neutral);
 
+    /* Navigation keys */
+    --openclaw-nav-track: #d4d6dd;
+    --openclaw-nav-track-shadow: inset 0 2px 4px rgba(0,0,0,.22), inset 0 0 0 1px rgba(0,0,0,.06), 0 1px 0 #fff;
+    --openclaw-nav-face: linear-gradient(#ffffff 0%, #f3f4f7 55%, #e6e8ed 100%);
+    --openclaw-nav-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.16), 0 2px 3px rgba(0,0,0,.14), 0 4px 8px rgba(0,0,0,.06);
+    --openclaw-nav-face-hover: linear-gradient(#ffffff 0%, #f6f7f9 55%, #eceef2 100%);
+    --openclaw-nav-face-pressed: linear-gradient(#e6e8ed 0%, #eceef2 100%);
+    --openclaw-nav-shadow-pressed: inset 0 2px 4px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.16);
+    --openclaw-nav-face-selected: linear-gradient(#ffffff 0%, #f1f2f5 100%);
+    --openclaw-nav-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.18), 0 3px 6px rgba(0,0,0,.2), 0 6px 12px rgba(0,0,0,.08);
+
     /* Derived names are redeclared so they resolve against the light tokens */
     --openclaw-color-bg: var(--openclaw-canvas);
     --openclaw-color-bg-light: var(--openclaw-control);
@@ -212,11 +234,13 @@
 .openclaw-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--openclaw-space-md);
-    padding: var(--openclaw-space-md) var(--openclaw-space-lg);
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 var(--openclaw-space-lg);
     border-bottom: 1px solid var(--openclaw-line);
     background: var(--openclaw-canvas);
+    box-sizing: border-box;
+    min-height: 48px;
 }
 
 .openclaw-status-dot {
@@ -225,6 +249,7 @@
     border-radius: 50%;
     background: var(--openclaw-text-3);
     flex: 0 0 auto;
+    order: 0;
 }
 .openclaw-status-dot.ok {
  background: var(--openclaw-tone-ok);
@@ -239,12 +264,14 @@
 .openclaw-title {
     font-size: var(--openclaw-font-lg);
     font-weight: 600;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
+    line-height: 20px;
+    order: 1;
 }
 
 .openclaw-badges {
-    display: flex;
+    display: contents;
     align-items: center;
     justify-content: flex-end;
     gap: var(--openclaw-space-sm);
@@ -263,6 +290,7 @@
     font-weight: 500;
     line-height: 20px;
     white-space: nowrap;
+    order: 3;
 }
 .openclaw-mode-badge::before {
     content: "";
@@ -301,6 +329,7 @@
     font-size: var(--openclaw-font-sm);
     font-weight: 500;
     line-height: 16px;
+    order: 5;
 }
 
 @media (hover: hover) {
@@ -452,8 +481,10 @@
 }
 
 .openclaw-version {
-    font-size: var(--openclaw-font-sm);
+    font-size: var(--openclaw-font-xs);
     color: var(--openclaw-color-fg-muted);
+    line-height: 14px;
+    order: 2;
 }
 
 .openclaw-repo-link {
@@ -467,12 +498,14 @@
     border-radius: 7px;
     background: var(--openclaw-face-neutral);
     box-shadow: var(--openclaw-shadow-neutral);
-    color: var(--openclaw-text-1);
+    color: var(--openclaw-accent-ink-raised);
     text-decoration: none;
     font-size: var(--openclaw-font-sm);
     font-weight: 500;
     line-height: 16px;
     white-space: nowrap;
+    order: 4;
+    margin-left: auto;
 }
 @media (hover: hover) {
     .openclaw-repo-link:hover:not(:disabled) {
@@ -565,12 +598,15 @@
 
 .openclaw-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)); /* 4 tabs per row */
+    /* The column count is measured in the browser from the widest key label (the track controller sets the property). */
+    grid-template-columns: repeat(var(--openclaw-nav-columns, 4), minmax(0, 1fr));
     grid-auto-flow: row; /* left-to-right, then top-to-bottom */
-    gap: 6px;
-    padding: 8px var(--openclaw-space-lg);
-    border-bottom: 1px solid var(--openclaw-line);
-    background: var(--openclaw-canvas);
+    gap: 4px;
+    padding: 4px;
+    margin: 8px var(--openclaw-space-lg);
+    border-radius: 10px;
+    background: var(--openclaw-nav-track);
+    box-shadow: var(--openclaw-nav-track-shadow);
 }
 
 .openclaw-tab {
@@ -578,17 +614,19 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
+    height: 44px;
+    padding: 0 8px;
     border-radius: 7px;
     border: 0;
     cursor: pointer;
     user-select: none;
     color: var(--openclaw-text-2);
-    background: var(--openclaw-control);
+    background: var(--openclaw-nav-face);
+    box-shadow: var(--openclaw-nav-shadow);
     font-family: inherit;
     font-size: var(--openclaw-font-sm);
     font-weight: 500;
-    line-height: 1;
+    line-height: 16px;
     width: 100%;
     min-width: 0;
     justify-content: center;
@@ -597,8 +635,13 @@
 @media (hover: hover) {
     .openclaw-tab:hover {
         color: var(--openclaw-text-1);
-        background: var(--openclaw-surface-3);
+        background: var(--openclaw-nav-face-hover);
     }
+}
+.openclaw-tab:active {
+    background: var(--openclaw-nav-face-pressed);
+    box-shadow: var(--openclaw-nav-shadow-pressed);
+    transform: translateY(1px);
 }
 .openclaw-tab:focus-visible {
     outline: 2px solid var(--openclaw-accent);
@@ -607,12 +650,20 @@
 
 .openclaw-tab.active {
     color: var(--openclaw-text-1);
-    background: var(--openclaw-surface-3);
-    box-shadow: inset 0 0 0 1.5px var(--openclaw-accent-ink);
+    font-weight: 600;
+    background: var(--openclaw-nav-face-selected);
+    box-shadow: var(--openclaw-nav-shadow-selected);
 }
 
+/* IMPORTANT: the icon owns a fixed 16 px slot. The key width (8 + 16 + 6 + label + 8) and the measured column count assume it; a slot that comes only from the host icon font's glyph advance collapses to 0 when the font is late or missing, and the keys then shift. */
 .openclaw-tab-icon {
-    font-size: 13px;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    line-height: 16px;
+    text-align: center;
+    font-size: 16px;
     opacity: 0.9;
 }
 
@@ -770,6 +821,75 @@
  color: var(--openclaw-tone-error);
 }
 
+/* Job Monitor item block: one header line (monospace id, status chip, 32 px remove button with a 44 px hit area)
+   and the output tiles in three equal columns. The `ok` and `error` classes stay on the chip because browser specs
+   read them; the chip tone below is scoped to the row so it beats the plain value colour. */
+.openclaw-job-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-job-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.openclaw-job-id {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--openclaw-font-mono);
+    font-size: var(--openclaw-font-sm);
+    font-weight: 500;
+    line-height: 16px;
+}
+.openclaw-job-row .openclaw-chip {
+    flex: none;
+}
+.openclaw-job-row .openclaw-chip.ok {
+    background: color-mix(in srgb, var(--openclaw-tone-ok) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-ok-on-tint);
+}
+.openclaw-job-row .openclaw-chip.error {
+    background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-error-on-tint);
+}
+/* IMPORTANT: the visible button stays 32 px; only this pseudo-element grows the pointer target to 44 px. Padding or a
+   larger box would change the board's row height. */
+.openclaw-job-row .openclaw-btn-icon {
+    position: relative;
+    flex: none;
+}
+.openclaw-job-row .openclaw-btn-icon::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+}
+.openclaw-job-outputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.openclaw-job-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 9px;
+    cursor: pointer;
+}
+.openclaw-job-output-text {
+    grid-column: 1 / -1;
+}
+.openclaw-job-output-text-file {
+    grid-column: 1 / -1;
+}
+
 .openclaw-log-viewer {
     white-space: pre-wrap;
     font-family: var(--openclaw-font-mono);
@@ -898,6 +1018,45 @@ select.openclaw-input:disabled {
 .openclaw-textarea-md { min-height: 150px; }
 .openclaw-textarea-lg { min-height: 250px; }
 .openclaw-textarea-xl { min-height: 400px; }
+
+/* The native file button of a file input: the secondary button face, inside a 52 px well (board 07). */
+input[type="file"].openclaw-input {
+    min-height: 52px;
+    padding: 10px 6px 10px 10px;
+    color: var(--openclaw-text-2);
+    cursor: pointer;
+}
+.openclaw-input::file-selector-button {
+    box-sizing: border-box;
+    height: 32px;
+    margin-right: 10px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--openclaw-face-neutral);
+    box-shadow: var(--openclaw-shadow-neutral);
+    color: var(--openclaw-text-1);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: var(--openclaw-font-sm);
+    font-weight: 500;
+    line-height: 16px;
+}
+@media (hover: hover) {
+    .openclaw-input:hover::file-selector-button {
+        background: var(--openclaw-face-neutral-hover);
+    }
+}
+.openclaw-input:active::file-selector-button {
+    background: var(--openclaw-face-neutral-pressed);
+    box-shadow: var(--openclaw-shadow-neutral-pressed);
+}
+.openclaw-input:disabled::file-selector-button {
+    background: var(--openclaw-face-disabled);
+    box-shadow: var(--openclaw-shadow-disabled);
+    color: var(--openclaw-text-disabled);
+    cursor: not-allowed;
+}
 
 /* Buttons */
 .openclaw-btn {
@@ -1569,13 +1728,56 @@ select.openclaw-input:disabled {
 
 .openclaw-lab-dim-row {
     display: grid;
-    grid-template-columns: 84px 110px 1fr 32px;
-    gap: var(--openclaw-space-sm);
-    align-items: end;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+    gap: 10px 8px;
+    align-items: start;
     border: 0;
     background: var(--openclaw-surface-2);
+    border-radius: 10px;
+    padding: 12px;
+}
+/* Node and Widget are the first two items; the Values group spans them and Remove Dimension takes the corner. */
+.openclaw-lab-dim-row > .openclaw-form-group.wide {
+    grid-column: 1 / 3;
+}
+/* IMPORTANT: the visible button stays 32 px; only this pseudo-element grows the pointer target to 44 px. */
+.openclaw-lab-dim-row > .remove-dim {
+    position: relative;
+    grid-column: 3;
+    grid-row: 1;
+}
+.openclaw-lab-dim-row > .remove-dim::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+}
+.dim-value-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.chip-rm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
     border-radius: 9px;
-    padding: var(--openclaw-space-sm);
+    background: transparent;
+    color: var(--openclaw-text-2);
+    cursor: pointer;
+    flex: none;
+}
+@media (hover: hover) {
+    .chip-rm:hover {
+        background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
+    }
+}
+.chip-rm:focus-visible {
+    outline: 2px solid var(--openclaw-accent);
+    outline-offset: 1px;
 }
 
 .openclaw-lab-dim-row .openclaw-form-group.wide {
@@ -1606,19 +1808,20 @@ select.openclaw-input:disabled {
 
 .openclaw-lab-run-item {
     display: grid;
-    grid-template-columns: 72px 1fr auto 32px;
+    grid-template-columns: 28px minmax(0, 1fr) auto 32px;
     align-items: center;
-    gap: var(--openclaw-space-sm);
-    padding: 8px;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 10px;
     background: var(--openclaw-surface-2);
 }
 
 .run-idx {
     font-family: var(--openclaw-font-mono);
-    color: var(--openclaw-color-fg-muted);
-    font-size: var(--openclaw-font-sm);
+    color: var(--openclaw-text-2);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
 }
 
 .run-params {
@@ -1627,10 +1830,15 @@ select.openclaw-input:disabled {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--openclaw-font-mono);
-    font-size: var(--openclaw-font-sm);
+    color: var(--openclaw-text-2);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
 }
 
 .run-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: var(--openclaw-font-xs);
     border-radius: 10px;
     height: 20px;
@@ -1641,11 +1849,18 @@ select.openclaw-input:disabled {
     background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
     white-space: nowrap;
 }
+.run-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: currentColor;
+    flex: none;
+}
 
-.run-status.pending,
 .run-status.queued {
-    color: var(--openclaw-tone-warn-on-tint);
-    background: color-mix(in srgb, var(--openclaw-tone-warn) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-info-on-tint);
+    background: color-mix(in srgb, var(--openclaw-tone-info) var(--openclaw-tint), transparent);
 }
 
 .run-status.running {
@@ -1678,6 +1893,11 @@ select.openclaw-input:disabled {
     .openclaw-lab-dim-row {
         grid-template-columns: 1fr;
     }
+    .openclaw-lab-dim-row > .openclaw-form-group.wide,
+    .openclaw-lab-dim-row > .remove-dim {
+        grid-column: auto;
+        grid-row: auto;
+    }
 
     .openclaw-lab-run-item {
         grid-template-columns: 1fr;
@@ -1706,7 +1926,7 @@ select.openclaw-input:disabled {
     box-sizing: border-box;
 }
 
-[data-openclaw-layout="host"] :is(.openclaw-tabs, .openclaw-lab-actions) {
+[data-openclaw-layout="host"] .openclaw-lab-actions {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
 }
 
@@ -1720,13 +1940,7 @@ select.openclaw-input:disabled {
     flex-wrap: wrap;
 }
 
-[data-openclaw-layout="host"] .openclaw-lab-dim-row {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-}
-
-[data-openclaw-layout="host"] .openclaw-lab-run-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-}
+/* IMPORTANT: the dimension block keeps its three-column corner placement and the run row its four-column template in the host layout too (the 600 px floor leaves them room). A host rule that re-flows .wide or .remove-dim drops Remove Dimension under the Values group, and one that re-templates the run row wraps its four cells into two rows; only the narrow media query above may return them to the flow. */
 
 [data-openclaw-layout="host"] :is(.openclaw-lab-dim-row input, .openclaw-lab-dim-row select) {
     min-width: 0;
@@ -1759,7 +1973,8 @@ select.openclaw-input:disabled {
     .openclaw-btn-icon:active:not(:disabled),
     .openclaw-help-btn:active:not(:disabled),
     .openclaw-repo-link:active:not(:disabled),
-    .openclaw-banner-action:active:not(:disabled) {
+    .openclaw-banner-action:active:not(:disabled),
+    .openclaw-tab:active {
         transform: none;
     }
 }
@@ -1833,8 +2048,36 @@ select.openclaw-input:disabled {
     box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
 }
 
+/* Disclosure header (board 05): a 44 px button, the chevron first, the title at 14/20 weight 600. */
+.openclaw-collapsible-header {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--openclaw-text-1);
+    font-family: inherit;
+    font-size: var(--openclaw-font-lg);
+    line-height: 20px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.openclaw-collapsible-header svg {
+    color: var(--openclaw-text-2);
+}
+.openclaw-collapsible-header:focus-visible {
+    outline: 2px solid var(--openclaw-accent);
+    outline-offset: 2px;
+}
+
 .openclaw-diag-details {
     background: var(--openclaw-well);
+    box-shadow: var(--openclaw-shadow-field);
     color: var(--openclaw-text-1);
 }
 

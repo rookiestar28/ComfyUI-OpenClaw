@@ -1,6 +1,7 @@
 /** Render recent logs and bounded deep-link highlighting. */
 import { setCanonicalClassWithLegacyTwin } from "../openclaw_utils.js";
 import { createSection } from "./settings_tab_dom.js";
+import { setDisclosureState } from "../openclaw_icons.js";
 
 export function renderSettingsLogs({ scroll, logRes, schedule }) {
     // -- Logs Section --
@@ -45,9 +46,10 @@ export function renderSettingsLogs({ scroll, logRes, schedule }) {
                 // Auto-expand if targeted
                 if (target) {
                     const content = target.querySelector(".openclaw-collapsible-content");
-                    const toggle = target.querySelector(".openclaw-collapsible-header span:last-child");
+                    const header = target.querySelector(".openclaw-collapsible-header");
+                    const toggle = header ? header.querySelector('[data-disclosure="chevron"]') : null;
                     if (content) content.style.display = "block";
-                    if (toggle) toggle.textContent = "▼";
+                    if (header && toggle) setDisclosureState(header, toggle, true);
                 }
             }
             else if (sectionKey === "logs") target = sections.find(s => s.textContent.includes("Recent Logs"));

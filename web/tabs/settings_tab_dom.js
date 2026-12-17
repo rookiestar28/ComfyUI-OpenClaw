@@ -1,5 +1,6 @@
 /** Stable DOM builders shared by Settings section owners. */
 import { bindOpenClawTheme, releaseOpenClawTheme } from "../openclaw_theme.js";
+import { createDisclosureChevron, createLockIcon, setDisclosureState } from "../openclaw_icons.js";
 
 export function createSection(title) {
     const div = document.createElement("div");
@@ -14,23 +15,23 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
     const container = document.createElement("div");
     container.className = "openclaw-section openclaw-section moltbot-section openclaw-collapsible-section openclaw-collapsible-section moltbot-collapsible-section";
 
-    const header = document.createElement("div");
+    // IMPORTANT: the disclosure is a real <button> that owns aria-expanded and holds the chevron and the title; the
+    // help button is its SIBLING in the row. A button nested in a button is invalid and would toggle the section.
+    const row = document.createElement("div");
+    row.style.display = "flex";
+    row.style.alignItems = "center";
+    row.style.gap = "8px";
+
+    const heading = document.createElement("h4");
+    heading.style.margin = "0";
+    heading.style.flex = "1 1 auto";
+    heading.style.minWidth = "0";
+
+    const header = document.createElement("button");
+    header.type = "button";
     header.className = "openclaw-collapsible-header openclaw-collapsible-header moltbot-collapsible-header";
-    header.style.cursor = "pointer";
-    header.style.display = "flex";
-    header.style.justifyContent = "space-between";
-    header.style.alignItems = "center";
-    header.style.userSelect = "none";
-
-    const titleWrap = document.createElement("div");
-    titleWrap.style.display = "flex";
-    titleWrap.style.alignItems = "center";
-    titleWrap.style.gap = "8px";
-
-    const h4 = document.createElement("h4");
-    h4.style.margin = "0";
-    h4.innerHTML = title;
-    titleWrap.appendChild(h4);
+    const titleText = document.createElement("span");
+    titleText.innerHTML = title;
 
     // Add help button inline
     const helpBtn = createHelpButton(
@@ -49,18 +50,15 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
         <p><b>CMD</b>: <code>set OPENCLAW_LLM_API_KEY=&lt;YOUR_API_KEY&gt;</code></p>
         `
     );
-    titleWrap.appendChild(helpBtn);
 
-
-
-    const toggle = document.createElement("span");
-    toggle.textContent = defaultExpanded ? "▼" : "►";
-    toggle.style.fontSize = "12px";
-    toggle.style.transition = "transform 0.2s";
-
-    header.appendChild(titleWrap);
+    const toggle = createDisclosureChevron(defaultExpanded, 14);
     header.appendChild(toggle);
-    container.appendChild(header);
+    header.appendChild(titleText);
+    setDisclosureState(header, toggle, defaultExpanded);
+    heading.appendChild(header);
+    row.appendChild(heading);
+    row.appendChild(helpBtn);
+    container.appendChild(row);
 
     const descDiv = document.createElement("div");
     descDiv.className = "openclaw-note openclaw-note moltbot-note";
@@ -77,7 +75,7 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
     header.onclick = () => {
         const isExpanded = content.style.display !== "none";
         content.style.display = isExpanded ? "none" : "block";
-        toggle.textContent = isExpanded ? "►" : "▼";
+        setDisclosureState(header, toggle, !isExpanded);
     };
 
     return { container, content };
@@ -94,8 +92,11 @@ export function createFormRow(label, locked = false, helpBtn = null) {
 
     const lbl = document.createElement("label");
     lbl.className = "openclaw-label openclaw-label moltbot-label";
-    lbl.textContent = label + (locked ? " 🔒" : "");
-    if (locked) lbl.title = "Locked (env override)";
+    lbl.textContent = label + (locked ? " " : "");
+    if (locked) {
+        lbl.title = "Locked (env override)";
+        lbl.appendChild(createLockIcon());
+    }
 
     header.appendChild(lbl);
     if (helpBtn) header.appendChild(helpBtn);

@@ -342,7 +342,7 @@ describe("real host sidebar geometry", () => {
         );
 
         expect(failures).toHaveLength(2);
-        expect(failures[0]).toMatch(/panel measured 559px/);
+        expect(failures[0]).toMatch(new RegExp(`panel measured ${floor - 1}px`));
         expect(failures[1]).toMatch(/content measured 320px/);
     });
 

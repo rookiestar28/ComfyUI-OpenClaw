@@ -15,6 +15,7 @@ vi.mock("../../../web/openclaw_tabs.js", () => ({
         tabs: {},
         activateTab: vi.fn(),
         init: vi.fn(),
+        releaseTrack: vi.fn(),
     },
 }));
 

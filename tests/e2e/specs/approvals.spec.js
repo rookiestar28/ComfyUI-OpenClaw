@@ -225,7 +225,9 @@ test.describe('Approvals surfaces', () => {
       .poll(async () => {
         const text = (await page.locator('#apr-list').innerText()).trim();
         if (text.includes('Loading...')) return 'loading';
-        if (text.includes('APPROVED') || text.includes('No requests found.')) return 'done';
+        // The done branch reads the badge itself: its exact text is the status word from the fixed map.
+        const badgeTexts = await page.locator('#apr-list .openclaw-badge').allInnerTexts();
+        if (badgeTexts.includes('Approved') || text.includes('No requests found.')) return 'done';
         return 'pending';
       }, { timeout: 15000 })
       .toBe('done');

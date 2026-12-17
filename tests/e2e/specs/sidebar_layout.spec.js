@@ -17,16 +17,26 @@ async function readSidebarGeometry(page) {
     const panel = document.querySelector('.side-bar-panel');
     const content = document.querySelector('.sidebar-content-container');
     const mount = document.querySelector('#sidebar-tab-comfyui-openclaw');
-    const rightmostControl = document.querySelector('.openclaw-tabs .openclaw-tab:nth-child(4)');
+    const track = document.querySelector('.openclaw-tabs');
+    // The track's column count is measured, so no fixed child position is rightmost: take the shown key with the
+    // largest right edge. Every key and label is also reported so a test can check that labels stay whole.
+    const keys = [...track.querySelectorAll('.openclaw-tab')].filter((key) => key.getBoundingClientRect().width > 0);
     const rect = (element) => {
       const box = element.getBoundingClientRect();
       return { left: box.left, right: box.right, width: box.width };
     };
+    const rightmostControl = keys.reduce((best, key) => (key.getBoundingClientRect().right > best.getBoundingClientRect().right ? key : best), keys[0]);
     return {
       panel: rect(panel),
       content: rect(content),
       mount: rect(mount),
       rightmostControl: rect(rightmostControl),
+      columns: getComputedStyle(track).getPropertyValue('--openclaw-nav-columns').trim(),
+      keyRights: keys.map((key) => key.getBoundingClientRect().right),
+      labels: keys.map((key) => {
+        const label = key.querySelector('.openclaw-tab-label') || key;
+        return { text: label.textContent, scrollWidth: label.scrollWidth, clientWidth: label.clientWidth };
+      }),
       inline: {
         panelMinWidth: panel.style.minWidth,
         panelWidth: panel.style.width,
@@ -71,27 +81,27 @@ test.describe('OpenClaw sidebar layout ownership', () => {
     await waitForOpenClawReady(page);
   });
 
-  test('allocates the 560px floor at the host width owner and keeps the fourth control visible', async ({ page }, testInfo) => {
+  test('allocates the 600px floor at the host width owner and keeps the fourth control visible', async ({ page }, testInfo) => {
     const geometry = await readSidebarGeometry(page);
     console.log(`R256_GEOMETRY=${JSON.stringify(geometry)}`);
     await captureSidebarEvidence(page, testInfo, 'sidebar-width-floor');
 
-    expect(geometry.panel.width).toBeGreaterThanOrEqual(560);
-    expect(geometry.content.width).toBeGreaterThanOrEqual(560);
-    expect(geometry.mount.width).toBeGreaterThanOrEqual(560);
+    expect(geometry.panel.width).toBeGreaterThanOrEqual(600);
+    expect(geometry.content.width).toBeGreaterThanOrEqual(600);
+    expect(geometry.mount.width).toBeGreaterThanOrEqual(600);
     expect(geometry.rightmostControl.right).toBeLessThanOrEqual(geometry.panel.right);
     expect(geometry.rightmostControl.right).toBeLessThanOrEqual(geometry.content.right);
   });
 
-  test('retains comparable legacy-only RED and owned-layout GREEN visuals', async ({ page }, testInfo) => {
+  test('retains comparable legacy-only and owned-layout visuals with whole labels', async ({ page }, testInfo) => {
     await page.evaluate(async () => {
       const panel = document.querySelector('.side-bar-panel');
       const content = document.querySelector('.sidebar-content-container');
       const mount = document.querySelector('#sidebar-tab-comfyui-openclaw');
       window.__openclawMockSidebarTab.destroy();
-      panel.style.minWidth = '560px';
-      content.style.minWidth = '560px';
-      mount.style.minWidth = '560px';
+      panel.style.minWidth = '600px';
+      content.style.minWidth = '600px';
+      mount.style.minWidth = '600px';
       await new Promise((resolve) => requestAnimationFrame(resolve));
     });
     const before = await readSidebarGeometry(page);
@@ -111,11 +121,15 @@ test.describe('OpenClaw sidebar layout ownership', () => {
     await captureSidebarEvidence(page, testInfo, 'sidebar-width-after-owned-layout');
 
     expect(before.panel.width).toBe(340);
-    expect(before.rightmostControl.right).toBeGreaterThan(before.panel.right);
-    expect(after.panel.width).toBe(560);
-    expect(after.content.width).toBe(560);
+    // The before case is the destroyed UI under the legacy minimum: its track is released, so only the panel width is
+    // asserted. The 340 px adaptive claim (two columns, keys inside, whole labels) lives in the computed-style spec.
+    expect(after.panel.width).toBe(600);
+    expect(after.content.width).toBe(600);
+    expect(after.columns).toBe('4');
+    for (const right of after.keyRights) expect(right).toBeLessThanOrEqual(after.panel.right);
     expect(after.rightmostControl.right).toBeLessThanOrEqual(after.panel.right);
     expect(after.rightmostControl.right).toBeLessThanOrEqual(after.content.right);
+    for (const label of after.labels) expect(label.scrollWidth, label.text).toBeLessThanOrEqual(label.clientWidth);
   });
 
   test('restores host styles across destroy, remount, and ten lifecycle cycles', async ({ page }, testInfo) => {
@@ -234,8 +248,8 @@ test.describe('OpenClaw sidebar layout ownership', () => {
     });
 
     await captureSidebarEvidence(page, testInfo, 'sidebar-host-pin-after-destroy');
-    expect(evidence.mounted.flexBasis).toBe('560px');
-    expect(evidence.mounted.width).toBeGreaterThanOrEqual(560);
+    expect(evidence.mounted.flexBasis).toBe('600px');
+    expect(evidence.mounted.width).toBeGreaterThanOrEqual(600);
     expect(evidence.released).toEqual({
       flexBasis: '700px',
       inlineMinWidth: '',
@@ -274,8 +288,8 @@ test.describe('OpenClaw sidebar layout ownership', () => {
     });
 
     expect(evidence.primeVuePanels).toBe(0);
-    expect(evidence.mounted.flexBasis).toBe('560px');
-    expect(evidence.mounted.width).toBeGreaterThanOrEqual(560);
+    expect(evidence.mounted.flexBasis).toBe('600px');
+    expect(evidence.mounted.width).toBeGreaterThanOrEqual(600);
     expect(evidence.released).toEqual({ flexBasis: '', minWidth: '', width: '', measured: 340 });
   });
 
@@ -418,7 +432,7 @@ test.describe('OpenClaw sidebar layout ownership', () => {
 
     expect(before.className).toBe('shared-host-mount');
     expect(before.marker).toBe('standalone_frontend');
-    expect(before.panelWidth).toBe('560px');
+    expect(before.panelWidth).toBe('600px');
     expect(before.rootExclusive).toBe(true);
     expect(before.shellInsideRoot).toBe(true);
 
