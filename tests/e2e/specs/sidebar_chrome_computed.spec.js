@@ -1971,4 +1971,187 @@ test.describe('Sidebar chrome, computed styles', () => {
       }
     }
   });
+
+  // Model Manager, board 12. The window is 1280 px wide at every sidebar width.
+  test.describe('Model Manager', () => {
+    for (const width of [373, 560, 800]) {
+      for (const theme of THEMES) {
+        test(`Model Manager at ${width}px (${theme}): filter card, three equal fields, paired actions and the search result blocks`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'model-manager', width, theme });
+          await expect(page.locator('#mm-search-results .openclaw-mm-item')).toHaveCount(3);
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const area = document.querySelector('.openclaw-mm-page');
+            const areaStyle = style(area);
+            const contentLeft = rect(area).left + parseFloat(areaStyle.paddingLeft);
+            const contentRight = rect(area).right - parseFloat(areaStyle.paddingRight);
+            const title = area.querySelector('h2.openclaw-page-title');
+            const cards = [...area.querySelectorAll(':scope > .openclaw-card')];
+            const filter = cards[0];
+            const filterStyle = style(filter);
+            const query = filter.querySelector('#mm-query');
+            const triple = [...filter.querySelectorAll('.openclaw-mm-triple > *')];
+            const subdir = filter.querySelector('#mm-destination-subdir');
+            const pair = [...filter.querySelectorAll('.openclaw-grid-2 > input')];
+            const hint = filter.querySelector('.openclaw-mm-hint');
+            const hintStyle = style(hint);
+            const buttons = [...filter.querySelectorAll('.openclaw-actions-pair > button')];
+            const sectionTitles = cards.slice(1).map((card) => ({ text: card.querySelector('h3').textContent, size: style(card.querySelector('h3')).fontSize, line: style(card.querySelector('h3')).lineHeight, weight: style(card.querySelector('h3')).fontWeight, padding: style(card).paddingTop, radius: style(card).borderTopLeftRadius }));
+            const items = [...document.querySelectorAll('#mm-search-results .openclaw-mm-item')];
+            const itemStyle = style(items[0]);
+            const first = items[0];
+            const name = first.querySelector('.openclaw-mm-name');
+            const lines = [...first.querySelectorAll('.openclaw-mm-line')];
+            const chip = first.querySelector('.openclaw-chip');
+            const body = first.querySelector('.openclaw-mm-body');
+            const queue = first.querySelector('.openclaw-actions-end > button');
+            const third = items[2];
+            const warn = third.querySelector('.openclaw-mm-warn');
+            return {
+              media: window.matchMedia('(max-width: 820px)').matches,
+              titleFirst: area.firstElementChild === title,
+              contentLeft,
+              contentRight,
+              cardRects: cards.map((card) => rect(card)),
+              filter: { padding: filterStyle.paddingTop, gap: filterStyle.rowGap, radius: filterStyle.borderTopLeftRadius, contentLeft: rect(filter).left + parseFloat(filterStyle.paddingLeft), contentRight: rect(filter).right - parseFloat(filterStyle.paddingRight) },
+              query: rect(query),
+              triple: triple.map((node) => ({ tag: node.tagName, rect: rect(node) })),
+              subdir: rect(subdir),
+              pair: pair.map((node) => rect(node)),
+              hint: { size: hintStyle.fontSize, line: hintStyle.lineHeight, padding: hintStyle.paddingTop, rect: rect(hint) },
+              buttons: buttons.map((button) => ({ label: button.textContent, rect: rect(button), face: style(button).backgroundImage })),
+              sectionTitles,
+              item: { padding: itemStyle.paddingTop, radius: itemStyle.borderTopLeftRadius, gap: itemStyle.rowGap, rect: rect(first), contentRight: rect(first).right - parseFloat(itemStyle.paddingRight), contentTop: rect(first).top + parseFloat(itemStyle.paddingTop) },
+              itemTops: items.map((node) => rect(node)),
+              name: { size: style(name).fontSize, line: style(name).lineHeight, weight: style(name).fontWeight },
+              lines: lines.map((line) => ({ size: style(line).fontSize, lineHeight: style(line).lineHeight, family: style(line).fontFamily, color: style(line).color, overflowWrap: style(line).overflowWrap, fits: line.scrollWidth <= line.clientWidth + 1 || style(line).display !== 'block' })),
+              bodyRect: rect(body),
+              chip: rect(chip),
+              queue: rect(queue),
+              warn: { size: style(warn).fontSize, line: style(warn).lineHeight },
+              bodyOverflow: body.scrollWidth <= body.clientWidth + 1,
+            };
+          });
+          expect(data.media).toBe(false);
+          expect(data.titleFirst).toBe(true);
+          expect(data.cardRects).toHaveLength(4);
+          for (const card of data.cardRects) {
+            expect(Math.abs(card.left - data.contentLeft)).toBeLessThanOrEqual(1);
+            expect(Math.abs(card.right - data.contentRight)).toBeLessThanOrEqual(1);
+          }
+          for (let index = 1; index < data.cardRects.length; index += 1) {
+            expect(data.cardRects[index].top - data.cardRects[index - 1].bottom).toBeCloseTo(16, 0);
+          }
+          // Filter card: padding 16, gap 8, radius 12; search and destination fields full row.
+          expect(data.filter).toMatchObject({ padding: '16px', gap: '8px', radius: '12px' });
+          expect(Math.abs(data.query.width - (data.filter.contentRight - data.filter.contentLeft))).toBeLessThanOrEqual(1);
+          expect(data.query.height).toBeCloseTo(32, 0);
+          expect(Math.abs(data.subdir.width - (data.filter.contentRight - data.filter.contentLeft))).toBeLessThanOrEqual(1);
+          // Source, type and install state: three equal columns 8 px apart; the last two are native selects.
+          expect(data.triple.map((node) => node.tag)).toEqual(['INPUT', 'SELECT', 'SELECT']);
+          expect(Math.abs(data.triple[0].rect.width - data.triple[1].rect.width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.triple[1].rect.width - data.triple[2].rect.width)).toBeLessThanOrEqual(1);
+          expect(data.triple[1].rect.left - data.triple[0].rect.right).toBeCloseTo(8, 0);
+          expect(data.triple[2].rect.left - data.triple[1].rect.right).toBeCloseTo(8, 0);
+          expect(Math.abs(data.triple[0].rect.top - data.triple[2].rect.top)).toBeLessThanOrEqual(1);
+          // Filename and tags are an equal pair.
+          expect(Math.abs(data.pair[0].width - data.pair[1].width)).toBeLessThanOrEqual(1);
+          expect(data.pair[1].left - data.pair[0].right).toBeCloseTo(8, 0);
+          // The 11 px hint sits above the Refresh All / Search pair, the primary at the right.
+          expect(data.hint).toMatchObject({ size: '11px', line: '14px', padding: '4px' });
+          expect(data.hint.rect.bottom).toBeLessThanOrEqual(data.buttons[0].rect.top + 1);
+          expect(data.buttons.map((button) => button.label)).toEqual(['Refresh All', 'Search']);
+          expect(Math.abs(data.buttons[0].rect.width - data.buttons[1].rect.width)).toBeLessThanOrEqual(1);
+          expect(data.buttons[1].rect.left - data.buttons[0].rect.right).toBeCloseTo(8, 0);
+          expect(data.buttons[0].rect.height).toBeCloseTo(32, 0);
+          expect(data.buttons[1].face).not.toBe(data.buttons[0].face);
+          // Section titles 14/20/600 in cards of padding 16 and radius 12.
+          expect(data.sectionTitles).toEqual([
+            { text: 'Search Results', size: '14px', line: '20px', weight: '600', padding: '16px', radius: '12px' },
+            { text: 'Download Tasks', size: '14px', line: '20px', weight: '600', padding: '16px', radius: '12px' },
+            { text: 'Installations', size: '14px', line: '20px', weight: '600', padding: '16px', radius: '12px' },
+          ]);
+          // Result blocks: padding 12, radius 10, 12 px apart (the card gap); name 13/18/600; lines 11/14 monospace.
+          expect(data.item).toMatchObject({ padding: '12px', radius: '10px', gap: '10px' });
+          expect(data.itemTops[1].top - data.itemTops[0].bottom).toBeCloseTo(12, 0);
+          expect(data.name).toEqual({ size: '13px', line: '18px', weight: '600' });
+          for (const line of data.lines) {
+            expect(line.size).toBe('11px');
+            expect(line.lineHeight).toBe('14px');
+            expect(line.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+            expect(line.overflowWrap).toBe('anywhere');
+          }
+          expect(data.lines[1].color).not.toBe(data.lines[0].color);
+          expect(data.bodyOverflow).toBe(true);
+          // The chip sits at the top right of the block; Queue Download is alone at the right.
+          expect(Math.abs(data.chip.right - data.item.contentRight)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.chip.top - data.item.contentTop)).toBeLessThanOrEqual(2);
+          expect(data.chip.height).toBeCloseTo(20, 0);
+          expect(Math.abs(data.queue.right - data.item.contentRight)).toBeLessThanOrEqual(1);
+          expect(data.queue.height).toBeCloseTo(32, 0);
+          expect(data.warn).toEqual({ size: '11px', line: '14px' });
+        });
+
+        test(`Model Manager tasks at ${width}px (${theme}): text state lines, a lone action at the right and the installation blocks`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'model-manager-tasks', width, theme });
+          await expect(page.locator('#mm-tasks .openclaw-mm-item')).toHaveCount(3);
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const tasks = [...document.querySelectorAll('#mm-tasks .openclaw-mm-item')];
+            const installations = [...document.querySelectorAll('#mm-installations .openclaw-mm-item')];
+            const contentRight = (node) => rect(node).right - parseFloat(style(node).paddingRight);
+            return {
+              tasks: tasks.map((node) => ({
+                lines: [...node.querySelectorAll('.openclaw-mm-line')].map((line) => ({ text: line.textContent, size: style(line).fontSize, color: style(line).color })),
+                button: node.querySelector('button') ? { label: node.querySelector('button').textContent, rect: rect(node.querySelector('button')), contentRight: contentRight(node), face: style(node.querySelector('button')).backgroundImage } : null,
+                hasBar: Boolean(node.querySelector('progress, .openclaw-progress, [role="progressbar"]')),
+                bodyBottomToItem: rect(node).bottom - parseFloat(style(node).paddingBottom),
+                last: rect(node.lastElementChild),
+              })),
+              installations: installations.map((node) => ({
+                lines: [...node.querySelectorAll('.openclaw-mm-line')].map((line) => ({ text: line.textContent, size: style(line).fontSize, family: style(line).fontFamily, wrap: style(line).overflowWrap })),
+                buttons: node.querySelectorAll('button').length,
+                padding: style(node).paddingTop,
+                radius: style(node).borderTopLeftRadius,
+              })),
+              errorColor: tasks[2].querySelector('.openclaw-mm-error') ? style(tasks[2].querySelector('.openclaw-mm-error')).color : null,
+              plainColor: style(tasks[2].querySelector('.openclaw-mm-line')).color,
+            };
+          });
+          expect(data.tasks.map((task) => task.hasBar)).toEqual([false, false, false]);
+          expect(data.tasks[0].button.label).toBe('Cancel');
+          expect(data.tasks[1].button.label).toBe('Import');
+          expect(data.tasks[2].button).toBeNull();
+          for (const task of data.tasks.slice(0, 2)) {
+            expect(Math.abs(task.button.rect.right - task.button.contentRight)).toBeLessThanOrEqual(1);
+            expect(task.button.rect.height).toBeCloseTo(32, 0);
+          }
+          expect(data.tasks[0].button.face).not.toBe(data.tasks[1].button.face);
+          for (const task of data.tasks) for (const line of task.lines) expect(line.size).toBe('11px');
+          expect(data.tasks[2].lines.map((line) => line.text.split('=')[0])).toEqual(['task', 'bytes', 'error']);
+          expect(data.errorColor).not.toBe(data.plainColor);
+          expect(data.installations).toHaveLength(2);
+          for (const installation of data.installations) {
+            expect(installation.buttons).toBe(0);
+            expect(installation.padding).toBe('12px');
+            expect(installation.radius).toBe('10px');
+            expect(installation.lines).toHaveLength(2);
+            for (const line of installation.lines) {
+              expect(line.size).toBe('11px');
+              expect(line.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+              expect(line.wrap).toBe('anywhere');
+            }
+          }
+        });
+      }
+    }
+  });
 });

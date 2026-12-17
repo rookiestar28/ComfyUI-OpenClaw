@@ -1157,6 +1157,83 @@
     color: var(--moltbot-text-3);
 }
 
+/* Model Manager (board 12): one page column of cards. The filter card (gap 8) puts the source, type and install-state
+   fields in three equal columns; each list card holds surface-2 item blocks (gap 10): a name, 11 px monospace lines (long
+   values wrap, the secondary ones in the tertiary tone), a state chip at the top right of a search result, and a lone
+   action at the right. */
+.moltbot-card-form.moltbot-mm-filter {
+    gap: 8px;
+}
+.moltbot-mm-triple {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.moltbot-mm-triple > * {
+    min-width: 0;
+}
+.moltbot-mm-hint {
+    margin: 0;
+    padding: 4px 0;
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-3);
+}
+.moltbot-mm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.moltbot-mm-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+.moltbot-mm-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.moltbot-mm-head > .moltbot-chip {
+    flex: none;
+}
+.moltbot-mm-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.moltbot-mm-name {
+    font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+    overflow-wrap: anywhere;
+}
+.moltbot-mm-line {
+    font-family: var(--moltbot-font-mono);
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--moltbot-text-2);
+    overflow-wrap: anywhere;
+}
+.moltbot-mm-muted {
+    color: var(--moltbot-text-3);
+}
+.moltbot-mm-warn {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-tone-warn-on-tint);
+}
+.moltbot-mm-error {
+    color: var(--moltbot-tone-error-on-tint);
+}
+
 /* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
    container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
    display value: the page script shows it with display flex and hides it with display none, and a display in this class

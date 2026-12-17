@@ -48,29 +48,26 @@ function buildSearchItemCard(item, index) {
         : '<span class="openclaw-chip">Catalog</span>';
     const missingHtml = queueReady
         ? ""
-        : '<div style="margin-top:6px;font-size:12px;color:var(--openclaw-tone-warn);">Missing download contract fields (url/sha256/provenance).</div>';
+        : '<span class="openclaw-mm-warn">Missing download contract fields (url/sha256/provenance).</span>';
     const queueBtn = installed
         ? ""
-        : `<button class="openclaw-btn openclaw-btn openclaw-btn-sm" data-action="queue" data-index="${index}" ${queueReady ? "" : "disabled"}>Queue Download</button>`;
+        : `<div class="openclaw-actions-end"><button class="openclaw-btn" data-action="queue" data-index="${index}" ${queueReady ? "" : "disabled"}>Queue Download</button></div>`;
+    const urlHtml = item?.download_url
+        ? `<span class="openclaw-mm-line openclaw-mm-muted">${escapeHtml(item.download_url)}</span>`
+        : "";
     return `
-        <div class="openclaw-card openclaw-card" style="margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-                <div style="min-width:0;">
-                    <div style="font-weight:600;word-break:break-word;">${escapeHtml(item?.name || "(unnamed)")}</div>
-                    <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
-                        id=${escapeHtml(item?.id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")} | source=${escapeHtml(item?.source_label || item?.source || "unknown")}
-                    </div>
-                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;word-break:break-all;">
-                        ${escapeHtml(item?.download_url || "")}
-                    </div>
-                    ${tags ? `<div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;">tags: ${escapeHtml(tags)}</div>` : ""}
+        <div class="openclaw-mm-item">
+            <div class="openclaw-mm-head">
+                <div class="openclaw-mm-body">
+                    <span class="openclaw-mm-name">${escapeHtml(item?.name || "(unnamed)")}</span>
+                    <span class="openclaw-mm-line">id=${escapeHtml(item?.id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")} | source=${escapeHtml(item?.source_label || item?.source || "unknown")}</span>
+                    ${urlHtml}
+                    ${tags ? `<span class="openclaw-mm-line openclaw-mm-muted">tags: ${escapeHtml(tags)}</span>` : ""}
                     ${missingHtml}
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
-                    ${statusHtml}
-                    ${queueBtn}
-                </div>
+                ${statusHtml}
             </div>
+            ${queueBtn}
         </div>
     `;
 }
@@ -83,38 +80,30 @@ function buildTaskCard(task) {
     const detail = totalBytes > 0 ? `${bytesDownloaded}/${totalBytes}` : `${bytesDownloaded}`;
     let actionHtml = "";
     if (_ACTIVE_STATES.has(state)) {
-        actionHtml = `<button class="openclaw-btn openclaw-btn openclaw-btn-sm openclaw-btn-danger openclaw-btn-danger" data-action="cancel-task" data-task-id="${escapeHtml(task?.task_id || "")}">Cancel</button>`;
+        actionHtml = `<div class="openclaw-actions-end"><button class="openclaw-btn openclaw-btn-danger" data-action="cancel-task" data-task-id="${escapeHtml(task?.task_id || "")}">Cancel</button></div>`;
     } else if (state === "completed" && !task?.imported) {
-        actionHtml = `<button class="openclaw-btn openclaw-btn openclaw-btn-sm openclaw-btn-primary openclaw-btn-primary" data-action="import-task" data-task-id="${escapeHtml(task?.task_id || "")}">Import</button>`;
+        actionHtml = `<div class="openclaw-actions-end"><button class="openclaw-btn openclaw-btn-primary" data-action="import-task" data-task-id="${escapeHtml(task?.task_id || "")}">Import</button></div>`;
     }
     return `
-        <div class="openclaw-card openclaw-card" style="margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-                <div style="min-width:0;">
-                    <div style="font-weight:600;word-break:break-word;">${escapeHtml(task?.name || task?.model_id || task?.task_id || "download-task")}</div>
-                    <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
-                        task=${escapeHtml(task?.task_id || "")} | state=${escapeHtml(state)} | progress=${pct}%
-                    </div>
-                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;">
-                        bytes=${escapeHtml(detail)}${task?.imported ? " | imported" : ""}
-                    </div>
-                    ${task?.error ? `<div style="font-size:12px;color:var(--openclaw-tone-error);margin-top:2px;">error=${escapeHtml(task.error)}</div>` : ""}
-                </div>
-                <div>${actionHtml}</div>
+        <div class="openclaw-mm-item">
+            <div class="openclaw-mm-body">
+                <span class="openclaw-mm-name">${escapeHtml(task?.name || task?.model_id || task?.task_id || "download-task")}</span>
+                <span class="openclaw-mm-line">task=${escapeHtml(task?.task_id || "")} | state=${escapeHtml(state)} | progress=${pct}%</span>
+                <span class="openclaw-mm-line openclaw-mm-muted">bytes=${escapeHtml(detail)}${task?.imported ? " | imported" : ""}</span>
+                ${task?.error ? `<span class="openclaw-mm-line openclaw-mm-error">error=${escapeHtml(task.error)}</span>` : ""}
             </div>
+            ${actionHtml}
         </div>
     `;
 }
 
 function buildInstallationCard(item) {
     return `
-        <div class="openclaw-card openclaw-card" style="margin-bottom:8px;">
-            <div style="font-weight:600;word-break:break-word;">${escapeHtml(item?.name || item?.model_id || "(unnamed)")}</div>
-            <div style="font-size:12px;color:var(--moltbot-color-fg-muted);margin-top:2px;">
-                model_id=${escapeHtml(item?.model_id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")}
-            </div>
-            <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:2px;word-break:break-all;">
-                path=${escapeHtml(item?.installation_path || "")}
+        <div class="openclaw-mm-item">
+            <div class="openclaw-mm-body">
+                <span class="openclaw-mm-name">${escapeHtml(item?.name || item?.model_id || "(unnamed)")}</span>
+                <span class="openclaw-mm-line">model_id=${escapeHtml(item?.model_id || "")} | type=${escapeHtml(item?.model_type || "checkpoint")}</span>
+                <span class="openclaw-mm-line openclaw-mm-muted">path=${escapeHtml(item?.installation_path || "")}</span>
             </div>
         </div>
     `;
@@ -160,15 +149,18 @@ export const ModelManagerTab = {
     icon: "pi pi-download",
 
     render(container) {
+        // One scrolling page: the title, the shared error banner, the filter card, then one card each for the search
+        // results, the download tasks and the installations.
         container.innerHTML = `
-            <div class="openclaw-panel openclaw-panel">
-                <div class="openclaw-card openclaw-card" style="border-radius:0;border:none;border-bottom:1px solid var(--moltbot-color-border);">
+            <div class="openclaw-panel">
+                <div class="openclaw-scroll-area openclaw-mm-page">
                     <h2 class="openclaw-page-title">Model Manager</h2>
-                    <div class="openclaw-error-box openclaw-error-box" style="display:none"></div>
-                    <div class="openclaw-toolbar openclaw-toolbar" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;align-items:center;margin-top:6px;">
-                        <input id="mm-query" class="openclaw-input openclaw-input" placeholder="Search id/name/tags..." />
-                        <input id="mm-source" class="openclaw-input openclaw-input" placeholder="source (optional)" />
-                        <select id="mm-type" class="openclaw-select openclaw-select">
+                    <div class="openclaw-error-box" style="display:none"></div>
+                    <div class="openclaw-card openclaw-card-form openclaw-mm-filter">
+                        <input id="mm-query" class="openclaw-input" placeholder="Search id/name/tags..." aria-label="Search id/name/tags" />
+                        <div class="openclaw-mm-triple">
+                            <input id="mm-source" class="openclaw-input" placeholder="source (optional)" aria-label="source" />
+                            <select id="mm-type" class="openclaw-select" aria-label="Model type">
                             <option value="">all types</option>
                             <option value="checkpoint">checkpoint</option>
                             <option value="lora">lora</option>
@@ -191,42 +183,40 @@ export const ModelManagerTab = {
                             <option value="geometry_estimation">geometry_estimation</option>
                             <option value="optical_flow">optical_flow</option>
                             <option value="detection">detection</option>
-                        </select>
-                        <select id="mm-installed" class="openclaw-select openclaw-select">
+                            </select>
+                            <select id="mm-installed" class="openclaw-select" aria-label="Install state">
                             <option value="">all</option>
                             <option value="false">catalog only</option>
                             <option value="true">installed only</option>
-                        </select>
-                        <button id="mm-search-btn" class="openclaw-btn openclaw-btn openclaw-btn-primary openclaw-btn-primary">Search</button>
-                    </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;margin-top:6px;">
-                        <input id="mm-destination-subdir" class="openclaw-input openclaw-input" placeholder="destination_subdir override (optional)" />
-                        <input id="mm-filename" class="openclaw-input openclaw-input" placeholder="filename override (optional)" />
-                        <input id="mm-tags" class="openclaw-input openclaw-input" placeholder="import tags (comma-separated)" />
-                        <button id="mm-refresh-btn" class="openclaw-btn openclaw-btn">Refresh All</button>
-                    </div>
-                    <div style="font-size:12px;color:var(--openclaw-text-3);margin-top:6px;">
-                        Queue from catalog rows with full download contract, then import completed tasks into managed install root.
-                    </div>
-                </div>
-
-                <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:10px;align-items:start;">
-                    <div>
-                        <div class="openclaw-section-header openclaw-section-header" style="margin-bottom:6px;">Search Results</div>
-                        <div id="mm-search-results" class="openclaw-scroll-area openclaw-scroll-area">
-                            <div class="openclaw-empty-state openclaw-empty-state">Loading...</div>
+                            </select>
+                        </div>
+                        <input id="mm-destination-subdir" class="openclaw-input" placeholder="destination_subdir override (optional)" aria-label="destination_subdir override" />
+                        <div class="openclaw-grid-2">
+                            <input id="mm-filename" class="openclaw-input" placeholder="filename override (optional)" aria-label="filename override" />
+                            <input id="mm-tags" class="openclaw-input" placeholder="import tags (comma-separated)" aria-label="import tags" />
+                        </div>
+                        <p class="openclaw-mm-hint">Queue from catalog rows with full download contract, then import completed tasks into managed install root.</p>
+                        <div class="openclaw-actions-pair">
+                            <button id="mm-refresh-btn" class="openclaw-btn">Refresh All</button>
+                            <button id="mm-search-btn" class="openclaw-btn openclaw-btn-primary">Search</button>
                         </div>
                     </div>
-                    <div>
-                        <div class="openclaw-section-header openclaw-section-header" style="margin-bottom:6px;">Download Tasks</div>
-                        <div id="mm-tasks" class="openclaw-scroll-area openclaw-scroll-area">
-                            <div class="openclaw-empty-state openclaw-empty-state">Loading...</div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Search Results</h3>
+                        <div id="mm-search-results" class="openclaw-mm-list">
+                            <div class="openclaw-empty-state">Loading...</div>
                         </div>
                     </div>
-                    <div>
-                        <div class="openclaw-section-header openclaw-section-header" style="margin-bottom:6px;">Installations</div>
-                        <div id="mm-installations" class="openclaw-scroll-area openclaw-scroll-area">
-                            <div class="openclaw-empty-state openclaw-empty-state">Loading...</div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Download Tasks</h3>
+                        <div id="mm-tasks" class="openclaw-mm-list">
+                            <div class="openclaw-empty-state">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Installations</h3>
+                        <div id="mm-installations" class="openclaw-mm-list">
+                            <div class="openclaw-empty-state">Loading...</div>
                         </div>
                     </div>
                 </div>
@@ -274,7 +264,7 @@ export const ModelManagerTab = {
 
         const renderResults = () => {
             if (!Array.isArray(state.items) || state.items.length === 0) {
-                ui.results.innerHTML = '<div class="openclaw-empty-state openclaw-empty-state">No matching models.</div>';
+                ui.results.innerHTML = '<div class="openclaw-empty-state">No matching models.</div>';
                 return;
             }
             ui.results.innerHTML = state.items.map((item, idx) => buildSearchItemCard(item, idx)).join("");
@@ -282,7 +272,7 @@ export const ModelManagerTab = {
 
         const renderTasks = () => {
             if (!Array.isArray(state.tasks) || state.tasks.length === 0) {
-                ui.tasks.innerHTML = '<div class="openclaw-empty-state openclaw-empty-state">No download tasks.</div>';
+                ui.tasks.innerHTML = '<div class="openclaw-empty-state">No download tasks.</div>';
                 return;
             }
             ui.tasks.innerHTML = state.tasks.map((task) => buildTaskCard(task)).join("");
@@ -290,7 +280,7 @@ export const ModelManagerTab = {
 
         const renderInstallations = () => {
             if (!Array.isArray(state.installations) || state.installations.length === 0) {
-                ui.installations.innerHTML = '<div class="openclaw-empty-state openclaw-empty-state">No managed installations.</div>';
+                ui.installations.innerHTML = '<div class="openclaw-empty-state">No managed installations.</div>';
                 return;
             }
             ui.installations.innerHTML = state.installations.map((row) => buildInstallationCard(row)).join("");

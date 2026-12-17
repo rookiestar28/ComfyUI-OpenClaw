@@ -216,8 +216,9 @@ test.describe('Sidebar board fixtures', () => {
   });
 
   test('model manager fixture shows the catalog, three download tasks and two installations (board 12)', async ({ page }) => {
+    // The three lists are item blocks inside list cards (board 12), no longer one card each.
     await openBoardPage(page, { fixture: 'model-manager' });
-    const results = page.locator('#mm-search-results .openclaw-card');
+    const results = page.locator('#mm-search-results .openclaw-mm-item');
     await expect(results).toHaveCount(3);
     await expect(results.nth(0)).toContainText('id=juggernaut-xl-v9 | type=checkpoint | source=civitai');
     await expect(results.nth(0)).toContainText('tags: sdxl, photoreal');
@@ -225,7 +226,7 @@ test.describe('Sidebar board fixtures', () => {
     await expect(results.nth(2)).toContainText('Missing download contract fields (url/sha256/provenance).');
     await expect(results.nth(2).locator('button')).toBeDisabled();
 
-    const tasks = page.locator('#mm-tasks .openclaw-card');
+    const tasks = page.locator('#mm-tasks .openclaw-mm-item');
     await expect(tasks).toHaveCount(3);
     await expect(tasks.nth(0)).toContainText('task=dl_7c21e0 | state=running | progress=42%');
     await expect(tasks.nth(0)).toContainText('bytes=2894069760/6938041600');
@@ -233,7 +234,7 @@ test.describe('Sidebar board fixtures', () => {
     await expect(tasks.nth(1).locator('button')).toHaveText('Import');
     await expect(tasks.nth(2)).toContainText('error=sha256_mismatch');
 
-    const installations = page.locator('#mm-installations .openclaw-card');
+    const installations = page.locator('#mm-installations .openclaw-mm-item');
     await expect(installations).toHaveCount(2);
     await expect(installations.nth(0)).toContainText('path=models/vae/sdxl.vae.safetensors');
     expect(BOARD_FIXTURE_PAGES['model-manager-tasks'].board).toBe('12 frame B');

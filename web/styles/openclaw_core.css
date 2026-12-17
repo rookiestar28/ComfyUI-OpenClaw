@@ -1395,6 +1395,83 @@
     color: var(--openclaw-text-3);
 }
 
+/* Model Manager (board 12): one page column of cards. The filter card (gap 8) puts the source, type and install-state
+   fields in three equal columns; each list card holds surface-2 item blocks (gap 10): a name, 11 px monospace lines (long
+   values wrap, the secondary ones in the tertiary tone), a state chip at the top right of a search result, and a lone
+   action at the right. */
+.openclaw-card-form.openclaw-mm-filter {
+    gap: 8px;
+}
+.openclaw-mm-triple {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.openclaw-mm-triple > * {
+    min-width: 0;
+}
+.openclaw-mm-hint {
+    margin: 0;
+    padding: 4px 0;
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-3);
+}
+.openclaw-mm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.openclaw-mm-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-mm-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.openclaw-mm-head > .openclaw-chip {
+    flex: none;
+}
+.openclaw-mm-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.openclaw-mm-name {
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+    overflow-wrap: anywhere;
+}
+.openclaw-mm-line {
+    font-family: var(--openclaw-font-mono);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--openclaw-text-2);
+    overflow-wrap: anywhere;
+}
+.openclaw-mm-muted {
+    color: var(--openclaw-text-3);
+}
+.openclaw-mm-warn {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-tone-warn-on-tint);
+}
+.openclaw-mm-error {
+    color: var(--openclaw-tone-error-on-tint);
+}
+
 /* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
    container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
    display value: the page script shows it with display flex and hides it with display none, and a display in this class
