@@ -419,8 +419,11 @@
     overflow-y: auto;
     border: 0;
     border-radius: 14px;
-    background: var(--openclaw-surface-1);
-    box-shadow: var(--openclaw-shadow-modal);
+    /* A second glass surface, a sibling of the capsule on the root (never inside it): glass is never nested. */
+    background: var(--openclaw-glass-fill);
+    -webkit-backdrop-filter: var(--openclaw-glass-filter);
+    backdrop-filter: var(--openclaw-glass-filter);
+    box-shadow: var(--openclaw-glass-shadow);
     padding: 12px;
 }
 
@@ -439,7 +442,7 @@
 
 .openclaw-notification-panel-subtitle {
     font-size: var(--openclaw-font-sm);
-    color: var(--openclaw-color-fg-muted);
+    color: var(--openclaw-text-2);
 }
 
 .openclaw-notification-close {
@@ -559,7 +562,7 @@
 .openclaw-notification-empty {
     border: 1px dashed var(--openclaw-color-border);
     border-radius: 9px;
-    color: var(--openclaw-color-fg-muted);
+    color: var(--openclaw-text-2);
     font-size: var(--openclaw-font-sm);
     padding: var(--openclaw-space-lg);
     text-align: center;

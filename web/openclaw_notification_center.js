@@ -112,23 +112,34 @@ export class OpenClawNotificationCenter {
     }
 
     /**
-     * Put the popover's top under the tab track.
+     * The element the popover hangs under: the capsule that holds the title bar, the track and the banner, else the bare
+     * track (a host that has no capsule). The capsule is a direct child of the sidebar root, which is the popover's
+     * positioned ancestor, so its offsets are measured in the popover's own coordinates.
+     */
+    _anchorTarget(root) {
+        return root?.querySelector(":scope > .openclaw-chrome") || root?.querySelector(".openclaw-tabs") || null;
+    }
+
+    /**
+     * Put the popover's top under the capsule.
      *
-     * IMPORTANT: the track's height changes with the adaptive column count, so a fixed top would overlap the track at
-     * one width and leave a gap at another. The value is a custom property on the panel (the stylesheet owns the rest
-     * of the placement) and is rewritten only when it changes.
+     * IMPORTANT: the capsule's height changes with the adaptive track rows and with the banner, so a fixed top would
+     * overlap it at one width and leave a gap at another. Measure the capsule, never the track alone: the track sits
+     * inside the capsule, so its offsets are relative to the capsule and would put the popover over the capsule. The
+     * value is a custom property on the panel (the stylesheet owns the rest of the placement) and is rewritten only
+     * when it changes.
      */
     _anchorPanel() {
         const panel = this.nodes?.panel;
-        const track = panel?.parentElement?.querySelector(".openclaw-tabs");
-        if (!track) return;
-        const top = `${track.offsetTop + track.offsetHeight + POPOVER_GAP}px`;
+        const anchor = this._anchorTarget(panel?.parentElement);
+        if (!anchor) return;
+        const top = `${anchor.offsetTop + anchor.offsetHeight + POPOVER_GAP}px`;
         if (panel.style.getPropertyValue(POPOVER_TOP_PROPERTY) !== top) {
             panel.style.setProperty(POPOVER_TOP_PROPERTY, top);
         }
     }
 
-    /** Re-anchor while the panel is open: a width change re-flows the track, and its height with it. */
+    /** Re-anchor while the panel is open: a width change re-flows the track, and the capsule's height with it. */
     _watchTrack(open) {
         if (!open) {
             if (this.trackObserver) this.trackObserver.disconnect();
@@ -141,8 +152,10 @@ export class OpenClawNotificationCenter {
         if (!root) return;
         this.trackObserver = new globalThis.ResizeObserver(() => this._anchorPanel());
         this.trackObserver.observe(root);
+        const anchor = this._anchorTarget(root);
+        if (anchor) this.trackObserver.observe(anchor);
         const track = root.querySelector(".openclaw-tabs");
-        if (track) this.trackObserver.observe(track);
+        if (track && track !== anchor) this.trackObserver.observe(track);
     }
 
     render() {

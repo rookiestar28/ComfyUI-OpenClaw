@@ -38,12 +38,12 @@ describe("Alerts popover rules (core sheet)", () => {
         expect(panel.has("display")).toBe(false);
     });
 
-    it("the panel is a raised surface with a 14 px radius, a ring and the modal shadow, not a bordered strip", () => {
+    it("the panel is a glass surface with a 14 px radius and the glass edge and shadow, not a bordered strip", () => {
         const panel = declarationsOf(".openclaw-notification-panel");
         expect(panel.get("border-radius")).toBe("14px");
-        expect(panel.get("background")).toBe("var(--openclaw-surface-1)");
+        expect(panel.get("background")).toBe("var(--openclaw-glass-fill)");
         expect(panel.get("border")).toBe("0");
-        expect(panel.get("box-shadow")).toBe("var(--openclaw-shadow-modal)");
+        expect(panel.get("box-shadow")).toBe("var(--openclaw-glass-shadow)");
         expect(panel.get("padding")).toBe("12px");
         expect(panel.has("border-bottom")).toBe(false);
     });
