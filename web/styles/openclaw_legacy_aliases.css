@@ -2028,6 +2028,87 @@ input[type="file"].moltbot-input {
     font-size: var(--moltbot-font-md);
 }
 
+/* Floating panel (legacy hosts that have no sidebar-tab API). */
+/* CRITICAL: the panel edge is an outline, not a border. With border-box sizing a 1 px border leaves 598 px of inner width
+   at the 600 px width, so the mounted container (min-width 600 px) would overflow by 2 px. A transparent outline is still
+   drawn in forced-colors mode, which is what keeps an edge there. */
+.moltbot-floating-panel {
+    display: none;
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: min(var(--moltbot-sidebar-min-width), calc(100vw - 32px));
+    box-sizing: border-box;
+    flex-direction: column;
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--moltbot-canvas);
+    color: var(--moltbot-text-1);
+    box-shadow: var(--moltbot-shadow-modal);
+    z-index: 9000; /* below the modal overlay (9999): the help modal opened from the panel covers it */
+}
+.moltbot-floating-panel.visible {
+    display: flex;
+}
+.moltbot-floating-bar {
+    height: 36px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 0 14px;
+    background: var(--moltbot-surface-1);
+    border-bottom: 1px solid var(--moltbot-line-strong);
+}
+.moltbot-floating-caption {
+    font-size: var(--moltbot-font-xs);
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--moltbot-text-3);
+}
+.moltbot-floating-close {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--moltbot-face-neutral);
+    box-shadow: var(--moltbot-shadow-neutral);
+    color: var(--moltbot-text-2);
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .moltbot-floating-close:hover {
+        background: var(--moltbot-face-neutral-hover);
+        color: var(--moltbot-text-1);
+    }
+}
+.moltbot-floating-close:active {
+    background: var(--moltbot-face-neutral-pressed);
+    box-shadow: var(--moltbot-shadow-neutral-pressed);
+    transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .moltbot-floating-close:active {
+        transform: none;
+    }
+}
+.moltbot-floating-close:focus-visible {
+    outline: 2px solid var(--moltbot-accent);
+    outline-offset: 2px;
+}
+.moltbot-floating-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
 /* Modals */
 .moltbot-modal-overlay {
     position: fixed;

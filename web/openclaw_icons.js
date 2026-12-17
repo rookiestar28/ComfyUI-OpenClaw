@@ -54,6 +54,26 @@ export function createCloseIcon(size = 12) {
     return icon;
 }
 
+/**
+ * The close glyph of the legacy floating panel: a 12 px cross drawn in the current text colour. It is not the
+ * 24-unit `createCloseIcon`: the stroke is thicker at this size. The button that holds it carries the accessible name.
+ */
+export function createFloatingCloseIcon() {
+    const icon = svgElement("svg", {
+        width: "12",
+        height: "12",
+        viewBox: "0 0 12 12",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "1.5",
+        "stroke-linecap": "round",
+        "aria-hidden": "true",
+        focusable: "false",
+    });
+    icon.appendChild(svgElement("path", { d: "M2.5 2.5l7 7M9.5 2.5l-7 7" }));
+    return icon;
+}
+
 /** A decorative up-right arrow for links that open another site; the link that holds it carries the accessible name. */
 export function createExternalLinkIcon(size = 12) {
     const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false" });

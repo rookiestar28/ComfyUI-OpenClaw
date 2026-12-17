@@ -12,7 +12,7 @@ import {
 import { OpenClawActions } from "./openclaw_actions.js";
 import { QueueMonitor } from "./openclaw_queue_monitor.js";
 import { OpenClawNotificationCenter } from "./openclaw_notification_center.js";
-import { createExternalLinkIcon } from "./openclaw_icons.js";
+import { createExternalLinkIcon, createFloatingCloseIcon } from "./openclaw_icons.js";
 import { OpenClawBannerManager } from "./openclaw_banner_manager.js";
 import { acquireHostSurfaceMetadata } from "./openclaw_host_surface.js";
 import { acquireOpenClawSidebarLayout } from "./openclaw_sidebar_layout.js";
@@ -39,8 +39,11 @@ export class OpenClawUI {
 
     /**
      * Mount the UI into a provided container (sidebar render target).
+     *
+     * `manageLayout` (default true) lets the sidebar layout writer own the container's inline sizing. A host that sizes
+     * itself in CSS passes false.
      */
-    mount(container, { hostSurfaceOptions = null } = {}) {
+    mount(container, { hostSurfaceOptions = null, manageLayout = true } = {}) {
         this.unmount();
         let metadataLease = null;
         let disposeLayout = null;
@@ -48,7 +51,7 @@ export class OpenClawUI {
             metadataLease = hostSurfaceOptions
                 ? acquireHostSurfaceMetadata(container, hostSurfaceOptions)
                 : null;
-            disposeLayout = acquireOpenClawSidebarLayout(container);
+            disposeLayout = manageLayout ? acquireOpenClawSidebarLayout(container) : null;
         } catch (error) {
             metadataLease?.dispose();
             throw error;
@@ -123,19 +126,33 @@ export class OpenClawUI {
             // The panel sits on the body outside the sidebar root and lives until the page ends, so it follows host switches.
             bindOpenClawTheme(panel, document, window);
 
+            // The bar holds a decorative caption and the close button. The caption stays out of the button, whose accessible
+            // name comes from aria-label, not from its content.
+            const bar = document.createElement("div");
+            bar.className = "openclaw-floating-bar";
+
+            const caption = document.createElement("span");
+            caption.className = "openclaw-floating-caption";
+            caption.textContent = "OPENCLAW";
+
             const close = document.createElement("button");
             close.className = "openclaw-floating-close";
-            close.textContent = "\u00D7";
+            close.type = "button";
+            close.setAttribute("aria-label", "Close OpenClaw panel");
             close.title = "Close";
+            close.appendChild(createFloatingCloseIcon());
             close.addEventListener("click", () => {
                 panel.classList.remove("visible");
                 this.unmount();
             });
 
+            bar.appendChild(caption);
+            bar.appendChild(close);
+
             const content = document.createElement("div");
             content.className = "openclaw-floating-content";
 
-            panel.appendChild(close);
+            panel.appendChild(bar);
             panel.appendChild(content);
             document.body.appendChild(panel);
 
@@ -154,7 +171,11 @@ export class OpenClawUI {
         }
 
         panel.classList.add("visible");
-        this.mount(content);
+        // CRITICAL: the floating host sizes itself in CSS (the panel is `min(floor, 100vw - 32px)` wide), so it does not take
+        // the sidebar layout writer. That writer puts the sidebar floor inline on the mounted container, which here is the
+        // content: in a window narrower than the floor the content could not shrink, the panel would clip it, and nothing
+        // would scroll sideways. Do not drop the option or move the fix into a CSS override.
+        this.mount(content, { manageLayout: false });
     }
 
     _render(container) {

@@ -2499,6 +2499,87 @@ input[type="file"].openclaw-input {
     font-size: var(--openclaw-font-md);
 }
 
+/* Floating panel (legacy hosts that have no sidebar-tab API). */
+/* CRITICAL: the panel edge is an outline, not a border. With border-box sizing a 1 px border leaves 598 px of inner width
+   at the 600 px width, so the mounted container (min-width 600 px) would overflow by 2 px. A transparent outline is still
+   drawn in forced-colors mode, which is what keeps an edge there. */
+.openclaw-floating-panel {
+    display: none;
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: min(var(--openclaw-sidebar-min-width), calc(100vw - 32px));
+    box-sizing: border-box;
+    flex-direction: column;
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--openclaw-canvas);
+    color: var(--openclaw-text-1);
+    box-shadow: var(--openclaw-shadow-modal);
+    z-index: 9000; /* below the modal overlay (9999): the help modal opened from the panel covers it */
+}
+.openclaw-floating-panel.visible {
+    display: flex;
+}
+.openclaw-floating-bar {
+    height: 36px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 0 14px;
+    background: var(--openclaw-surface-1);
+    border-bottom: 1px solid var(--openclaw-line-strong);
+}
+.openclaw-floating-caption {
+    font-size: var(--openclaw-font-xs);
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--openclaw-text-3);
+}
+.openclaw-floating-close {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--openclaw-face-neutral);
+    box-shadow: var(--openclaw-shadow-neutral);
+    color: var(--openclaw-text-2);
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .openclaw-floating-close:hover {
+        background: var(--openclaw-face-neutral-hover);
+        color: var(--openclaw-text-1);
+    }
+}
+.openclaw-floating-close:active {
+    background: var(--openclaw-face-neutral-pressed);
+    box-shadow: var(--openclaw-shadow-neutral-pressed);
+    transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .openclaw-floating-close:active {
+        transform: none;
+    }
+}
+.openclaw-floating-close:focus-visible {
+    outline: 2px solid var(--openclaw-accent);
+    outline-offset: 2px;
+}
+.openclaw-floating-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
 /* Modals */
 .openclaw-modal-overlay {
     position: fixed;
