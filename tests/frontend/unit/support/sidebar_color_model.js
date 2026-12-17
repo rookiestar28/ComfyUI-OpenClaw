@@ -111,7 +111,9 @@ export const TONES = {
 export const TONE_NAMES = ["ok", "info", "warn", "error"];
 
 // Glass drawn over the canvas (title bar): board 01 line 107 and board 02 line 86.
-export const GLASS = { dark: hex("rgba(34,35,40,.8)"), light: hex("rgba(250,250,252,.8)") };
+// The dark opacity is the lowest 0.01 step from the board's 0.80 at which every pair on glass clears its threshold with the
+// 0.05 margin (sidebar_glass_tokens.test.js computes it): 0.82. Light stays at the board's 0.80.
+export const GLASS = { dark: hex("rgba(34,35,40,.82)"), light: hex("rgba(250,250,252,.8)") };
 
 // Tint strengths in percent.
 export const TINT = {

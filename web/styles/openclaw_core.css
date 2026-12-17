@@ -77,6 +77,10 @@
     /* Shadows */
     --openclaw-shadow-neutral: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4);
     --openclaw-shadow-help: inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px rgba(0,0,0,.5);
+    --openclaw-glass-fill: rgb(34 35 40 / 82%);
+    --openclaw-glass-filter: blur(24px) saturate(180%);
+    --openclaw-glass-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 24px rgba(0,0,0,.35);
+    --openclaw-glass-solid: var(--openclaw-surface-1);
     --openclaw-shadow-neutral-pressed: inset 0 2px 4px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5);
     --openclaw-shadow-primary: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 1px #133f9e, 0 2px 5px rgba(16,60,160,.45);
     --openclaw-shadow-primary-pressed: inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 1px #133f9e;
@@ -185,6 +189,10 @@
     /* Shadows */
     --openclaw-shadow-neutral: inset 0 1px 0 #fff, 0 0 0 1px var(--openclaw-line-strong), 0 1px 2px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06);
     --openclaw-shadow-help: inset 0 1px 0 #fff, 0 0 0 1px var(--openclaw-line-strong);
+    --openclaw-glass-fill: rgb(250 250 252 / 80%);
+    --openclaw-glass-filter: blur(24px) saturate(180%);
+    --openclaw-glass-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.12);
+    --openclaw-glass-solid: var(--openclaw-surface-1);
     --openclaw-shadow-neutral-pressed: inset 0 2px 4px rgba(0,0,0,.18), 0 0 0 1px var(--openclaw-line-strong);
     --openclaw-shadow-primary: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px #164ab8, 0 2px 4px rgba(27,82,201,.35);
     --openclaw-shadow-primary-pressed: inset 0 2px 4px rgba(0,0,0,.3), 0 0 0 1px #164ab8;
