@@ -145,7 +145,7 @@ describe("Approvals items", () => {
 });
 
 describe("Jobs list", () => {
-    it("is the same list card with its page inset", async () => {
+    it("is the same list card, inside the page column that supplies the inset", async () => {
         localStorage.setItem("openclaw-job-monitor-jobs", JSON.stringify([
             { promptId: "abcdef0123456789abcdef", traceId: null, timeline: [], status: "pending", outputs: [], addedAt: 1 },
         ]));
@@ -153,10 +153,11 @@ describe("Jobs list", () => {
         document.body.appendChild(container);
         await jobMonitorTab.render(container);
         const list = container.querySelector("#openclaw-job-list");
-        for (const name of ["openclaw-list-card", "moltbot-list-card", "openclaw-job-list", "moltbot-job-list"]) {
+        for (const name of ["openclaw-list-card", "moltbot-list-card"]) {
             expect(list.classList.contains(name), name).toBe(true);
         }
         expect(list.querySelector(":scope > .openclaw-job-row")).not.toBeNull();
+        expect(list.parentElement.classList.contains("openclaw-jobs-page")).toBe(true);
     });
 });
 
@@ -211,7 +212,6 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(card.get("border-radius")).toBe("12px");
             expect(card.get("background")).toBe(token("surface-1"));
             expect(declarationsOf(rules, `.${prefix}-list-card > .${prefix}-job-row`).get("margin-bottom")).toBe("0");
-            expect(declarationsOf(rules, `.${prefix}-job-list`).get("margin")).toBe("0 16px 16px");
         });
 
         it("an approval item is a surface-2 block with radius 10, padding 12 and a 10 px gap", () => {

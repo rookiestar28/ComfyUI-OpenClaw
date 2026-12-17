@@ -181,3 +181,60 @@ for (const { name, prefix, rules } of SHEETS) {
         });
     });
 }
+
+// Board 06, Job Monitor (Jobs.dc.html:76-:108): the title, the prompt_id row and the list card are the children of one
+// page column (padding 16, gap 16) on the canvas; no surface card wraps the title and the add row. A job that is still
+// in flight draws the board's blue chip, with its own word ("pending") unchanged.
+describe("Job Monitor page header", () => {
+    it("the title, the add row and the list card share one page column", async () => {
+        const container = await renderTab();
+        const page = container.querySelector(".openclaw-jobs-page");
+        expect(page, "page column").not.toBeNull();
+        expect(page.classList.contains("openclaw-scroll-area")).toBe(true);
+        expect([...page.children].map((node) => node.id || node.className.split(" ")[0])).toEqual([
+            "openclaw-page-title",
+            "openclaw-jobs-add-row",
+            "openclaw-job-list",
+        ]);
+        expect(page.firstElementChild.textContent).toBe("Job Monitor");
+    });
+
+    it("no card wraps the title and the add row, and the add row carries no inline box styles", async () => {
+        const container = await renderTab();
+        expect(container.querySelector(".openclaw-page-title").closest(".openclaw-section")).toBeNull();
+        expect(container.querySelector(".openclaw-page-title").closest(".openclaw-card")).toBeNull();
+        const addRow = container.querySelector(".openclaw-jobs-add-row");
+        expect(addRow.getAttribute("style")).toBeNull();
+        expect(addRow.querySelector("input").getAttribute("style")).toBeNull();
+        expect(addRow.querySelector("button").textContent).toBe("Add");
+    });
+
+    it("a pending job is marked as in flight and keeps its word; finished jobs are not", async () => {
+        const chips = [...(await renderTab()).querySelectorAll(".openclaw-job-row > .openclaw-job-header > .openclaw-chip")];
+        expect(chips.map((chip) => chip.classList.contains("pending"))).toEqual([false, false, true]);
+        expect(chips[2].textContent).toBe("pending");
+    });
+});
+
+for (const { name, prefix, rules } of SHEETS) {
+    describe(`Job Monitor page header rules (${name} sheet)`, () => {
+        it("the add row is one flex line with an 8 px gap and a stretching field", () => {
+            const row = declarationsOf(rules, `.${prefix}-jobs-add-row`);
+            expect(row.get("display")).toBe("flex");
+            expect(row.get("gap")).toBe("8px");
+            const field = declarationsOf(rules, `.${prefix}-jobs-add-row > .${prefix}-input`);
+            expect(field.get("flex")).toBe("1 1 auto");
+            expect(field.get("min-width")).toBe("0");
+        });
+
+        it("the list card takes no margin of its own: the page padding is the 16 px inset", () => {
+            expect(rules.filter((rule) => rule.selector === `.${prefix}-job-list`)).toHaveLength(0);
+        });
+
+        it("a job in flight takes the info tone", () => {
+            const pending = declarationsOf(rules, `.${prefix}-job-row .${prefix}-chip.pending`);
+            expect(pending.get("background")).toContain(`var(--${prefix}-tone-info)`);
+            expect(pending.get("color")).toBe(`var(--${prefix}-tone-info-on-tint)`);
+        });
+    });
+}

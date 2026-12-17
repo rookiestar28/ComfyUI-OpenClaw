@@ -1086,6 +1086,19 @@
     background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint), transparent);
     color: var(--openclaw-tone-error-on-tint);
 }
+.openclaw-job-row .openclaw-chip.pending {
+    background: color-mix(in srgb, var(--openclaw-tone-info) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-info-on-tint);
+}
+/* Job Monitor page (board 06): the prompt_id field and Add share one line; the field takes the free width. */
+.openclaw-jobs-add-row {
+    display: flex;
+    gap: 8px;
+}
+.openclaw-jobs-add-row > .openclaw-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
 /* IMPORTANT: the visible button stays 32 px; only this pseudo-element grows the pointer target to 44 px. Padding or a
    larger box would change the board's row height. */
 .openclaw-job-row .openclaw-btn-icon {
@@ -1184,9 +1197,6 @@
 }
 .openclaw-list-card > .openclaw-job-row {
     margin-bottom: 0;
-}
-.openclaw-job-list {
-    margin: 0 16px 16px;
 }
 .openclaw-approval-item {
     display: flex;

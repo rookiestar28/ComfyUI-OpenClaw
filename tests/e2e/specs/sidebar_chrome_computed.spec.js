@@ -469,6 +469,42 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light']]) {
+    test(`Job Monitor header sits on the page, not in a card (board 06) at ${width}px (${theme})`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'jobs', width, theme });
+      const data = await page.evaluate(() => {
+        const box = (element) => element.getBoundingClientRect();
+        const pageColumn = document.querySelector('.openclaw-jobs-page');
+        const title = pageColumn.querySelector('.openclaw-page-title');
+        const addRow = pageColumn.querySelector('.openclaw-jobs-add-row');
+        const list = pageColumn.querySelector('#openclaw-job-list');
+        const field = addRow.querySelector('input');
+        const addButton = addRow.querySelector('button');
+        const pending = [...list.querySelectorAll('.openclaw-chip')].find((chip) => chip.textContent === 'pending');
+        return {
+          wrapped: title.closest('.openclaw-section, .openclaw-card') !== null,
+          titleLeft: box(title).left - box(pageColumn).left,
+          titleToRow: box(addRow).top - box(title).bottom,
+          rowToCard: box(list).top - box(addRow).bottom,
+          field: { height: box(field).height, right: box(field).right },
+          button: { height: box(addButton).height, left: box(addButton).left },
+          pendingColor: pending ? getComputedStyle(pending).color : null,
+          okColor: getComputedStyle([...list.querySelectorAll('.openclaw-chip')].find((chip) => chip.textContent === 'completed')).color,
+        };
+      });
+      expect(data.wrapped).toBe(false);
+      expect(data.titleLeft).toBeCloseTo(16, 0);
+      expect(data.titleToRow).toBeCloseTo(16, 0);
+      expect(data.rowToCard).toBeCloseTo(16, 0);
+      expect(data.field.height).toBeCloseTo(32, 0);
+      expect(data.button.height).toBeCloseTo(32, 0);
+      expect(data.button.left - data.field.right).toBeCloseTo(8, 0);
+      // The in-flight chip is blue (the info ink), not the neutral secondary text and not the green of a finished job.
+      expect(data.pendingColor).not.toBeNull();
+      expect(data.pendingColor).not.toBe(data.okColor);
+    });
+  }
+
   test('Jobs rows sit inside one card with a 16px inset', async ({ page }) => {
     await openBoardPage(page, { fixture: 'jobs', width: 560 });
     const data = await page.evaluate(() => {

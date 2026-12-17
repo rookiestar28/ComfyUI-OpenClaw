@@ -49,21 +49,24 @@ export const jobMonitorTab = {
         loadJobs();
         container.innerHTML = "";
 
-        // Header
-        const header = document.createElement("div");
-        header.className = "openclaw-section moltbot-section";
-        header.innerHTML = `<h2 class="openclaw-page-title">Job Monitor</h2>`;
+        // One page column: the title, the add row and the list card sit on the canvas (board 06), not inside a card.
+        const panel = document.createElement("div");
+        panel.className = "openclaw-panel";
+        const pageColumn = document.createElement("div");
+        pageColumn.className = "openclaw-scroll-area openclaw-jobs-page";
+        panel.appendChild(pageColumn);
+
+        const title = document.createElement("h2");
+        title.className = "openclaw-page-title";
+        title.textContent = "Job Monitor";
 
         // Add Manual Job
         const addRow = document.createElement("div");
-        addRow.style.display = "flex";
-        addRow.style.gap = "8px";
-        addRow.style.marginBottom = "8px";
+        addRow.className = "openclaw-jobs-add-row";
 
         const input = document.createElement("input");
         input.type = "text";
         input.placeholder = "prompt_id";
-        input.style.flex = "1";
         // The shared field class draws the face and the padding; no inline padding may override it.
         setCanonicalClassWithLegacyTwin(input, "openclaw-input", true);
 
@@ -81,13 +84,12 @@ export const jobMonitorTab = {
 
         addRow.appendChild(input);
         addRow.appendChild(addBtn);
-        header.appendChild(addRow);
-        container.appendChild(header);
 
         // Job List
         const listContainer = document.createElement("div");
         listContainer.id = "openclaw-job-list";
-        container.appendChild(listContainer);
+        pageColumn.append(title, addRow, listContainer);
+        container.appendChild(panel);
 
         let textPreviewGeneration = 0;
         const textPreviewControllers = new Set();
@@ -101,8 +103,8 @@ export const jobMonitorTab = {
             }
             textPreviewControllers.clear();
             listContainer.innerHTML = "";
-            // The jobs sit in one surface card inset from the page edge; the empty note stays plain text outside it.
-            setCanonicalClassWithLegacyTwin(listContainer, "openclaw-job-list", true);
+            // The jobs sit in one surface card (the 16 px inset is the page column's padding); the empty note stays plain
+            // text outside it.
             setCanonicalClassWithLegacyTwin(listContainer, "openclaw-list-card", currentJobs.length > 0);
 
             if (currentJobs.length === 0) {
@@ -126,7 +128,7 @@ export const jobMonitorTab = {
 
                 const statusBadge = document.createElement("span");
                 // The `ok`/`error` tone classes and `openclaw-kv-val` stay: browser specs and the chip tone both read them.
-                statusBadge.className = `openclaw-kv-val moltbot-kv-val openclaw-chip moltbot-chip ${job.status === "completed" ? "ok" : job.status === "error" ? "error" : ""}`.trim();
+                statusBadge.className = `openclaw-kv-val moltbot-kv-val openclaw-chip moltbot-chip ${job.status === "completed" ? "ok" : job.status === "error" ? "error" : job.status === "pending" ? "pending" : ""}`.trim();
                 statusBadge.textContent = job.status;
 
                 const removeBtn = document.createElement("button");

@@ -848,6 +848,19 @@
     background: color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint), transparent);
     color: var(--moltbot-tone-error-on-tint);
 }
+.moltbot-job-row .moltbot-chip.pending {
+    background: color-mix(in srgb, var(--moltbot-tone-info) var(--moltbot-tint), transparent);
+    color: var(--moltbot-tone-info-on-tint);
+}
+/* Job Monitor page (board 06): the prompt_id field and Add share one line; the field takes the free width. */
+.moltbot-jobs-add-row {
+    display: flex;
+    gap: 8px;
+}
+.moltbot-jobs-add-row > .moltbot-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
 /* IMPORTANT: the visible button stays 32 px; only this pseudo-element grows the pointer target to 44 px. Padding or a
    larger box would change the board's row height. */
 .moltbot-job-row .moltbot-btn-icon {
@@ -946,9 +959,6 @@
 }
 .moltbot-list-card > .moltbot-job-row {
     margin-bottom: 0;
-}
-.moltbot-job-list {
-    margin: 0 16px 16px;
 }
 .moltbot-approval-item {
     display: flex;
