@@ -41,12 +41,16 @@ function asProgressPercent(task) {
 
 function buildSearchItemCard(item, index) {
     const installed = Boolean(item?.installed);
-    const queueReady = !installed && hasRequiredDownloadContract(item);
+    const contractReady = hasRequiredDownloadContract(item);
+    const queueReady = !installed && contractReady;
     const tags = Array.isArray(item?.tags) ? item.tags.join(", ") : "";
     const statusHtml = installed
         ? '<span class="openclaw-chip openclaw-chip-ok">Installed</span>'
         : '<span class="openclaw-chip">Catalog</span>';
-    const missingHtml = queueReady
+    // GUARD: the warning is about a download that could still be queued, so it belongs to a catalog row only. `!queueReady`
+    // is also true for every installed row (nothing is queued for it), which made every installed model read "Missing
+    // download contract fields" even when its contract was complete. Keep the installed state out of this condition.
+    const missingHtml = installed || contractReady
         ? ""
         : '<span class="openclaw-mm-warn">Missing download contract fields (url/sha256/provenance).</span>';
     const queueBtn = installed

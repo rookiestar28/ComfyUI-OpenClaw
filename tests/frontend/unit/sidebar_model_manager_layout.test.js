@@ -170,6 +170,35 @@ describe("Model Manager items", () => {
         expect(bare.querySelector(".openclaw-actions-end > button").disabled).toBe(true);
     });
 
+    it("warns about a missing download contract only on a catalog row: installed or complete rows never warn", async () => {
+        const complete = { download_url: "https://example.test/files/model.safetensors", sha256: SHA, provenance: PROVENANCE };
+        searchModels.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    { id: "catalog-complete", name: "Catalog complete", model_type: "checkpoint", source: "civitai", installed: false, ...complete },
+                    { id: "catalog-missing", name: "Catalog missing", model_type: "lora", source: "local", installed: false },
+                    { id: "installed-complete", name: "Installed complete", model_type: "vae", source: "huggingface", installed: true, ...complete },
+                    { id: "installed-missing", name: "Installed missing", model_type: "vae", source: "huggingface", installed: true },
+                ],
+            },
+        });
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        ModelManagerTab.render(container);
+        await vi.waitFor(() => expect(container.querySelectorAll("#mm-search-results .openclaw-mm-item")).toHaveLength(4));
+        const warned = [...container.querySelectorAll("#mm-search-results .openclaw-mm-item")].map((item) => ({
+            name: item.querySelector(".openclaw-mm-name").textContent,
+            warn: item.querySelector(".openclaw-mm-warn")?.textContent ?? null,
+        }));
+        expect(warned).toEqual([
+            { name: "Catalog complete", warn: null },
+            { name: "Catalog missing", warn: "Missing download contract fields (url/sha256/provenance)." },
+            { name: "Installed complete", warn: null },
+            { name: "Installed missing", warn: null },
+        ]);
+    });
+
     it("draws a download task as text lines with one lone action: Cancel, Import, or none, and an error line when it failed", async () => {
         const container = await renderPage();
         const [running, completed, failed, imported] = container.querySelectorAll("#mm-tasks .openclaw-mm-item");
