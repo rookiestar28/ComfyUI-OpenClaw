@@ -18,12 +18,12 @@ export const HOST_SURFACES = Object.freeze({
  * core manifest pins. These are three different subjects; do not collapse them.
  */
 export const HOST_CORE_REFERENCE = Object.freeze({
-    sourceRevision: "da8bd08e",
-    sourceDescribe: "v0.46.0-46-gda8bd08e4",
-    version: "0.46.0",
-    tag: "v0.46.0",
-    tagRevision: "a277b5bf",
-    bundledFrontendVersion: "1.59.11",
+    sourceRevision: "18f9dcfd",
+    sourceDescribe: "v0.48.0-27-g18f9dcfd2",
+    version: "0.48.0",
+    tag: "v0.48.0",
+    tagRevision: "96489a73",
+    bundledFrontendVersion: "1.61.17",
 });
 
 /**
@@ -35,26 +35,26 @@ export const HOST_CORE_REFERENCE = Object.freeze({
  * unexecuted alternatives named in the real-host policy or to Desktop surfaces, and
  * reset it to `pending` whenever the pinned subjects change.
  */
-export const HOST_REAL_VALIDATION_STATE = "validated";
+export const HOST_REAL_VALIDATION_STATE = "pending";
 
 export const HOST_SURFACE_REFERENCES = Object.freeze({
     [HOST_SURFACES.standaloneFrontend]: Object.freeze({
-        frontendVersion: "1.61.8",
-        sourceRevision: "388973acb5",
-        // CRITICAL: the reviewed source head is the tagged release itself, so the
-        // describe is exactly the tag and both revisions name one commit. They may
-        // coincide only for that exact-tag describe; a head ahead of its release
-        // must again carry a "<tag>-N-g<sha>" describe and a distinct revision.
-        sourceDescribe: "v1.61.8",
-        releaseVersion: "1.61.8",
-        releaseTag: "v1.61.8",
-        releaseRevision: "388973acb5",
+        frontendVersion: "1.62.2",
+        sourceRevision: "848fab1066",
+        // CRITICAL: the reviewed source head is ahead of its release, so the describe
+        // is "<tag>-N-g<sha>" and the two revisions name different commits. The two
+        // may coincide only for an exact-tag describe; collapsing this pair would let
+        // a source-only commit pass as a published release.
+        sourceDescribe: "v1.62.2-2-g848fab1066",
+        releaseVersion: "1.62.2",
+        releaseTag: "v1.62.2",
+        releaseRevision: "d92f9732",
     }),
     [HOST_SURFACES.desktop]: Object.freeze({
         desktopVersion: "0.9.4",
         coreVersion: "0.22.3",
         embeddedFrontendVersion: "1.43.18",
-        standaloneFrontendVersion: "1.61.8",
+        standaloneFrontendVersion: "1.62.2",
         frontendParity: "lagging",
         generation: "legacy_fixed_bundle",
         hostedVersionMode: "fixed",

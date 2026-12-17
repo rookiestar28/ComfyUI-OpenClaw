@@ -24,8 +24,8 @@ from services.operator_doctor import DoctorReport, check_compatibility_matrix_go
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_CURRENT_ANCHORS = {
-    "comfyui": "da8bd08e (v0.46.0-46-gda8bd08e4 / pyproject 0.46.0)",
-    "comfyui_frontend": "1.61.8 (388973acb5 / v1.61.8)",
+    "comfyui": "18f9dcfd (v0.48.0-27-g18f9dcfd2 / pyproject 0.48.0)",
+    "comfyui_frontend": "1.62.2 (848fab1066 / v1.62.2-2-g848fab1066)",
     "desktop": "0.9.4 (core 0.22.3 / frontend 1.43.18)",
     "comfy_desktop": "1.0.32-rc.1 (85e28b7a / v1.0.32-rc.1-3-g85e28b7)",
 }
@@ -68,26 +68,27 @@ STALE_ACTIVE_REFERENCE_TOKENS = (
 )
 EXPECTED_REFERENCE_BASELINES = {
     "comfyui": {
-        "bundled_frontend_version": "1.59.11",
-        "project_version": "0.46.0",
-        "source_describe": "v0.46.0-46-gda8bd08e4",
-        "source_head": "da8bd08e48deee74d9f6c3bc00aed365b00ec209",
-        "tag": "v0.46.0",
-        "tag_commit": "a277b5bf213e8a44fa34817b7770b54f86ef4cea",
+        "bundled_frontend_version": "1.61.17",
+        "project_version": "0.48.0",
+        "source_describe": "v0.48.0-27-g18f9dcfd2",
+        "source_head": "18f9dcfd2d10394f7ff3963a81797ed2bb4363b8",
+        "tag": "v0.48.0",
+        "tag_commit": "96489a738aa2b10cf8505d63348543d5d9e0595a",
     },
-    # The reviewed head is the tagged release itself: the describe is exactly the tag.
+    # The reviewed head is two commits past the tagged release: a distinct commit and a
+    # "<tag>-N-g<sha>" describe.
     "comfyui_frontend": {
-        "package_version": "1.61.8",
-        "release_tag": "v1.61.8",
-        "release_tag_commit": "388973acb56af768df63749b90627ac767c31be0",
-        "release_version": "1.61.8",
-        "source_describe": "v1.61.8",
-        "source_head": "388973acb56af768df63749b90627ac767c31be0",
+        "package_version": "1.62.2",
+        "release_tag": "v1.62.2",
+        "release_tag_commit": "d92f973220c505fccf8d85fc9d23731de59886b1",
+        "release_version": "1.62.2",
+        "source_describe": "v1.62.2-2-g848fab1066",
+        "source_head": "848fab1066086bbafd6ea543dbeaaef1936c6eab",
     },
 }
-# A reviewed head that is AHEAD of its release: the shape every earlier baseline had.
-# It stays a fixture so the distinct-head rules keep a test subject now that the
-# repository's own frontend baseline is the exact-tag case.
+# A reviewed head that is AHEAD of its release, kept as a fixed fixture so the
+# distinct-head rules keep a test subject that does not move when the repository's own
+# frontend baseline is refreshed (the previous baseline was the exact-tag case).
 AHEAD_OF_RELEASE_FRONTEND_BASELINE = {
     "package_version": "1.60.0",
     "release_tag": "v1.60.0",
@@ -141,7 +142,7 @@ class TestR90CompatMatrixGovernance(unittest.TestCase):
         )
 
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("standalone frontend release `1.61.8`", readme)
+        self.assertIn("standalone frontend release `1.62.2`", readme)
         self.assertIn("Both historical frontend subjects", readme)
 
     def test_active_current_reference_files_reject_stale_anchors(self):
@@ -573,7 +574,7 @@ class TestR254ReferenceBaselineEvidence(unittest.TestCase):
         validation = validate_metadata(metadata, today=date(2026, 9, 6))
         return validation, {entry["code"] for entry in validation["violations"]}
 
-    def test_repo_matrix_keeps_refreshed_pair_validated_and_history_scoped(self):
+    def test_repo_matrix_keeps_current_pins_pending_and_history_scoped(self):
         metadata = read_matrix_document(
             REPO_ROOT / "docs/release/compatibility_matrix.md"
         )["metadata"]
@@ -583,35 +584,22 @@ class TestR254ReferenceBaselineEvidence(unittest.TestCase):
             {
                 "state": "reviewed",
                 "run_id": None,
-                "evidence_id": "source-review-20261124",
+                "evidence_id": "source-review-20261214",
             },
         )
-        # The paired campaign and the Windows gate validated the refreshed subjects, each
-        # under its own run and evidence identifiers, dated by the campaign.
-        self.assertEqual(
-            states["real_host"],
-            {
-                "state": "validated",
-                "run_id": "host-pair-20261124-isolated-01",
-                "evidence_id": "host-evidence-20261124-isolated-01",
-            },
-        )
-        self.assertEqual(
-            states["repository_validation"],
-            {
-                "state": "validated",
-                "run_id": "windows-full-gate-20261124-host-refresh",
-                "evidence_id": "repo-validation-20261124-host-refresh",
-            },
-        )
-        self.assertEqual(metadata["last_validated_date"], "2026-11-24")
+        # The current pins are source-reviewed only. Both live states stay pending with
+        # no identifiers and the matrix carries no validated date until a campaign runs.
+        pending = {"state": "pending", "run_id": None, "evidence_id": None}
+        self.assertEqual(states["real_host"], pending)
+        self.assertEqual(states["repository_validation"], pending)
+        self.assertIsNone(metadata["last_validated_date"])
 
         history = metadata["historical_evidence"]
         self.assertEqual(
             [entry["last_validated_date"] for entry in history],
-            ["2026-10-13", "2026-11-01"],
+            ["2026-10-13", "2026-11-01", "2026-11-24"],
         )
-        first, second = history
+        first, second, third = history
         self.assertEqual(
             first["reference_baselines"]["comfyui"]["project_version"], "0.39.0"
         )
@@ -641,6 +629,31 @@ class TestR254ReferenceBaselineEvidence(unittest.TestCase):
                 "state": "validated",
                 "run_id": "windows-full-gate-20261101-host-alignment",
                 "evidence_id": "repo-validation-20261101-host-alignment",
+            },
+        )
+        # The 2026-11-24 campaign moved here intact: its subjects, date and ids stay
+        # scoped to the previous pair and do not qualify the current pins.
+        self.assertEqual(
+            third["reference_baselines"]["comfyui"]["project_version"], "0.46.0"
+        )
+        self.assertEqual(
+            third["reference_baselines"]["comfyui_frontend"]["release_version"],
+            "1.61.8",
+        )
+        self.assertEqual(
+            third["evidence_states"]["real_host"],
+            {
+                "state": "validated",
+                "run_id": "host-pair-20261124-isolated-01",
+                "evidence_id": "host-evidence-20261124-isolated-01",
+            },
+        )
+        self.assertEqual(
+            third["evidence_states"]["repository_validation"],
+            {
+                "state": "validated",
+                "run_id": "windows-full-gate-20261124-host-refresh",
+                "evidence_id": "repo-validation-20261124-host-refresh",
             },
         )
 
@@ -700,15 +713,15 @@ class TestR254ReferenceBaselineEvidence(unittest.TestCase):
             self.assertTrue(
                 frontend["source_describe"].startswith(f"{frontend['release_tag']}-")
             )
-        self.assertEqual(frontend["release_version"], "1.61.8")
-        self.assertEqual(frontend["package_version"], "1.61.8")
+        self.assertEqual(frontend["release_version"], "1.62.2")
+        self.assertEqual(frontend["package_version"], "1.62.2")
         self.assertEqual(
-            frontend["release_tag_commit"], "388973acb56af768df63749b90627ac767c31be0"
+            frontend["release_tag_commit"], "d92f973220c505fccf8d85fc9d23731de59886b1"
         )
         core = doc["metadata"]["reference_baselines"]["comfyui"]
         self.assertNotEqual(core["source_head"], core["tag_commit"])
-        self.assertEqual(core["bundled_frontend_version"], "1.59.11")
-        self.assertEqual(core["tag"], "v0.46.0")
+        self.assertEqual(core["bundled_frontend_version"], "1.61.17")
+        self.assertEqual(core["tag"], "v0.48.0")
 
     def test_schema_v3_metadata_validates(self):
         validation, codes = self._codes(self._schema3())
@@ -817,11 +830,16 @@ class TestR254ReferenceBaselineEvidence(unittest.TestCase):
         self.assertTrue(validation["ok"], msg=validation["violations"])
         self.assertEqual(codes, set())
 
-    def test_the_repository_baseline_is_the_exact_tag_case(self):
+    def test_the_repository_baseline_is_a_head_ahead_of_its_release(self):
+        # The exact-tag positive case lives in the synthetic test above; the repository's
+        # own baseline now has a distinct head with a commits-ahead describe.
         validation, codes = self._codes(self._schema3())
         frontend = EXPECTED_REFERENCE_BASELINES["comfyui_frontend"]
-        self.assertEqual(frontend["source_head"], frontend["release_tag_commit"])
-        self.assertEqual(frontend["source_describe"], frontend["release_tag"])
+        self.assertNotEqual(frontend["source_head"], frontend["release_tag_commit"])
+        self.assertNotEqual(frontend["source_describe"], frontend["release_tag"])
+        self.assertTrue(
+            frontend["source_describe"].startswith(f"{frontend['release_tag']}-")
+        )
         self.assertTrue(validation["ok"], msg=validation["violations"])
         self.assertEqual(codes, set())
 

@@ -30,18 +30,18 @@ function headReleaseViolations(reference) {
 describe("openclaw_host_surface", () => {
     it("publishes exact standalone and two-generation desktop references", () => {
         expect(HOST_SURFACE_REFERENCES[HOST_SURFACES.standaloneFrontend]).toEqual({
-            frontendVersion: "1.61.8",
-            sourceRevision: "388973acb5",
-            sourceDescribe: "v1.61.8",
-            releaseVersion: "1.61.8",
-            releaseTag: "v1.61.8",
-            releaseRevision: "388973acb5",
+            frontendVersion: "1.62.2",
+            sourceRevision: "848fab1066",
+            sourceDescribe: "v1.62.2-2-g848fab1066",
+            releaseVersion: "1.62.2",
+            releaseTag: "v1.62.2",
+            releaseRevision: "d92f9732",
         });
         expect(HOST_SURFACE_REFERENCES[HOST_SURFACES.desktop]).toEqual({
             desktopVersion: "0.9.4",
             coreVersion: "0.22.3",
             embeddedFrontendVersion: "1.43.18",
-            standaloneFrontendVersion: "1.61.8",
+            standaloneFrontendVersion: "1.62.2",
             frontendParity: "lagging",
             generation: "legacy_fixed_bundle",
             hostedVersionMode: "fixed",
@@ -287,7 +287,7 @@ describe("openclaw_host_surface", () => {
         });
         expect(container.dataset.openclawHostSurface).toBe("desktop");
         expect(container.dataset.openclawDesktopHost).toBe("true");
-        expect(container.dataset.openclawReferenceFrontend).toBe("1.61.8");
+        expect(container.dataset.openclawReferenceFrontend).toBe("1.62.2");
         expect(container.dataset.openclawCurrentDesktopVersion).toBe("1.0.32-rc.1");
         expect(container.dataset.openclawCurrentDesktopGeneration).toBe("managed_install");
         expect(container.dataset.openclawCurrentDesktopHostedVersionMode).toBe(
@@ -397,23 +397,34 @@ describe("openclaw_host_surface", () => {
 describe("R254 host reference baseline separation", () => {
     it("publishes core source, tag and bundled-frontend facts as distinct values", () => {
         expect(HOST_CORE_REFERENCE).toEqual({
-            sourceRevision: "da8bd08e",
-            sourceDescribe: "v0.46.0-46-gda8bd08e4",
-            version: "0.46.0",
-            tag: "v0.46.0",
-            tagRevision: "a277b5bf",
-            bundledFrontendVersion: "1.59.11",
+            sourceRevision: "18f9dcfd",
+            sourceDescribe: "v0.48.0-27-g18f9dcfd2",
+            version: "0.48.0",
+            tag: "v0.48.0",
+            tagRevision: "96489a73",
+            bundledFrontendVersion: "1.61.17",
         });
         expect(HOST_CORE_REFERENCE.sourceRevision).not.toBe(HOST_CORE_REFERENCE.tagRevision);
     });
 
-    it("lets the reviewed frontend source head equal the release only for an exact-tag describe", () => {
-        expect(headReleaseViolations(HOST_SURFACE_REFERENCES[HOST_SURFACES.standaloneFrontend])).toEqual([]);
-
-        // The pinned reference is the exact-tag case: the head IS the tagged release.
+    it("keeps the pinned frontend source head ahead of its release, and lets a head equal its release only for an exact-tag describe", () => {
         const standalone = HOST_SURFACE_REFERENCES[HOST_SURFACES.standaloneFrontend];
-        expect(standalone.sourceRevision).toBe(standalone.releaseRevision);
-        expect(standalone.sourceDescribe).toBe(standalone.releaseTag);
+        expect(headReleaseViolations(standalone)).toEqual([]);
+
+        // The pinned reference is the head-ahead case: a source-only head two commits past
+        // its release, with a distinct revision and a describe derived from the release tag.
+        expect(standalone.sourceRevision).not.toBe(standalone.releaseRevision);
+        expect(standalone.sourceDescribe).not.toBe(standalone.releaseTag);
+        expect(standalone.sourceDescribe.startsWith(`${standalone.releaseTag}-`)).toBe(true);
+
+        // The exact-tag case stays covered by a synthetic positive fixture: the head IS the tagged release.
+        const exactTag = {
+            releaseTag: "v1.61.8",
+            releaseRevision: "388973acb5",
+            sourceRevision: "388973acb5",
+            sourceDescribe: "v1.61.8",
+        };
+        expect(headReleaseViolations(exactTag)).toEqual([]);
     });
 
     it("still rejects a collapsed or inconsistent head and release pair", () => {
@@ -437,10 +448,10 @@ describe("R254 host reference baseline separation", () => {
         ]);
     });
 
-    it("reports the validated real-host state independently from source review", () => {
+    it("reports the pending real-host state until the pinned subjects are validated on a real host", () => {
         // CRITICAL: source review and the local gate are not runtime proof. Only
         // an authorized real-host campaign on these exact subjects may change this.
-        expect(HOST_REAL_VALIDATION_STATE).toBe("validated");
+        expect(HOST_REAL_VALIDATION_STATE).toBe("pending");
     });
 
     it("stamps the separated reference facts on every host surface", () => {
@@ -448,20 +459,22 @@ describe("R254 host reference baseline separation", () => {
             const container = document.createElement("div");
             stampHostSurfaceMetadata(container, { app: { hostSurface: surface }, win: {} });
 
-            expect(container.dataset.openclawCoreSourceRevision, surface).toBe("da8bd08e");
-            expect(container.dataset.openclawCoreVersion, surface).toBe("0.46.0");
-            expect(container.dataset.openclawCoreTagRevision, surface).toBe("a277b5bf");
-            expect(container.dataset.openclawCoreBundledFrontend, surface).toBe("1.59.11");
-            expect(container.dataset.openclawFrontendSourceRevision, surface).toBe("388973acb5");
-            expect(container.dataset.openclawFrontendReleaseVersion, surface).toBe("1.61.8");
-            expect(container.dataset.openclawFrontendReleaseRevision, surface).toBe("388973acb5");
-            // Both Desktop surfaces stay pending by construction because the campaign
-            // exercised standalone ComfyUI only; the standalone surface carries the module state.
+            expect(container.dataset.openclawCoreSourceRevision, surface).toBe("18f9dcfd");
+            expect(container.dataset.openclawCoreVersion, surface).toBe("0.48.0");
+            expect(container.dataset.openclawCoreTagRevision, surface).toBe("96489a73");
+            expect(container.dataset.openclawCoreBundledFrontend, surface).toBe("1.61.17");
+            expect(container.dataset.openclawFrontendSourceRevision, surface).toBe("848fab1066");
+            expect(container.dataset.openclawFrontendReleaseVersion, surface).toBe("1.62.2");
+            expect(container.dataset.openclawFrontendReleaseRevision, surface).toBe("d92f9732");
+            // Both Desktop surfaces stay pending by construction because a campaign
+            // exercises standalone ComfyUI only; the standalone surface carries the module
+            // state, which is pending until the pinned subjects are validated on a real host.
             expect(container.dataset.openclawRealHostValidation, surface).toBe(
                 surface === HOST_SURFACES.desktop || surface === HOST_SURFACES.comfyDesktop
                     ? "pending"
-                    : "validated",
+                    : HOST_REAL_VALIDATION_STATE,
             );
+            expect(HOST_REAL_VALIDATION_STATE).toBe("pending");
         }
     });
 

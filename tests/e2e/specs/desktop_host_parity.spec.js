@@ -39,17 +39,18 @@ test.describe('Desktop host parity lane', () => {
 
     const host = page.locator('#sidebar-tab-comfyui-openclaw');
     // The reviewed core source head, the core tag, the bundled frontend pin and the
-    // standalone release are separate published facts. The reviewed frontend head is the
-    // tagged release itself, so those two revisions are one value by design.
-    await expect(host).toHaveAttribute('data-openclaw-core-source-revision', 'da8bd08e');
-    await expect(host).toHaveAttribute('data-openclaw-core-version', '0.46.0');
-    await expect(host).toHaveAttribute('data-openclaw-core-tag-revision', 'a277b5bf');
-    await expect(host).toHaveAttribute('data-openclaw-core-bundled-frontend', '1.59.11');
-    await expect(host).toHaveAttribute('data-openclaw-frontend-source-revision', '388973acb5');
-    await expect(host).toHaveAttribute('data-openclaw-frontend-release-version', '1.61.8');
-    await expect(host).toHaveAttribute('data-openclaw-frontend-release-revision', '388973acb5');
-    // The standalone pair is qualified; Desktop surfaces retain their separate pending state.
-    await expect(host).toHaveAttribute('data-openclaw-real-host-validation', 'validated');
+    // standalone release are separate published facts. The reviewed frontend head is
+    // ahead of the tagged release, so those two revisions are two different values.
+    await expect(host).toHaveAttribute('data-openclaw-core-source-revision', '18f9dcfd');
+    await expect(host).toHaveAttribute('data-openclaw-core-version', '0.48.0');
+    await expect(host).toHaveAttribute('data-openclaw-core-tag-revision', '96489a73');
+    await expect(host).toHaveAttribute('data-openclaw-core-bundled-frontend', '1.61.17');
+    await expect(host).toHaveAttribute('data-openclaw-frontend-source-revision', '848fab1066');
+    await expect(host).toHaveAttribute('data-openclaw-frontend-release-version', '1.62.2');
+    await expect(host).toHaveAttribute('data-openclaw-frontend-release-revision', 'd92f9732');
+    // The standalone pair is not yet validated on a real host, so it reports the pending
+    // state like the Desktop surfaces, which retain their own separate pending state.
+    await expect(host).toHaveAttribute('data-openclaw-real-host-validation', 'pending');
 
     const stamped = await host.evaluate((node) => JSON.stringify({ ...node.dataset }));
     for (const forbidden of ['.planning', 'reference/docs', '/mnt/', '.tmp']) {
@@ -64,7 +65,7 @@ test.describe('Desktop host parity lane', () => {
     const host = page.locator('#sidebar-tab-comfyui-openclaw');
     await expect(host).toHaveAttribute('data-openclaw-host-surface', 'standalone_frontend');
     await expect(host).toHaveAttribute('data-openclaw-desktop-host', 'false');
-    await expect(host).toHaveAttribute('data-openclaw-reference-frontend', '1.61.8');
+    await expect(host).toHaveAttribute('data-openclaw-reference-frontend', '1.62.2');
     await expect(host).toHaveAttribute('data-openclaw-current-desktop-version', '1.0.32-rc.1');
     await expect(host).toHaveAttribute('data-openclaw-current-desktop-generation', 'managed_install');
     await expect(host).toHaveAttribute(
@@ -82,7 +83,7 @@ test.describe('Desktop host parity lane', () => {
     const host = page.locator('#sidebar-tab-comfyui-openclaw');
     await expect(host).toHaveAttribute('data-openclaw-host-surface', 'desktop');
     await expect(host).toHaveAttribute('data-openclaw-desktop-host', 'true');
-    await expect(host).toHaveAttribute('data-openclaw-reference-frontend', '1.61.8');
+    await expect(host).toHaveAttribute('data-openclaw-reference-frontend', '1.62.2');
     await expect(host).toHaveAttribute('data-openclaw-current-desktop-version', '1.0.32-rc.1');
     await expect(host).toHaveAttribute('data-openclaw-current-desktop-generation', 'managed_install');
     await expect(host).toHaveAttribute(
@@ -148,7 +149,7 @@ test.describe('Desktop host parity lane', () => {
 
     await expect(page.locator('body')).toHaveAttribute('data-openclaw-host-surface', 'desktop');
     await expect(page.locator('body')).toHaveAttribute('data-openclaw-desktop-host', 'true');
-    await expect(page.locator('body')).toHaveAttribute('data-openclaw-reference-frontend', '1.61.8');
+    await expect(page.locator('body')).toHaveAttribute('data-openclaw-reference-frontend', '1.62.2');
     await expect(page.locator('body')).toHaveAttribute(
       'data-openclaw-current-desktop-version',
       '1.0.32-rc.1',

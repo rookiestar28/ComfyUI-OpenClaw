@@ -69,10 +69,12 @@ export function buildContextToolboxItems(node, actions) {
 /**
  * True when the host appends `getNodeMenuItems` results to node menus itself.
  *
- * Two signals, each present in the frontends this pack is validated against (v1.59.11 and v1.61.8)
- * and independent of the other: the hook consumer `app.collectNodeMenuItems`, and the accessor the
- * host installs on `LGraphCanvas.prototype.getNodeMenuOptions` to warn about patches. Reading a
- * property descriptor runs neither the getter nor the setter, so asking cannot itself log the warning.
+ * Two signals, independent of each other: the hook consumer `app.collectNodeMenuItems`, and the accessor
+ * the host installs on `LGraphCanvas.prototype.getNodeMenuOptions` to warn about patches. Frontends up
+ * to v1.61.11 (including v1.59.11 and v1.61.8) carry both. From v1.61.12 on, including the v1.61.17 bundle
+ * and v1.62.2 this pack is validated against, the accessor is gone and only the consumer is present, so
+ * the consumer signal alone must keep choosing the hook path. Reading a property descriptor runs neither
+ * the getter nor the setter, so asking cannot itself log the warning.
  */
 export function hostCollectsNodeMenuItems() {
     if (typeof app?.collectNodeMenuItems === "function") return true;
@@ -102,7 +104,7 @@ function installLegacyMenuPatch(actions) {
 
 export function registerContextToolbox() {
     // GUARD: a host runs every extension's `setup` once, over the extensions that exist when its startup
-    // pass begins (ComfyUI frontend v1.59.11 and v1.61.8, invokeExtensionsAsync). OpenClaw registers this
+    // pass begins (ComfyUI frontend v1.59.11 through v1.62.2, invokeExtensionsAsync). OpenClaw registers this
     // toolbox from inside its own async `setup`, so the host never calls a `setup` of this extension, and
     // work placed in one silently never runs: the node menu stays empty and nothing reports an error.
     // Everything the menu needs therefore starts here, at registration. The only later call the host makes

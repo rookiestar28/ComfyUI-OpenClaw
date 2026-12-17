@@ -267,7 +267,7 @@ class TestHostStartupIsBoundedAndLoopbackOnly(unittest.TestCase):
         self.assertNotIn("--listen", release)
         self.assertNotIn("--front-end-version", bundled)
         self.assertEqual(
-            release[-2:], ["--front-end-version", "Comfy-Org/ComfyUI_frontend@v1.61.8"]
+            release[-2:], ["--front-end-version", "Comfy-Org/ComfyUI_frontend@v1.62.2"]
         )
         for args in (bundled, release):
             for forbidden in POLICY["runtime"]["forbidden_args"]:
@@ -323,20 +323,20 @@ class TestHostStartupIsBoundedAndLoopbackOnly(unittest.TestCase):
 
 
 class TestEvidenceCannotAdvanceWithoutARun(unittest.TestCase):
-    def test_the_matrix_reports_the_refreshed_pair_as_validated(self):
-        states = _matrix_metadata()["evidence_states"]["real_host"]
+    def test_the_matrix_reports_the_current_pins_as_pending(self):
+        metadata = _matrix_metadata()
+        states = metadata["evidence_states"]["real_host"]
 
-        # The paired campaign on the refreshed subjects ran, so the lane's recorded
-        # state, the matrix and the frontend module all carry the same validated state
-        # and the same identifiers.
+        # The current pins are source-reviewed only. The lane's recorded state, the
+        # matrix and the frontend module all carry the same pending state, and a
+        # pending state names no run and no evidence identifier.
         self.assertEqual(states["state"], POLICY["evidence"]["current_state"])
-        self.assertEqual(states["state"], "validated")
-        self.assertEqual(states["run_id"], "host-pair-20261124-isolated-01")
-        self.assertEqual(states["evidence_id"], "host-evidence-20261124-isolated-01")
-        self.assertEqual(POLICY["evidence"]["run_id"], "host-pair-20261124-isolated-01")
-        self.assertEqual(
-            POLICY["evidence"]["evidence_id"], "host-evidence-20261124-isolated-01"
-        )
+        self.assertEqual(states["state"], "pending")
+        self.assertIsNone(states["run_id"])
+        self.assertIsNone(states["evidence_id"])
+        self.assertIsNone(POLICY["evidence"]["run_id"])
+        self.assertIsNone(POLICY["evidence"]["evidence_id"])
+        self.assertIsNone(metadata["last_validated_date"])
         self.assertEqual(
             evidence_update_is_allowed(
                 POLICY, states["state"], states["run_id"], states["evidence_id"]
@@ -347,14 +347,18 @@ class TestEvidenceCannotAdvanceWithoutARun(unittest.TestCase):
     def test_the_previous_campaign_survives_only_as_scoped_history(self):
         history = _matrix_metadata()["historical_evidence"][-1]
 
-        self.assertEqual(history["last_validated_date"], "2026-11-01")
+        self.assertEqual(history["last_validated_date"], "2026-11-24")
         self.assertEqual(
             history["evidence_states"]["real_host"]["run_id"],
-            "host-pair-20261101-isolated-01",
+            "host-pair-20261124-isolated-01",
         )
         self.assertNotEqual(
             history["reference_baselines"]["comfyui"]["source_head"],
             POLICY["core"]["source_head"],
+        )
+        self.assertNotEqual(
+            history["reference_baselines"]["comfyui_frontend"]["release_tag_commit"],
+            POLICY["subjects"]["standalone_release"]["release_tag_commit"],
         )
         # A pending state may not borrow the history's identifiers.
         self.assertEqual(
@@ -370,11 +374,11 @@ class TestEvidenceCannotAdvanceWithoutARun(unittest.TestCase):
             ],
         )
 
-    def test_the_frontend_module_reports_validated_real_host_validation(self):
+    def test_the_frontend_module_reports_pending_real_host_validation(self):
         surface = HOST_SURFACE_PATH.read_text(encoding="utf-8")
 
-        self.assertIn('HOST_REAL_VALIDATION_STATE = "validated"', surface)
-        self.assertNotIn('HOST_REAL_VALIDATION_STATE = "pending"', surface)
+        self.assertIn('HOST_REAL_VALIDATION_STATE = "pending"', surface)
+        self.assertNotIn('HOST_REAL_VALIDATION_STATE = "validated"', surface)
 
     def test_a_validated_state_requires_both_identifiers(self):
         self.assertEqual(
@@ -552,7 +556,7 @@ class TestRuntimeEvidenceNeverNamesAnUnexecutedCommit(unittest.TestCase):
         # A distinct head named anywhere in a runnable subject.
         leaked = copy.deepcopy(POLICY)
         leaked["not_executed"]["frontend_source_head"] = distinct
-        leaked["not_executed"]["frontend_source_describe"] = "v1.61.8-3-gbbbbbbb"
+        leaked["not_executed"]["frontend_source_describe"] = "v1.62.2-3-gbbbbbbb"
         self.assertEqual(_subjects_naming_the_reviewed_frontend_head(leaked), [])
         leaked["subjects"]["bundled"]["summary"] += f" {distinct}"
         self.assertEqual(
@@ -570,9 +574,37 @@ class TestRuntimeEvidenceNeverNamesAnUnexecutedCommit(unittest.TestCase):
             ["standalone_release"],
         )
 
+        # The real reviewed head, which is ahead of its release, is never allowed in a
+        # runnable subject: not in the bundled one, and not as the release's commit.
+        real_head = POLICY["not_executed"]["frontend_source_head"]
+        in_bundled = copy.deepcopy(POLICY)
+        in_bundled["subjects"]["bundled"]["summary"] += f" {real_head}"
+        self.assertEqual(
+            _subjects_naming_the_reviewed_frontend_head(in_bundled), ["bundled"]
+        )
+        as_real_release = copy.deepcopy(POLICY)
+        as_real_release["subjects"]["standalone_release"][
+            "release_tag_commit"
+        ] = real_head
+        self.assertEqual(
+            _subjects_naming_the_reviewed_frontend_head(as_real_release),
+            ["standalone_release"],
+        )
+
+        # The exact-tag case, now a synthetic policy: the head is the tagged release's
+        # own commit and the describe is exactly the tag, so the release commit is exempt.
+        exact = copy.deepcopy(POLICY)
+        exact["not_executed"]["frontend_source_head"] = exact["subjects"][
+            "standalone_release"
+        ]["release_tag_commit"]
+        exact["not_executed"]["frontend_source_describe"] = exact["subjects"][
+            "standalone_release"
+        ]["release_tag"]
+        self.assertEqual(_subjects_naming_the_reviewed_frontend_head(exact), [])
+
         # The release's own commit is only exempt for an exact-tag describe.
-        ahead = copy.deepcopy(POLICY)
-        ahead["not_executed"]["frontend_source_describe"] = "v1.61.8-3-g388973a"
+        ahead = copy.deepcopy(exact)
+        ahead["not_executed"]["frontend_source_describe"] = "v1.62.2-3-gd92f973"
         self.assertEqual(
             _subjects_naming_the_reviewed_frontend_head(ahead), ["standalone_release"]
         )
@@ -631,7 +663,11 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
         core = POLICY["core"]
         baselines = _matrix_metadata()["reference_baselines"]["comfyui"]
 
+        # The pinned source sits 27 commits past its own tag v0.48.0; the latest
+        # published release is a newer, different tag with its own bundle.
         self.assertNotEqual(published["tag_commit"], core["source_head"])
+        self.assertNotEqual(published["tag"], baselines["tag"])
+        self.assertNotEqual(published["tag_commit"], baselines["tag_commit"])
         self.assertNotEqual(
             published["bundled_frontend_version"], core["bundled_frontend_version"]
         )
@@ -639,8 +675,7 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
             published["package_wheel_sha256"],
             POLICY["subjects"]["bundled"]["package_wheel_sha256"],
         )
-        self.assertEqual(published["tag"], baselines["tag"])
-        self.assertEqual(published["tag_commit"], baselines["tag_commit"])
+        self.assertRegex(published["tag_commit"], r"^[0-9a-f]{40}$")
         self.assertRegex(published["package_wheel_sha256"], r"^[0-9a-f]{64}$")
 
     def test_tag_only_patch_releases_are_distinct_from_every_pinned_commit(self):
@@ -649,7 +684,8 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
         commits = [entry["tag_commit"] for entry in patches]
 
         self.assertEqual(
-            [entry["tag"] for entry in patches], ["v0.46.1", "v0.46.2", "v0.46.3"]
+            [entry["tag"] for entry in patches],
+            ["v0.48.1", "v0.48.2", "v0.49.1", "v0.49.2"],
         )
         self.assertEqual(len(set(commits)), len(commits))
         for commit in commits:
@@ -660,8 +696,28 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
                     commit, not_executed["core_published_release"]["tag_commit"]
                 )
 
+    def test_the_newer_frontend_release_is_a_different_subject_from_the_pinned_one(
+        self,
+    ):
+        not_executed = POLICY["not_executed"]
+        newer = not_executed["frontend_newer_release"]
+        release = POLICY["subjects"]["standalone_release"]
+
+        self.assertNotEqual(newer["tag"], release["release_tag"])
+        self.assertNotEqual(newer["version"], release["frontend_version"])
+        self.assertEqual(newer["tag"], f"v{newer['version']}")
+        self.assertNotEqual(newer["tag_commit"], release["release_tag_commit"])
+        self.assertNotEqual(newer["tag_commit"], not_executed["frontend_source_head"])
+        self.assertNotEqual(
+            newer["release_asset_sha256"], release["release_asset_sha256"]
+        )
+        self.assertRegex(newer["tag_commit"], r"^[0-9a-f]{40}$")
+        self.assertRegex(newer["release_asset_sha256"], r"^[0-9a-f]{64}$")
+        self.assertGreater(newer["release_asset_size_bytes"], 0)
+
     def test_no_unexecuted_alternative_is_offered_as_a_runnable_subject(self):
         newer = POLICY["not_executed"]["frontend_core_line_patch"]
+        newer_release = POLICY["not_executed"]["frontend_newer_release"]
         rendered_subjects = json.dumps(POLICY["subjects"])
         rendered_pins = emit_pins(POLICY, None)
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
@@ -684,6 +740,8 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
                 *self._alternative_commits(),
                 published["package_wheel_sha256"],
                 newer["version"],
+                newer_release["tag_commit"],
+                newer_release["release_asset_sha256"],
             ):
                 with self.subTest(text=text_name, needle=needle):
                     self.assertNotIn(needle, text)
@@ -699,7 +757,7 @@ class TestUnexecutedAlternativesStayApartFromThePinnedSubjects(unittest.TestCase
             release["release_asset_digest_source"],
         ):
             with self.subTest(source=source[:40]):
-                self.assertIn("publisher-reported on 2026-11-24", source)
+                self.assertIn("publisher-reported on 2026-12-14", source)
                 self.assertIn("not independently downloaded here", source)
 
 

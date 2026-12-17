@@ -57,6 +57,17 @@ SUPERSEDED_2026_11_01_MARKERS = (
     "5cb2899f",
     "standalone frontend `1.60.0`",
 )
+# Superseded by the 2026-12-17 source-review baseline. The matrix keeps them in
+# `historical_evidence`, the asset decision in its dated history, and the README and
+# the release notes in their released v1.3.5 and v1.3.6 entries, so the same
+# current-baseline-only files are checked for them.
+SUPERSEDED_2026_11_24_MARKERS = (
+    "da8bd08e",
+    "v0.46.0-46-gda8bd08e4",
+    "1.59.11",
+    "388973ac",
+    "standalone frontend `1.61.8`",
+)
 CURRENT_BASELINE_ONLY_PATHS = (
     REPO_ROOT / "docs" / "release" / "support_policy.md",
     REPO_ROOT / "docs" / "frontend_ux_walkthrough.md",
@@ -65,15 +76,16 @@ CURRENT_BASELINE_ONLY_PATHS = (
 
 CURRENT_MARKERS = (
     # Core tag and reviewed HEAD pin different bundled frontend versions.
-    "da8bd08e",
-    "v0.46.0-46-gda8bd08e4",
-    "a277b5bf",
-    "1.59.6",
-    "1.59.11",
-    # The reviewed standalone frontend head is the tagged release itself.
-    "388973ac",
-    "v1.61.8",
-    "1.61.8",
+    "18f9dcfd",
+    "v0.48.0-27-g18f9dcfd2",
+    "96489a73",
+    "1.61.13",
+    "1.61.17",
+    # The reviewed standalone frontend head is two commits past its tagged release.
+    "848fab1066",
+    "d92f9732",
+    "v1.62.2",
+    "1.62.2",
     # Desktop generations are unchanged and must stay published.
     "85e28b7a",
     "installation_specific",
@@ -107,7 +119,11 @@ class TestHostAnchorAlignment(unittest.TestCase):
         hits: dict[str, list[str]] = {}
         for path in CURRENT_BASELINE_ONLY_PATHS:
             text = path.read_text(encoding="utf-8")
-            found = [m for m in SUPERSEDED_2026_11_01_MARKERS if m in text]
+            found = [
+                m
+                for m in SUPERSEDED_2026_11_01_MARKERS + SUPERSEDED_2026_11_24_MARKERS
+                if m in text
+            ]
             if found:
                 hits[str(path.relative_to(REPO_ROOT))] = found
         self.assertEqual(hits, {})

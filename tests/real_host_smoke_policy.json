@@ -15,65 +15,78 @@
   },
   "core": {
     "repository": "https://github.com/comfyanonymous/ComfyUI.git",
-    "source_head": "da8bd08e48deee74d9f6c3bc00aed365b00ec209",
-    "project_version": "0.46.0",
-    "bundled_frontend_version": "1.59.11"
+    "source_head": "18f9dcfd2d10394f7ff3963a81797ed2bb4363b8",
+    "project_version": "0.48.0",
+    "bundled_frontend_version": "1.61.17"
   },
   "subjects": {
     "bundled": {
       "id": "bundled",
-      "frontend_version": "1.59.11",
+      "frontend_version": "1.61.17",
       "front_end_version_arg": null,
-      "package_wheel_size_bytes": 30237438,
-      "package_wheel_sha256": "6174105a66d390e10d59d7d5b5c969c8a06157039b9fdc1791c39f55e6a2649e",
-      "package_digest_source": "PyPI release metadata for comfyui-frontend-package 1.59.11; publisher-reported on 2026-11-24 and not independently downloaded here. The host installs the package through the core manifest, so this records the bytes the bundle names, not bytes the lane fetches.",
-      "summary": "The frontend package the core manifest pins. The host serves it when no frontend version is requested. It comes from the frontend core/1.59 release line, which does not carry the per-workflow graph model of the standalone v1.61 release."
+      "package_wheel_size_bytes": 34198827,
+      "package_wheel_sha256": "05bf50b8faa2f8dc9493e010530f54efcd057b13fd020b9c60753f335f751a30",
+      "package_digest_source": "PyPI release metadata for comfyui-frontend-package 1.61.17; publisher-reported on 2026-12-14, checked again on 2026-12-17, and not independently downloaded here. The host installs the package through the core manifest, so this records the bytes the bundle names, not bytes the lane fetches.",
+      "summary": "The frontend package the core manifest pins. The host serves it when no frontend version is requested. It comes from the frontend core/1.61 release line, which is one release line behind the standalone v1.62 release."
     },
     "standalone_release": {
       "id": "standalone_release",
-      "frontend_version": "1.61.8",
-      "front_end_version_arg": "Comfy-Org/ComfyUI_frontend@v1.61.8",
-      "release_tag": "v1.61.8",
-      "release_tag_commit": "388973acb56af768df63749b90627ac767c31be0",
+      "frontend_version": "1.62.2",
+      "front_end_version_arg": "Comfy-Org/ComfyUI_frontend@v1.62.2",
+      "release_tag": "v1.62.2",
+      "release_tag_commit": "d92f973220c505fccf8d85fc9d23731de59886b1",
       "release_asset_name": "dist.zip",
-      "release_asset_sha256": "36daaecc9581467f9ec40a81b01c53f04ed4d3017404051ece008c81a459f9f0",
-      "release_asset_size_bytes": 32829082,
-      "release_asset_digest_source": "GitHub release API, tag v1.61.8, asset dist.zip; publisher-reported on 2026-11-24 and not independently downloaded here. The lane hashes downloaded bytes and refuses a mismatch.",
-      "web_root_relative": "web_custom_versions/Comfy-Org_ComfyUI_frontend/1.61.8",
+      "release_asset_sha256": "9f5dbc4a29e9aa70879d59b204e29c877d062045701f6aaa9398438fa24c1c41",
+      "release_asset_size_bytes": 35226686,
+      "release_asset_digest_source": "GitHub release API, tag v1.62.2, asset dist.zip; publisher-reported on 2026-12-14, checked again on 2026-12-17, and not independently downloaded here. The lane hashes downloaded bytes and refuses a mismatch.",
+      "web_root_relative": "web_custom_versions/Comfy-Org_ComfyUI_frontend/1.62.2",
       "summary": "The reproducible standalone release. Its asset digest is pinned from published release metadata, so the lane verifies the artifact before the host sees it; the subject still refuses to run without explicit authorization."
     }
   },
   "not_executed": {
-    "frontend_source_head": "388973acb56af768df63749b90627ac767c31be0",
-    "frontend_source_describe": "v1.61.8",
-    "reason": "The reviewed frontend source head is the tagged release v1.61.8 itself, so there is no source-only commit to keep apart from the release. The only runnable form of it is the hash-pinned release asset of the standalone release subject, and no runtime evidence may name this commit except as that subject's release tag commit.",
+    "frontend_source_head": "848fab1066086bbafd6ea543dbeaaef1936c6eab",
+    "frontend_source_describe": "v1.62.2-2-g848fab1066",
+    "reason": "The reviewed frontend source head is two commits past the tagged release v1.62.2, so it is a source-only commit and never a release. The only runnable form of the frontend is the hash-pinned release asset of the standalone release subject, and no runtime evidence may name this head commit.",
     "core_published_release": {
-      "tag": "v0.46.0",
-      "tag_commit": "a277b5bf213e8a44fa34817b7770b54f86ef4cea",
-      "bundled_frontend_version": "1.59.6",
-      "package_wheel_size_bytes": 30145435,
-      "package_wheel_sha256": "7564e716da2d1e122612f067bcffda6c3b9bc766f3b9f8c85fc44cf1d9c54f85",
-      "reason": "The latest published core release. The pinned core source is 46 commits ahead of it and pins a newer bundle, so it was not run and no result may be attributed to it."
+      "tag": "v0.49.0",
+      "tag_commit": "81ede5430d11d1b4020e8bf0d84fbf990896696e",
+      "bundled_frontend_version": "1.61.21",
+      "package_wheel_size_bytes": 34458612,
+      "package_wheel_sha256": "1f5da5e18e4786fb09af453ea9224981744943834eb8ab42281ee7df81fccd2c",
+      "reason": "The latest published core release. The pinned core source is a different commit of the same line and pins a different frontend bundle, so the release was not run and no result may be attributed to it."
     },
     "core_tag_only_patch_releases": [
       {
-        "tag": "v0.46.1",
-        "tag_commit": "e19f5e957964737da3e80fc54cd21f190a9c7ef3"
+        "tag": "v0.48.1",
+        "tag_commit": "bc26850603476f1002fd42bb3ce556a5dbb40a4b"
       },
       {
-        "tag": "v0.46.2",
-        "tag_commit": "10cdd12609eb17e8a90f2a2dd811b1c82f6107e7"
+        "tag": "v0.48.2",
+        "tag_commit": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
       },
       {
-        "tag": "v0.46.3",
-        "tag_commit": "cab5f4e13b83c58482cd514afb22ca925e117638"
+        "tag": "v0.49.1",
+        "tag_commit": "0df3a9ad36e5b8edd36cda568a3a2475a9b3f7fd"
+      },
+      {
+        "tag": "v0.49.2",
+        "tag_commit": "7eab59be245c66aeed421b7999020c748e44399a"
       }
     ],
-    "core_tag_only_reason": "Tags on a release branch that is not an ancestor of the pinned core source. All pin bundled frontend 1.59.6 and none had a published release when the subjects were reviewed. They were not run.",
+    "core_tag_only_reason": "Tags on release branches, not on the published core release. None had a published release when the subjects were reviewed. They were not run.",
     "frontend_core_line_patch": {
-      "version": "1.59.14",
-      "published_at": "2026-11-24T09:00:53Z",
-      "reason": "A newer patch on the frontend core/1.59 line, published after the pinned core source was reviewed. The core still pins 1.59.11, so the bundled subject stays 1.59.11 and this version was not run. It is never a substitute for the bundle the core pins."
+      "version": "1.61.22",
+      "published_at": "2026-12-15T21:28:13Z",
+      "reason": "The newest published patch on the frontend core/1.61 line, released after the pinned core source was reviewed. It has no PyPI package: the newest package of the line is 1.61.21, the bundle of the published core release. The core still pins 1.61.17, so the bundled subject stays 1.61.17 and this version was not run. It is never a substitute for the bundle the core pins."
+    },
+    "frontend_newer_release": {
+      "version": "1.62.3",
+      "tag": "v1.62.3",
+      "tag_commit": "fd07b73339fec72623c7a46e6719907395c644a7",
+      "release_asset_name": "dist.zip",
+      "release_asset_sha256": "28f68c2dc892571bca7c9accdf673f007998baa78f6d853beba9a6943a3c6133",
+      "release_asset_size_bytes": 35475203,
+      "reason": "A standalone release published after the reviewed frontend head. It was not reviewed against a source head of its own and was not run, so no result may be attributed to it and the pinned standalone release stays v1.62.2."
     }
   },
   "deadlines_seconds": {
@@ -109,9 +122,9 @@
     "matrix_path": "docs/release/compatibility_matrix.md",
     "surface_module": "web/openclaw_host_surface.js",
     "evidence_key": "real_host",
-    "current_state": "validated",
-    "run_id": "host-pair-20261124-isolated-01",
-    "evidence_id": "host-evidence-20261124-isolated-01",
+    "current_state": "pending",
+    "run_id": null,
+    "evidence_id": null,
     "states_requiring_run_id": [
       "validated",
       "failed"

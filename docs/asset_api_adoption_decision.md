@@ -1,10 +1,16 @@
 # ComfyUI Asset API Adoption Decision (2026-04-16)
 
-## 2026-11-24 source review
+## 2026-12-17 source review
 
-- Current source is `da8bd08e` (`v0.46.0-46-gda8bd08e4`, project `0.46.0`), bundle `1.59.11`. Tag `v0.46.0` instead pins `1.59.6`.
-- The reviewed standalone frontend is release `1.61.8`, and its source head is that tagged release.
-- The no-go decision stays in effect: OpenClaw continues to use `/history` and bounded `/view` refs rather than direct `/api/assets` access. The refreshed subjects passed paired isolated CPU host qualification on 2026-11-24, and the 2026-11-01 qualification below applies only to its own subjects.
+- Current source is `18f9dcfd` (`v0.48.0-27-g18f9dcfd2`, project `0.48.0`), bundle `1.61.17`. Tag `v0.48.0` instead pins `1.61.13`.
+- The reviewed standalone frontend is release `1.62.2`; its source head `848fab1066` is two commits past that tagged release.
+- The no-go decision stays in effect: OpenClaw continues to use `/history` and bounded `/view` refs rather than direct `/api/assets` access. Live qualification of these subjects is pending, and the 2026-11-24 and 2026-11-01 qualifications below apply only to their own subjects.
+
+## Historical 2026-11-24 source review
+
+- Source then was `da8bd08e` (`v0.46.0-46-gda8bd08e4`, project `0.46.0`), bundle `1.59.11`. Tag `v0.46.0` instead pins `1.59.6`.
+- The standalone frontend then was release `1.61.8`, and its source head was that tagged release.
+- The no-go decision stayed in effect. Those subjects passed paired isolated CPU host qualification on 2026-11-24; that qualification applies only to them.
 
 ## Historical 2026-11-01 source review
 
