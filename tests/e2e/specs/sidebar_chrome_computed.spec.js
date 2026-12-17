@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { SAMPLE_REFINER_FORM, SAMPLE_REFINER_IMAGE_BASE64, buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
+import { SAMPLE_PNG_BASE64, SAMPLE_REFINER_FORM, SAMPLE_REFINER_IMAGE_BASE64, buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
 import { NAV_TOKENS, gradientStops } from '../../frontend/unit/support/sidebar_nav_model.js';
 
 // Computed-style checks for the sidebar chrome: the title bar, the tab track and its navigation keys, the disclosure
@@ -983,5 +983,173 @@ test.describe('Sidebar chrome, computed styles', () => {
       expect(Math.abs(data.plan.run.rect.right - data.plan.contentRight)).toBeLessThanOrEqual(1);
       expect(data.overflow).toBeLessThanOrEqual(1);
     });
+  }
+
+  // PNG Info, board 03 frame A. The window is 1280 px wide at every sidebar width, so only the sidebar's own width decides.
+  for (const width of [373, 560, 600, 800]) {
+    for (const theme of THEMES) {
+      test(`PNG Info at ${width}px (${theme}): title block, two equal 340px columns, centred drop zone stack, status chip; then stacked prompt cards and the Parameters grid`, async ({ page }) => {
+        await openBoardPage(page, { fixture: 'png-info', width, theme });
+        const read = () => page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element, pseudo) => getComputedStyle(element, pseudo);
+          const page = document.querySelector('.openclaw-pnginfo-page');
+          const head = page.querySelector('.openclaw-pnginfo-head');
+          const title = head.querySelector('h2.openclaw-page-title');
+          const description = head.querySelector('.openclaw-note');
+          const zone = document.querySelector('#pnginfo-dropzone');
+          const card = document.querySelector('.openclaw-pnginfo-preview-card');
+          const icon = zone.querySelector(':scope > svg');
+          const zoneTitle = zone.querySelector('.openclaw-pnginfo-dropzone-title');
+          const hint = zone.querySelector('.openclaw-pnginfo-dropzone-copy');
+          const choose = zone.querySelector('#pnginfo-select-btn');
+          const status = document.querySelector('#pnginfo-status');
+          const label = card.querySelector('.openclaw-section-header');
+          const cardStyle = style(card);
+          const zoneRect = rect(zone);
+          const stack = [icon, zoneTitle, hint, choose].map(rect);
+          const scroll = document.querySelector('.openclaw-scroll-area');
+          return {
+            head: { titleSize: style(title).fontSize, titleWeight: style(title).fontWeight, titleLine: style(title).lineHeight, descSize: style(description).fontSize, descLine: style(description).lineHeight, descColor: style(description).color, descBackground: style(description).backgroundColor, gap: rect(description).top - rect(title).bottom, toColumns: rect(zone).top - rect(description).bottom },
+            zone: { rect: zoneRect, background: style(zone).backgroundColor, border: style(zone).borderTopWidth, shadow: style(zone).boxShadow, titleSize: style(zoneTitle).fontSize, titleWeight: style(zoneTitle).fontWeight, hintSize: style(hint).fontSize, hintColor: style(hint).color, iconSize: [rect(icon).width, rect(icon).height], iconColor: style(icon).color },
+            centres: stack.map((box) => box.left + box.width / 2 - (zoneRect.left + zoneRect.width / 2)),
+            stackOrder: stack.map((box) => box.top),
+            stackGaps: [stack[1].top - stack[0].bottom, stack[2].top - stack[1].bottom, stack[3].top - stack[2].bottom],
+            verticalSlack: [stack[0].top - zoneRect.top, zoneRect.bottom - stack[3].bottom],
+            choose: { height: rect(choose).height, face: style(choose).backgroundImage },
+            card: { rect: rect(card), padding: cardStyle.paddingTop, gap: cardStyle.rowGap, radius: cardStyle.borderTopLeftRadius },
+            status: { text: status.textContent, rect: rect(status), height: rect(status).height, color: style(status).color, dot: style(status, '::before').width },
+            label: { text: label.textContent, left: rect(label).left, size: style(label).fontSize, weight: style(label).fontWeight },
+            contentRight: rect(card).right - parseFloat(cardStyle.paddingRight),
+            contentLeft: rect(card).left + parseFloat(cardStyle.paddingLeft),
+            overflow: scroll.scrollWidth - scroll.clientWidth,
+          };
+        });
+        const idle = await read();
+        expect(idle.head).toMatchObject({ titleSize: '17px', titleWeight: '600', titleLine: '22px', descSize: '13px', descLine: '18px', descBackground: 'rgba(0, 0, 0, 0)' });
+        expect(idle.head.descColor).toBe(theme === 'dark' ? 'rgb(195, 198, 207)' : 'rgb(74, 77, 85)');
+        expect(idle.head.gap).toBeCloseTo(4, 0);
+        expect(idle.head.toColumns).toBeCloseTo(16, 0);
+        // Two equal columns of 340px, 12px apart, on one row.
+        expect(idle.zone.rect.height).toBeCloseTo(340, 0);
+        expect(idle.card.rect.height).toBeCloseTo(340, 0);
+        expect(Math.abs(idle.zone.rect.width - idle.card.rect.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(idle.zone.rect.top - idle.card.rect.top)).toBeLessThanOrEqual(1);
+        expect(idle.card.rect.left - idle.zone.rect.right).toBeCloseTo(12, 0);
+        // The drop zone is a well with a hairline ring (no dashed border) and a centred stack ending in the primary button.
+        expect(idle.zone.background).toBe(theme === 'dark' ? 'rgb(16, 17, 20)' : 'rgb(255, 255, 255)');
+        expect(idle.zone.border).toBe('0px');
+        expect(idle.zone.shadow).toContain(theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.16)');
+        expect(idle.zone.iconSize).toEqual([28, 28]);
+        expect(idle.zone.titleSize).toBe('14px');
+        expect(idle.zone.titleWeight).toBe('600');
+        expect(idle.zone.hintSize).toBe('12px');
+        for (const offset of idle.centres) expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+        expect(idle.stackOrder).toEqual([...idle.stackOrder].sort((left, right) => left - right));
+        expect(idle.stackGaps[0]).toBeCloseTo(10, 0);
+        expect(idle.stackGaps[1]).toBeCloseTo(10, 0);
+        expect(idle.stackGaps[2]).toBeCloseTo(10, 0);
+        expect(Math.abs(idle.verticalSlack[0] - idle.verticalSlack[1])).toBeLessThanOrEqual(2);
+        expect(idle.choose.height).toBeCloseTo(32, 0);
+        expect(rgbStops(idle.choose.face)).toEqual(['#2c6ceb', '#1b52c9'].map(hexToRgb));
+        // The Preview header: label at the left, the status chip at the right edge of the card content.
+        expect(idle.card.padding).toBe('16px');
+        expect(idle.card.gap).toBe('12px');
+        expect(idle.card.radius).toBe('12px');
+        expect(idle.label).toMatchObject({ text: 'Preview', size: '12px', weight: '500' });
+        expect(Math.abs(idle.label.left - idle.contentLeft)).toBeLessThanOrEqual(1);
+        expect(idle.status.text).toBe('Idle');
+        expect(idle.status.height).toBeCloseTo(20, 0);
+        expect(Math.abs(idle.status.rect.right - idle.contentRight)).toBeLessThanOrEqual(1);
+        expect(idle.status.dot).toBe('6px');
+        expect(idle.overflow).toBeLessThanOrEqual(1);
+
+        await page.evaluate((base64) => {
+          const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+          const file = new File([bytes], 'sample.png', { type: 'image/png' });
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          document.querySelector('#pnginfo-dropzone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        }, SAMPLE_PNG_BASE64);
+        await expect(page.locator('#pnginfo-status')).toHaveText('Metadata ready');
+        await expect(page.locator('#pnginfo-preview-image')).toBeVisible();
+        const done = await page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element) => getComputedStyle(element);
+          const status = document.querySelector('#pnginfo-status');
+          const card = document.querySelector('.openclaw-pnginfo-preview-card');
+          const image = document.querySelector('#pnginfo-preview-image');
+          const prompts = [...document.querySelectorAll('#pnginfo-positive > .openclaw-card, #pnginfo-negative > .openclaw-card')];
+          const promptData = prompts.map((promptCard) => {
+            const copy = promptCard.querySelector('.openclaw-pnginfo-card-header > .openclaw-btn');
+            const pre = promptCard.querySelector('.openclaw-pnginfo-pre');
+            const label = promptCard.querySelector('.openclaw-section-header');
+            return { rect: rect(promptCard), padding: style(promptCard).paddingTop, gap: style(promptCard).rowGap, copy: { text: copy.textContent, rect: rect(copy), color: style(copy).color, height: rect(copy).height }, label: { text: label.textContent, left: rect(label).left }, pre: { size: style(pre).fontSize, line: style(pre).lineHeight, family: style(pre).fontFamily, radius: style(pre).borderTopLeftRadius, padding: style(pre).paddingTop, background: style(pre).backgroundColor, color: style(pre).color }, contentRight: rect(promptCard).right - parseFloat(style(promptCard).paddingRight), contentLeft: rect(promptCard).left + parseFloat(style(promptCard).paddingLeft) };
+          });
+          const summary = document.querySelector('#pnginfo-summary-card');
+          const grid = summary.querySelector('.openclaw-pnginfo-grid');
+          const keys = [...grid.querySelectorAll('.openclaw-pnginfo-grid-key')];
+          const values = [...grid.querySelectorAll('.openclaw-pnginfo-grid-value')];
+          const seed = values.find((node) => node.dataset.mono !== undefined);
+          const page = document.querySelector('.openclaw-pnginfo-page');
+          return {
+            status: { text: status.textContent, color: style(status).color, background: style(status).backgroundColor },
+            image: rect(image),
+            cardContent: { top: rect(card).top + parseFloat(style(card).paddingTop), bottom: rect(card).bottom - parseFloat(style(card).paddingBottom), left: rect(card).left + parseFloat(style(card).paddingLeft), right: rect(card).right - parseFloat(style(card).paddingRight) },
+            cardHeight: rect(card).height,
+            prompts: promptData,
+            pageContent: { left: rect(page).left, right: rect(page).right },
+            summary: { rect: rect(summary), padding: style(summary).paddingTop, label: summary.querySelector('.openclaw-section-header').textContent, columns: style(grid).gridTemplateColumns.split(' '), rowGap: style(grid).rowGap, keyLefts: keys.map((node) => Math.round(rect(node).left)), valueLefts: values.map((node) => Math.round(rect(node).left)), keyColor: style(keys[0]).color, valueColor: style(values[0]).color, seedFamily: seed ? style(seed).fontFamily : null, seedText: seed ? seed.textContent : null, rowTops: keys.map((node) => Math.round(rect(node).top)) },
+          };
+        });
+        expect(done.status.text).toBe('Metadata ready');
+        expect(done.status.color).toBe(theme === 'dark' ? 'rgb(62, 207, 142)' : done.status.color);
+        expect(done.status.background).not.toBe('rgba(0, 0, 0, 0)');
+        // The loaded image fills the card below the header and never grows the card past its 340px.
+        expect(done.cardHeight).toBeCloseTo(340, 0);
+        expect(done.image.top).toBeGreaterThanOrEqual(done.cardContent.top);
+        expect(done.image.bottom).toBeLessThanOrEqual(done.cardContent.bottom + 1);
+        expect(done.image.left).toBeGreaterThanOrEqual(done.cardContent.left - 1);
+        expect(done.image.right).toBeLessThanOrEqual(done.cardContent.right + 1);
+        // Prompt and Negative prompt: full-width cards stacked 12px apart, label left and Copy at the right edge.
+        expect(done.prompts).toHaveLength(2);
+        const [positive, negative] = done.prompts;
+        expect(positive.label.text).toBe('Prompt');
+        expect(negative.label.text).toBe('Negative Prompt');
+        expect(negative.rect.top - positive.rect.bottom).toBeCloseTo(12, 0);
+        for (const promptCard of done.prompts) {
+          expect(Math.abs(promptCard.rect.width - done.pageContent.right + done.pageContent.left)).toBeLessThanOrEqual(1);
+          expect(promptCard.padding).toBe('16px');
+          expect(promptCard.gap).toBe('12px');
+          expect(promptCard.copy.text).toBe('Copy');
+          expect(promptCard.copy.height).toBeCloseTo(28, 0);
+          expect(promptCard.copy.color).toBe(theme === 'dark' ? 'rgb(141, 188, 255)' : 'rgb(26, 86, 196)');
+          expect(Math.abs(promptCard.copy.rect.right - promptCard.contentRight)).toBeLessThanOrEqual(1);
+          expect(Math.abs(promptCard.label.left - promptCard.contentLeft)).toBeLessThanOrEqual(1);
+          expect(promptCard.pre).toMatchObject({ size: '12px', line: '18px', radius: '9px', padding: '12px' });
+          expect(promptCard.pre.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+        }
+        // Parameters: a 120px key column, the values start 120px after the keys, 8px between rows, Seed in monospace.
+        expect(done.summary.label).toBe('Parameters');
+        expect(done.summary.padding).toBe('16px');
+        expect(done.summary.columns[0]).toBe('120px');
+        expect(done.summary.rowGap).toBe('8px');
+        expect(new Set(done.summary.keyLefts).size).toBe(1);
+        expect(new Set(done.summary.valueLefts).size).toBe(1);
+        expect(done.summary.valueLefts[0] - done.summary.keyLefts[0]).toBe(120);
+        expect(done.summary.seedText).toBe('1284503371');
+        expect(done.summary.seedFamily.toLowerCase()).toMatch(/mono|consolas|courier/);
+        expect(done.summary.keyColor).toBe(theme === 'dark' ? 'rgb(154, 158, 169)' : 'rgb(85, 89, 98)');
+        for (let index = 1; index < done.summary.rowTops.length; index += 1) {
+          expect(done.summary.rowTops[index]).toBeGreaterThan(done.summary.rowTops[index - 1]);
+        }
+      });
+    }
   }
 });

@@ -1,4 +1,5 @@
 import { openclawApi } from "../openclaw_api.js";
+import { createUploadIcon } from "../openclaw_icons.js";
 import { clearError, copyToClipboard, showError } from "../openclaw_utils.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 
@@ -121,9 +122,9 @@ function renderPromptBlock(title, value, actionId) {
         : "";
     const emptyState = value ? "" : '<div class="openclaw-empty-state">No value detected.</div>';
     return `
-        <div class="openclaw-card">
+        <div class="openclaw-card openclaw-pnginfo-card">
             <div class="openclaw-pnginfo-card-header">
-                <div class="openclaw-section-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">${escapeHtml(title)}</div>
+                <div class="openclaw-section-header">${escapeHtml(title)}</div>
                 ${copyButton}
             </div>
             ${value
@@ -143,7 +144,7 @@ function renderSummaryGrid(rows) {
             ${rows.map(([key, value]) => `
                 <div class="openclaw-pnginfo-grid-row">
                     <div class="openclaw-pnginfo-grid-key">${escapeHtml(humanizeLabel(key))}</div>
-                    <div class="openclaw-pnginfo-grid-value">${escapeHtml(String(value))}</div>
+                    <div class="openclaw-pnginfo-grid-value"${key === "Seed" ? " data-mono" : ""}>${escapeHtml(String(value))}</div>
                 </div>
             `).join("")}
         </div>
@@ -157,9 +158,9 @@ function renderRawBlocks(items) {
     }
 
     return entries.map(([key, value]) => `
-        <div class="openclaw-card">
+        <div class="openclaw-card openclaw-pnginfo-card">
             <div class="openclaw-pnginfo-card-header">
-                <div class="openclaw-section-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">${escapeHtml(humanizeLabel(key))}</div>
+                <div class="openclaw-section-header">${escapeHtml(humanizeLabel(key))}</div>
             </div>
             <pre class="openclaw-pnginfo-pre">${escapeHtml(formatMetadataValue(value))}</pre>
         </div>
@@ -175,8 +176,13 @@ export const PngInfoTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
-                    <div class="openclaw-card">
-                        <h2 class="openclaw-page-title">PNG Info</h2>
+                    <div class="openclaw-pnginfo-page">
+                        <div class="openclaw-pnginfo-head">
+                            <h2 class="openclaw-page-title">PNG Info</h2>
+                            <div class="openclaw-note">
+                                Read-only metadata inspection only. This tab does not send prompt data into other tabs or workflows.
+                            </div>
+                        </div>
                         <div class="openclaw-error-box" style="display:none"></div>
                         <div class="openclaw-pnginfo-top">
                             <div id="pnginfo-dropzone" class="openclaw-pnginfo-dropzone" tabindex="0" role="button" aria-label="PNG Info dropzone">
@@ -184,20 +190,17 @@ export const PngInfoTab = {
                                 <div class="openclaw-pnginfo-dropzone-title">Drop an image here</div>
                                 <div class="openclaw-pnginfo-dropzone-copy">Click to browse, or focus this panel and paste an image.</div>
                                 <div class="openclaw-pnginfo-dropzone-actions">
-                                    <button type="button" id="pnginfo-select-btn" class="openclaw-btn openclaw-btn-sm openclaw-btn-primary">Choose Image</button>
+                                    <button type="button" id="pnginfo-select-btn" class="openclaw-btn openclaw-btn-primary">Choose Image</button>
                                 </div>
                             </div>
                             <div class="openclaw-card openclaw-pnginfo-preview-card">
                                 <div class="openclaw-pnginfo-card-header">
-                                    <div class="openclaw-section-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">Preview</div>
+                                    <div class="openclaw-section-header">Preview</div>
                                     <div id="pnginfo-status" class="openclaw-status">Idle</div>
                                 </div>
                                 <div id="pnginfo-preview-empty" class="openclaw-empty-state">No image loaded yet.</div>
                                 <img id="pnginfo-preview-image" class="openclaw-pnginfo-preview-image" alt="PNG Info preview" style="display:none" />
                             </div>
-                        </div>
-                        <div class="openclaw-note">
-                            Read-only metadata inspection only. This tab does not send prompt data into other tabs or workflows.
                         </div>
                     </div>
                     <div id="pnginfo-empty-state" class="openclaw-empty-state">
@@ -208,7 +211,7 @@ export const PngInfoTab = {
                             <div id="pnginfo-positive"></div>
                             <div id="pnginfo-negative"></div>
                         </div>
-                        <div id="pnginfo-summary-card" class="openclaw-card"></div>
+                        <div id="pnginfo-summary-card" class="openclaw-card openclaw-pnginfo-card"></div>
                         <div>
                             <div class="openclaw-section-header">Raw Metadata</div>
                             <div id="pnginfo-raw" class="openclaw-split-v"></div>
@@ -232,6 +235,9 @@ export const PngInfoTab = {
             negative: container.querySelector("#pnginfo-negative"),
             raw: container.querySelector("#pnginfo-raw"),
         };
+
+        // The upload arrow is decorative; the drop zone's own label names it. It sits before the title in the stack.
+        ui.dropzone.insertBefore(createUploadIcon(28), ui.dropzone.querySelector(".openclaw-pnginfo-dropzone-title"));
 
         const state = {
             previewUrl: "",
@@ -260,7 +266,8 @@ export const PngInfoTab = {
             } else {
                 ui.previewImage.removeAttribute("src");
                 ui.previewImage.style.display = "none";
-                ui.previewEmpty.style.display = "block";
+                // IMPORTANT: clear the inline display so the picture slot keeps the flex layout the sheet gives it.
+                ui.previewEmpty.style.display = "";
             }
         };
 
@@ -272,11 +279,11 @@ export const PngInfoTab = {
 
             ui.summary.innerHTML = `
                 <div class="openclaw-pnginfo-card-header">
-                    <div class="openclaw-section-header" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">Generation Summary</div>
+                    <div class="openclaw-section-header">Parameters</div>
                     <span class="openclaw-pnginfo-source-badge openclaw-pnginfo-source-${escapeHtml(result?.source || "unknown")}">${escapeHtml((result?.source || "unknown").toUpperCase())}</span>
                 </div>
                 ${result?.info
-                    ? `<div class="openclaw-note" style="margin-top:4px;">${escapeHtml(result.info)}</div>`
+                    ? `<div class="openclaw-note">${escapeHtml(result.info)}</div>`
                     : ""}
                 ${renderSummaryGrid(rows)}
             `;

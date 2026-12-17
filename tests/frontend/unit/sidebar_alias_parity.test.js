@@ -23,9 +23,9 @@ const CORE_ONLY_CLASSES = [
     "notification-message", "notification-meta", "notification-panel", "notification-panel-header",
     "notification-panel-subtitle", "notification-panel-title", "notification-severity", "notification-source",
     "notification-success", "notification-time", "notification-toggle", "notification-warning",
-    "pnginfo-card-header", "pnginfo-dropzone", "pnginfo-dropzone-actions", "pnginfo-dropzone-copy",
-    "pnginfo-dropzone-title", "pnginfo-grid", "pnginfo-grid-key", "pnginfo-grid-row", "pnginfo-grid-value",
-    "pnginfo-pre", "pnginfo-pre-prompt", "pnginfo-preview-card", "pnginfo-preview-image", "pnginfo-prompts",
+    "pnginfo-card", "pnginfo-card-header", "pnginfo-dropzone", "pnginfo-dropzone-actions", "pnginfo-dropzone-copy",
+    "pnginfo-dropzone-title", "pnginfo-grid", "pnginfo-grid-key", "pnginfo-grid-row", "pnginfo-grid-value", "pnginfo-head",
+    "pnginfo-page", "pnginfo-pre", "pnginfo-pre-prompt", "pnginfo-preview-card", "pnginfo-preview-image", "pnginfo-prompts",
     "pnginfo-source-a1111", "pnginfo-source-badge", "pnginfo-source-comfyui", "pnginfo-source-unknown", "pnginfo-top",
 ];
 
@@ -150,7 +150,7 @@ describe("sidebar alias parity: the shipped sheets", () => {
     it("parses real sheets (a broken scan must not pass)", () => {
         expect(parseCssRules(coreText).length).toBeGreaterThan(150);
         expect(parseCssRules(legacyText).length).toBeGreaterThan(120);
-        expect(CORE_ONLY_CLASSES).toHaveLength(42);
+        expect(CORE_ONLY_CLASSES).toHaveLength(45);
     });
 
     it("keeps the legacy sheet a faithful mirror of the core sheet", () => {

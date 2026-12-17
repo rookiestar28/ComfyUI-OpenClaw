@@ -1784,60 +1784,106 @@ input[type="file"].openclaw-input {
     background: var(--openclaw-surface-2);
 }
 
+/* PNG Info (board 03): a plain page column; the two blocks side by side are equal and 340 px tall at every width. */
+.openclaw-pnginfo-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.openclaw-pnginfo-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.openclaw-pnginfo-head > .openclaw-note {
+    padding: 0;
+    background: none;
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    color: var(--openclaw-text-2);
+}
+.openclaw-pnginfo-card {
+    padding: 16px;
+    gap: 12px;
+}
 .openclaw-pnginfo-top {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
-    gap: var(--openclaw-space-md);
-    margin-top: var(--openclaw-space-sm);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0;
 }
 
 .openclaw-pnginfo-dropzone {
-    min-height: 220px;
-    border: 1px dashed var(--openclaw-accent-ink);
+    box-sizing: border-box;
+    height: 340px;
+    border: 0;
     border-radius: 12px;
-    padding: var(--openclaw-space-lg);
+    padding: 16px;
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: var(--openclaw-space-sm);
-    background: var(--openclaw-surface-2);
+    gap: 10px;
+    text-align: center;
+    background: var(--openclaw-well);
+    box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
     cursor: pointer;
     outline: none;
-    transition: border-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+    transition: box-shadow 0.12s ease;
+}
+.openclaw-pnginfo-dropzone > svg {
+    color: var(--openclaw-text-3);
 }
 
 .openclaw-pnginfo-dropzone:hover,
 .openclaw-pnginfo-dropzone:focus-visible,
 .openclaw-pnginfo-dropzone.is-dragover {
-    border-style: solid;
-    box-shadow: var(--openclaw-shadow-card);
-    transform: translateY(-1px);
+    box-shadow: inset 0 0 0 1.5px var(--openclaw-accent-ink);
 }
 
 .openclaw-pnginfo-dropzone-title {
-    font-size: var(--openclaw-font-xl);
+    font-size: var(--openclaw-font-lg);
+    line-height: 20px;
     font-weight: 600;
     color: var(--openclaw-text-1);
 }
 
 .openclaw-pnginfo-dropzone-copy {
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
     color: var(--openclaw-text-2);
-    line-height: 1.45;
 }
 
 .openclaw-pnginfo-dropzone-actions {
     display: flex;
-    gap: var(--openclaw-space-sm);
-    margin-top: var(--openclaw-space-xs);
+    justify-content: center;
 }
 
 .openclaw-pnginfo-preview-card {
-    min-height: 220px;
+    box-sizing: border-box;
+    height: 340px;
+    padding: 16px;
+    gap: 12px;
+}
+/* The empty preview is a quiet picture slot of the same size the loaded image takes. */
+.openclaw-pnginfo-preview-card > .openclaw-empty-state {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: var(--openclaw-surface-2);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
 }
 
 .openclaw-pnginfo-preview-image {
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    max-height: 320px;
     object-fit: contain;
     border-radius: 9px;
     background: var(--openclaw-surface-2);
@@ -1850,6 +1896,45 @@ input[type="file"].openclaw-input {
     justify-content: space-between;
     gap: var(--openclaw-space-sm);
     flex-wrap: wrap;
+}
+.openclaw-pnginfo-card-header > .openclaw-section-header {
+    margin: 0;
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+/* The status is a chip at the right of the Preview header; the tone follows the state class the code sets. */
+.openclaw-pnginfo-card-header > .openclaw-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 0;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: var(--openclaw-font-xs);
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    color: var(--openclaw-text-2);
+    background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
+}
+.openclaw-pnginfo-card-header > .openclaw-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: currentColor;
+}
+.openclaw-pnginfo-card-header > .openclaw-status.ok {
+    color: var(--openclaw-tone-ok-on-tint);
+    background: color-mix(in srgb, var(--openclaw-tone-ok) var(--openclaw-tint), transparent);
+}
+.openclaw-pnginfo-card-header > .openclaw-status.error {
+    color: var(--openclaw-tone-error-on-tint);
+    background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint), transparent);
+}
+.openclaw-pnginfo-card-header > .openclaw-btn {
+    color: var(--openclaw-accent-ink-raised);
 }
 
 .openclaw-pnginfo-source-badge {
@@ -1879,30 +1964,30 @@ input[type="file"].openclaw-input {
     color: var(--openclaw-text-2);
 }
 
+/* The Parameters grid: a 120 px key column and the value column; the row wrappers only group, they draw nothing. */
 .openclaw-pnginfo-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--openclaw-space-sm);
+    grid-template-columns: 120px minmax(0, 1fr);
+    row-gap: 8px;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
 }
 
 .openclaw-pnginfo-grid-row {
-    background: var(--openclaw-surface-2);
-    border: 0;
-    border-radius: 9px;
-    padding: var(--openclaw-space-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: contents;
 }
 
 .openclaw-pnginfo-grid-key {
-    font-size: var(--openclaw-font-xs);
     color: var(--openclaw-text-3);
 }
 
 .openclaw-pnginfo-grid-value {
-    color: var(--openclaw-color-fg);
+    min-width: 0;
+    color: var(--openclaw-text-1);
     word-break: break-word;
+}
+.openclaw-pnginfo-grid-value[data-mono] {
+    font-family: var(--openclaw-font-mono);
 }
 
 .openclaw-pnginfo-pre {
@@ -1911,26 +1996,25 @@ input[type="file"].openclaw-input {
     word-break: break-word;
     font-family: var(--openclaw-font-mono);
     font-size: var(--openclaw-font-sm);
-    line-height: 1.45;
+    line-height: 18px;
+    color: var(--openclaw-text-1);
     background: var(--openclaw-well);
     border: 0;
-    border-radius: 7px;
+    border-radius: 9px;
     box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
-    padding: var(--openclaw-space-md);
+    padding: 12px;
     max-height: 420px;
     overflow: auto;
 }
 
 .openclaw-pnginfo-pre-prompt {
-    min-height: 120px;
+    min-height: 0;
 }
 
-@media (max-width: 960px) {
-    .openclaw-pnginfo-top,
-    .openclaw-pnginfo-grid,
-    .openclaw-pnginfo-prompts {
-        grid-template-columns: 1fr;
-    }
+/* The Prompt and Negative prompt cards stack in one column, as the board draws them. */
+.openclaw-pnginfo-prompts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
 }
 
 .openclaw-error-box {

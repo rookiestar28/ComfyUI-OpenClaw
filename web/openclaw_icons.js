@@ -98,6 +98,13 @@ export function createCompassIcon(size = 16) {
     return icon;
 }
 
+/** A decorative upload arrow for the PNG Info drop zone; the zone that holds it carries the accessible name. */
+export function createUploadIcon(size = 28) {
+    const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false", "stroke-width": "1.6" });
+    icon.appendChild(svgElement("path", { d: "M12 16V4M7 9l5-5 5 5M5 20h14" }));
+    return icon;
+}
+
 /** A decorative clockwise arrow for refresh buttons; the button that holds it carries the label. */
 export function createRefreshIcon(size = 14) {
     const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false" });
