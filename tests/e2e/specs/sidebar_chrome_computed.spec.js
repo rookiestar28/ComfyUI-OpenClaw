@@ -648,6 +648,22 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(data.name).toBe('Remove');
   });
 
+  test('The running spinner is a 17 px ring with a 2 px stroke, centred in its 20 px box (board 07 :60)', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'refiner', width: 560, theme: 'dark' });
+    await page.locator('#refiner-loading').waitFor({ state: 'attached' });
+    const data = await page.evaluate(() => {
+      document.querySelector('#refiner-loading').style.display = 'block';
+      const ring = document.querySelector('#refiner-loading .openclaw-progress-ring');
+      const style = getComputedStyle(ring);
+      const box = ring.getBoundingClientRect();
+      return { width: box.width, height: box.height, stroke: style.borderTopWidth, margin: style.marginTop };
+    });
+    expect(data.width).toBeCloseTo(17, 0);
+    expect(data.height).toBeCloseTo(17, 0);
+    expect(data.stroke).toBe('2px');
+    expect(data.margin).toBe('1.5px');
+  });
+
   for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
     test(`Refiner wells follow the board type at ${width}px (${theme}): goal well in the page font at 12/16, mono wells 12/18, fixed, preview in the secondary ink`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'refiner', width, theme });

@@ -218,11 +218,13 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(head.get("gap")).toBe("12px");
         });
 
-        it("the ring is 20 px with a faint track and an accent arc that turns", () => {
+        it("the ring is 17 px (2 px stroke, 12 % track) centred in its 20 px box, with an accent arc that turns", () => {
+            // Board Planner :60: a 24-unit viewBox drawn at 20 px, circle r 9 / stroke 2.5 = a 17.1 px ring with a 2.08 px stroke.
             const ring = declarationsOf(rules, `.${prefix}-progress-ring`);
-            expect(ring.get("width")).toBe("20px");
-            expect(ring.get("height")).toBe("20px");
-            expect(ring.get("border")).toBe(`2.5px solid ${token("line-strong")}`);
+            expect(ring.get("width")).toBe("17px");
+            expect(ring.get("height")).toBe("17px");
+            expect(ring.get("margin")).toBe("1.5px");
+            expect(ring.get("border")).toBe(`2px solid color-mix(in srgb, ${token("text-1")} 12%, transparent)`);
             expect(ring.get("border-top-color")).toBe(token("accent-ink"));
             expect(ring.get("border-radius")).toBe("50%");
             expect(ring.get("animation")).toBe("spin 1s linear infinite");

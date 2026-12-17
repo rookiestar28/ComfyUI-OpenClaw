@@ -375,6 +375,9 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(dot.get("height")).toBe("8px");
             expect(dot.get("border-radius")).toBe("4px");
             expect(dot.get("background")).toBe("currentColor");
+            // Board Explorer :89: the dot takes the tone colour itself while the text takes the on-tint ink.
+            expect(declarationsOf(rules, `.${prefix}-preflight-verdict-ok .${prefix}-preflight-dot`).get("background")).toBe(token("tone-ok"));
+            expect(declarationsOf(rules, `.${prefix}-preflight-verdict-error .${prefix}-preflight-dot`).get("background")).toBe(token("tone-error"));
         });
 
         it("sections are 6 px columns with a 12/16/600 heading, 12/18 lists indented 16 px and a small monospace hint", () => {

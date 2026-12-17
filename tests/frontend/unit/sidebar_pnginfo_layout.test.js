@@ -115,6 +115,9 @@ describe("PNG Info markup", () => {
             const header = card.firstElementChild;
             expect(header.classList.contains("openclaw-pnginfo-card-header")).toBe(true);
             expect(header.lastElementChild.textContent).toBe("Copy");
+            // Board 03 :85/:89: Copy is the 32 px secondary button, not the small one.
+            expect(header.lastElementChild.classList.contains("openclaw-btn-sm")).toBe(false);
+            expect(header.lastElementChild.classList.contains("openclaw-btn")).toBe(true);
             expect(header.querySelector(".openclaw-section-header[style]")).toBeNull();
         }
         expect(cards.map((card) => card.querySelector(".openclaw-section-header").textContent)).toEqual(["Prompt", "Negative Prompt"]);

@@ -28,7 +28,8 @@ describe("Alerts popover rules (core sheet)", () => {
         expect(panel.get("position")).toBe("absolute");
         expect(panel.get("top")).toBe("var(--openclaw-popover-top, 120px)");
         expect(panel.get("right")).toBe("16px");
-        expect(panel.get("width")).toBe("min(364px, calc(100% - 32px))");
+        // Board 03 :128: 340 wide at the right, with the viewport guard kept for the 312 px host minimum.
+        expect(panel.get("width")).toBe("min(340px, calc(100% - 32px))");
         expect(panel.get("box-sizing")).toBe("border-box");
         expect(panel.get("z-index")).toBe("20");
         expect(panel.get("max-height")).toBe("min(420px, calc(100% - 120px))");
@@ -41,9 +42,9 @@ describe("Alerts popover rules (core sheet)", () => {
         const panel = declarationsOf(".openclaw-notification-panel");
         expect(panel.get("border-radius")).toBe("14px");
         expect(panel.get("background")).toBe("var(--openclaw-surface-1)");
-        expect(panel.get("border")).toBe("1px solid var(--openclaw-line)");
+        expect(panel.get("border")).toBe("0");
         expect(panel.get("box-shadow")).toBe("var(--openclaw-shadow-modal)");
-        expect(panel.get("padding")).toBe("14px 16px");
+        expect(panel.get("padding")).toBe("12px");
         expect(panel.has("border-bottom")).toBe(false);
     });
 

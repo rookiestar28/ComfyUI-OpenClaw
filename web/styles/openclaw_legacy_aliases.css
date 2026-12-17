@@ -1403,9 +1403,10 @@
 .moltbot-progress-ring {
     box-sizing: border-box;
     flex: none;
-    width: 20px;
-    height: 20px;
-    border: 2.5px solid var(--moltbot-line-strong);
+    width: 17px;
+    height: 17px;
+    margin: 1.5px;
+    border: 2px solid color-mix(in srgb, var(--moltbot-text-1) 12%, transparent);
     border-top-color: var(--moltbot-accent-ink);
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -2603,6 +2604,12 @@ input[type="file"].moltbot-input {
     height: 8px;
     border-radius: 4px;
     background: currentColor;
+}
+.moltbot-preflight-verdict-ok .moltbot-preflight-dot {
+    background: var(--moltbot-tone-ok);
+}
+.moltbot-preflight-verdict-error .moltbot-preflight-dot {
+    background: var(--moltbot-tone-error);
 }
 .moltbot-preflight-section {
     display: flex;

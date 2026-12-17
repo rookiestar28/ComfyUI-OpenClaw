@@ -387,16 +387,16 @@
     position: absolute;
     top: var(--openclaw-popover-top, 120px);
     right: 16px;
-    width: min(364px, calc(100% - 32px));
+    width: min(340px, calc(100% - 32px));
     box-sizing: border-box;
     z-index: 20;
     max-height: min(420px, calc(100% - 120px));
     overflow-y: auto;
-    border: 1px solid var(--openclaw-line);
+    border: 0;
     border-radius: 14px;
     background: var(--openclaw-surface-1);
     box-shadow: var(--openclaw-shadow-modal);
-    padding: 14px 16px;
+    padding: 12px;
 }
 
 .openclaw-notification-panel-header {
@@ -1641,9 +1641,10 @@
 .openclaw-progress-ring {
     box-sizing: border-box;
     flex: none;
-    width: 20px;
-    height: 20px;
-    border: 2.5px solid var(--openclaw-line-strong);
+    width: 17px;
+    height: 17px;
+    margin: 1.5px;
+    border: 2px solid color-mix(in srgb, var(--openclaw-text-1) 12%, transparent);
     border-top-color: var(--openclaw-accent-ink);
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -3141,6 +3142,12 @@ input[type="file"].openclaw-input {
     height: 8px;
     border-radius: 4px;
     background: currentColor;
+}
+.openclaw-preflight-verdict-ok .openclaw-preflight-dot {
+    background: var(--openclaw-tone-ok);
+}
+.openclaw-preflight-verdict-error .openclaw-preflight-dot {
+    background: var(--openclaw-tone-error);
 }
 .openclaw-preflight-section {
     display: flex;
