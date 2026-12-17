@@ -259,7 +259,7 @@ const FLOATING_RULES = [
     {
         selector: ".openclaw-floating-close:focus-visible",
         media: "",
-        expected: { outline: "2px solid var(--openclaw-accent)", "outline-offset": "2px" },
+        expected: { outline: "2px solid var(--openclaw-accent)", "outline-offset": "2px", color: "var(--openclaw-text-1)" },
     },
     {
         selector: ".openclaw-floating-content",

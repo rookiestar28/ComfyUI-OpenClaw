@@ -2144,6 +2144,7 @@ input[type="file"].moltbot-input {
 .moltbot-floating-close:focus-visible {
     outline: 2px solid var(--moltbot-accent);
     outline-offset: 2px;
+    color: var(--moltbot-text-1);
 }
 .moltbot-floating-content {
     flex: 1;
