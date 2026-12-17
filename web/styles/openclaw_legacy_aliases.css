@@ -70,6 +70,7 @@
     --moltbot-glass-fill: var(--openclaw-glass-fill, rgb(34 35 40 / 82%));
     --moltbot-glass-filter: var(--openclaw-glass-filter, blur(24px) saturate(180%));
     --moltbot-glass-shadow: var(--openclaw-glass-shadow, inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 24px rgba(0,0,0,.35));
+    --moltbot-glass-shadow-lift: var(--openclaw-glass-shadow-lift, inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), 0 18px 40px rgba(0,0,0,.5));
     --moltbot-glass-solid: var(--moltbot-surface-1);
     --moltbot-shadow-neutral-pressed: var(--openclaw-shadow-neutral-pressed, inset 0 2px 4px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5));
     --moltbot-shadow-primary: var(--openclaw-shadow-primary, inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 1px #133f9e, 0 2px 5px rgba(16,60,160,.45));
@@ -182,6 +183,7 @@
     --moltbot-glass-fill: rgb(250 250 252 / 80%);
     --moltbot-glass-filter: blur(24px) saturate(180%);
     --moltbot-glass-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.12);
+    --moltbot-glass-shadow-lift: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.12);
     --moltbot-glass-solid: var(--moltbot-surface-1);
     --moltbot-shadow-neutral-pressed: inset 0 2px 4px rgba(0,0,0,.18), 0 0 0 1px var(--moltbot-line-strong);
     --moltbot-shadow-primary: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px #164ab8, 0 2px 4px rgba(27,82,201,.35);
@@ -1329,7 +1331,8 @@
 /* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
    container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
    display value: the page script shows it with display flex and hides it with display none, and a display in this class
-   would make the closed dialog depend on specificity. The dialog is solid here; the glass material is a later pass. */
+   would make the closed dialog depend on specificity. The dialog takes the glass material of the capsule; it lives in the page,
+   never inside the capsule, so glass is never nested. */
 .moltbot-dialog-scrim {
     position: absolute;
     inset: 0;
@@ -1350,8 +1353,10 @@
     max-width: 496px;
     padding: 20px;
     border-radius: 16px;
-    background: var(--moltbot-surface-1);
-    box-shadow: var(--moltbot-shadow-modal);
+    background: var(--moltbot-glass-fill);
+    -webkit-backdrop-filter: var(--moltbot-glass-filter);
+    backdrop-filter: var(--moltbot-glass-filter);
+    box-shadow: var(--moltbot-glass-shadow-lift);
 }
 .moltbot-dialog-title {
     font-size: var(--moltbot-font-lg);

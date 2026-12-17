@@ -400,7 +400,7 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(declarationsOf(rules, `.${prefix}-library-page > .${prefix}-filter-row`).get("margin-top")).toBe("0");
         });
 
-        it("the scrim covers the sidebar, never the whole window, and the dialog floats in it as a solid popover", () => {
+        it("the scrim covers the sidebar, never the whole window, and the dialog floats in it as a glass popover", () => {
             const scrim = declarationsOf(rules, `.${prefix}-dialog-scrim`);
             expect(scrim.get("position")).toBe("absolute");
             expect(scrim.get("inset")).toBe("0");
@@ -416,8 +416,8 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(dialog.get("padding")).toBe("20px");
             expect(dialog.get("border-radius")).toBe("16px");
             expect(dialog.get("gap")).toBe("16px");
-            expect(dialog.get("background")).toBe(token("surface-1"));
-            expect(dialog.get("box-shadow")).toBe(token("shadow-modal"));
+            expect(dialog.get("background")).toBe(token("glass-fill"));
+            expect(dialog.get("box-shadow")).toBe(token("glass-shadow-lift"));
             const title = declarationsOf(rules, `.${prefix}-dialog-title`);
             expect(title.get("font-size")).toBe(token("font-lg"));
             expect(title.get("line-height")).toBe("20px");
