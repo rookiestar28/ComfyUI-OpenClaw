@@ -105,6 +105,13 @@ export function createUploadIcon(size = 28) {
     return icon;
 }
 
+/** A decorative package outline for the empty and loading states of the pack list; the text beside it carries the meaning. */
+export function createPackageIcon(size = 28) {
+    const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false", "stroke-width": "1.6" });
+    icon.appendChild(svgElement("path", { d: "M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8" }));
+    return icon;
+}
+
 const BANNER_ICON_ATTRIBUTES = { "aria-hidden": "true", focusable: "false", "stroke-width": "1.8" };
 
 /** Decorative 16 px severity icons for banners and error boxes; the message beside one carries the meaning. */

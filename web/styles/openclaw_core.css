@@ -1331,6 +1331,70 @@
     color: var(--openclaw-text-2);
 }
 
+/* Asset Packs (board 11): the installed packs are surface-2 blocks in one list card. Each block lists name with version,
+   description and author line, then an equal Export / Uninstall pair; the empty and loading states are one recessed well. */
+.openclaw-pack-list:empty {
+    display: none;
+}
+.openclaw-pack-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-pack-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.openclaw-pack-name {
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+    overflow-wrap: anywhere;
+}
+.openclaw-pack-version {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--openclaw-text-2);
+}
+.openclaw-pack-desc {
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+    overflow-wrap: anywhere;
+}
+.openclaw-pack-meta {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-3);
+    overflow-wrap: anywhere;
+}
+.openclaw-pack-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 180px;
+    border-radius: 10px;
+    background: var(--openclaw-well);
+    box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+    text-align: center;
+}
+.openclaw-pack-state > svg {
+    color: var(--openclaw-text-3);
+}
+
 /* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
    container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
    display value: the page script shows it with display flex and hides it with display none, and a display in this class

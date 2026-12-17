@@ -1845,4 +1845,130 @@ test.describe('Sidebar chrome, computed styles', () => {
       }
     }
   });
+
+  // Asset Packs, board 11. The window is 1280 px wide at every sidebar width.
+  test.describe('Packs', () => {
+    for (const width of [373, 560, 800]) {
+      for (const theme of THEMES) {
+        test(`Packs at ${width}px (${theme}): equal toolbar pair, one list card of item blocks and equal Export / Uninstall pairs`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'packs', width, theme });
+          await expect(page.locator('#pack-list .openclaw-pack-item')).toHaveCount(3);
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const area = document.querySelector('.openclaw-packs-page');
+            const areaStyle = style(area);
+            const contentLeft = rect(area).left + parseFloat(areaStyle.paddingLeft);
+            const contentRight = rect(area).right - parseFloat(areaStyle.paddingRight);
+            const title = area.querySelector('h2.openclaw-page-title');
+            const refresh = area.querySelector('#pack-refresh-btn');
+            const importButton = area.querySelector('#pack-import-btn');
+            const list = area.querySelector('#pack-list');
+            const listStyle = style(list);
+            const items = [...list.querySelectorAll('.openclaw-pack-item')];
+            const item = items[0];
+            const itemStyle = style(item);
+            const buttons = [...item.querySelectorAll('.openclaw-pack-actions > button')];
+            const itemData = (node) => ({
+              name: { size: style(node.querySelector('.openclaw-pack-name')).fontSize, weight: style(node.querySelector('.openclaw-pack-name')).fontWeight },
+              version: { size: style(node.querySelector('.openclaw-pack-version')).fontSize, weight: style(node.querySelector('.openclaw-pack-version')).fontWeight },
+              desc: { size: style(node.querySelector('.openclaw-pack-desc')).fontSize, line: style(node.querySelector('.openclaw-pack-desc')).lineHeight },
+              meta: { size: style(node.querySelector('.openclaw-pack-meta')).fontSize, line: style(node.querySelector('.openclaw-pack-meta')).lineHeight },
+            });
+            return {
+              media: window.matchMedia('(max-width: 820px)').matches,
+              titleFirst: area.firstElementChild === title,
+              contentLeft,
+              contentRight,
+              refresh: rect(refresh),
+              importButton: rect(importButton),
+              refreshFace: style(refresh).backgroundImage,
+              importFace: style(importButton).backgroundImage,
+              list: { rect: rect(list), padding: listStyle.paddingTop, gap: listStyle.rowGap, radius: listStyle.borderTopLeftRadius, background: listStyle.backgroundColor },
+              item: { padding: itemStyle.paddingTop, radius: itemStyle.borderTopLeftRadius, background: itemStyle.backgroundColor, rect: rect(item) },
+              first: itemData(item),
+              count: items.length,
+              tops: items.map((node) => rect(node).top),
+              buttons: buttons.map((button) => ({ label: button.textContent, rect: rect(button), face: style(button).backgroundImage })),
+              buttonsBottom: Math.max(...buttons.map((button) => rect(button).bottom)),
+              itemPaddingBottom: parseFloat(itemStyle.paddingBottom),
+            };
+          });
+          expect(data.media).toBe(false);
+          expect(data.titleFirst).toBe(true);
+          // Refresh and Import Pack are equal halves of the content width with the primary at the right.
+          expect(Math.abs(data.refresh.width - data.importButton.width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.refresh.top - data.importButton.top)).toBeLessThanOrEqual(1);
+          expect(data.importButton.left - data.refresh.right).toBeCloseTo(8, 0);
+          expect(Math.abs(data.refresh.left - data.contentLeft)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.importButton.right - data.contentRight)).toBeLessThanOrEqual(1);
+          expect(data.importFace).not.toBe(data.refreshFace);
+          // One list card holds the items as surface-2 blocks.
+          expect(Math.abs(data.list.rect.left - data.contentLeft)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.list.rect.right - data.contentRight)).toBeLessThanOrEqual(1);
+          expect(data.list).toMatchObject({ padding: '16px', gap: '12px', radius: '12px' });
+          expect(data.item).toMatchObject({ padding: '12px', radius: '10px' });
+          expect(data.item.background).not.toBe(data.list.background);
+          expect(data.first.name).toEqual({ size: '13px', weight: '600' });
+          expect(data.first.version).toEqual({ size: '11px', weight: '400' });
+          expect(data.first.desc).toEqual({ size: '12px', line: '16px' });
+          expect(data.first.meta).toEqual({ size: '11px', line: '14px' });
+          expect(data.count).toBe(3);
+          expect(data.tops[1] - data.tops[0]).toBeGreaterThan(0);
+          // Export and Uninstall are an equal pair at the bottom of the block, no primary.
+          expect(data.buttons.map((button) => button.label)).toEqual(['Export', 'Uninstall']);
+          expect(Math.abs(data.buttons[0].rect.width - data.buttons[1].rect.width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.buttons[0].rect.top - data.buttons[1].rect.top)).toBeLessThanOrEqual(1);
+          expect(data.buttons[1].rect.left - data.buttons[0].rect.right).toBeCloseTo(8, 0);
+          expect(data.buttons[0].rect.height).toBeCloseTo(32, 0);
+          expect(data.item.rect.bottom - data.buttonsBottom).toBeCloseTo(data.itemPaddingBottom, 0);
+        });
+
+        test(`Packs empty state at ${width}px (${theme}): one centred 180 px recessed well with a ring, a 28 px icon and the text 10 px below it`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'packs-importing', width, theme });
+          await expect(page.getByText('No packs installed.')).toBeVisible();
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const list = document.querySelector('#pack-list');
+            const listStyle = style(list);
+            const state = list.querySelector('.openclaw-pack-state');
+            const stateStyle = style(state);
+            const icon = state.querySelector('svg');
+            const label = state.querySelector('span');
+            return {
+              list: { rect: rect(list), padding: listStyle.paddingTop, background: listStyle.backgroundColor },
+              state: { rect: rect(state), radius: stateStyle.borderTopLeftRadius, background: stateStyle.backgroundColor, size: stateStyle.fontSize, line: stateStyle.lineHeight, ring: stateStyle.boxShadow, gap: stateStyle.rowGap },
+              icon: rect(icon),
+              label: rect(label),
+              stateCount: list.children.length,
+            };
+          });
+          expect(data.stateCount).toBe(1);
+          expect(data.list.padding).toBe('16px');
+          expect(data.state.radius).toBe('10px');
+          expect(data.state.size).toBe('12px');
+          expect(data.state.line).toBe('16px');
+          expect(data.state.rect.height).toBeCloseTo(180, 0);
+          expect(data.state.gap).toBe('10px');
+          expect(data.state.ring).toContain('inset');
+          expect(data.state.background).not.toBe(data.list.background);
+          expect(Math.abs(data.state.rect.left - (data.list.rect.left + 16))).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.state.rect.right - (data.list.rect.right - 16))).toBeLessThanOrEqual(1);
+          expect(data.icon.width).toBeCloseTo(28, 0);
+          expect(data.icon.height).toBeCloseTo(28, 0);
+          const stateMid = (data.state.rect.left + data.state.rect.right) / 2;
+          expect(Math.abs((data.icon.left + data.icon.right) / 2 - stateMid)).toBeLessThanOrEqual(1);
+          expect(Math.abs((data.label.left + data.label.right) / 2 - stateMid)).toBeLessThanOrEqual(1);
+          expect(data.label.top - data.icon.bottom).toBeGreaterThanOrEqual(10 - 1);
+        });
+      }
+    }
+  });
 });

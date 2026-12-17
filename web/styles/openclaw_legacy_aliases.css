@@ -1093,6 +1093,70 @@
     color: var(--moltbot-text-2);
 }
 
+/* Asset Packs (board 11): the installed packs are surface-2 blocks in one list card. Each block lists name with version,
+   description and author line, then an equal Export / Uninstall pair; the empty and loading states are one recessed well. */
+.moltbot-pack-list:empty {
+    display: none;
+}
+.moltbot-pack-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+.moltbot-pack-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.moltbot-pack-name {
+    font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+    overflow-wrap: anywhere;
+}
+.moltbot-pack-version {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--moltbot-text-2);
+}
+.moltbot-pack-desc {
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+    overflow-wrap: anywhere;
+}
+.moltbot-pack-meta {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-3);
+    overflow-wrap: anywhere;
+}
+.moltbot-pack-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 180px;
+    border-radius: 10px;
+    background: var(--moltbot-well);
+    box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+    text-align: center;
+}
+.moltbot-pack-state > svg {
+    color: var(--moltbot-text-3);
+}
+
 /* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
    container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
    display value: the page script shows it with display flex and hides it with display none, and a display in this class

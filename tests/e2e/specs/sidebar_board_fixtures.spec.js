@@ -189,7 +189,8 @@ test.describe('Sidebar board fixtures', () => {
 
   test('packs fixture lists three installed packs and holds the import (board 11)', async ({ page }) => {
     await openBoardPage(page, { fixture: 'packs' });
-    const cards = page.locator('#pack-list .openclaw-card');
+    // The installed packs are item blocks inside one list card (board 11), no longer one card each.
+    const cards = page.locator('#pack-list .openclaw-pack-item');
     await expect(cards).toHaveCount(3);
     await expect(cards.nth(0)).toContainText('Prompt presets for cel-shaded anime portraits.');
     await expect(cards.nth(2)).toContainText('night-city');

@@ -1,5 +1,6 @@
 import { openclawApi } from "../openclaw_api.js";
 import { showError, clearError } from "../openclaw_utils.js";
+import { createPackageIcon } from "../openclaw_icons.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 
 export const PacksTab = {
@@ -9,22 +10,18 @@ export const PacksTab = {
 
     render(container) {
         // --- 1. Static Layout ---
+        // One scrolling page: the page title, the shared error banner, the Refresh / Import pair, then one list card.
         container.innerHTML = `
             <div class="openclaw-panel">
-                <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--moltbot-color-border);">
-                     <h2 class="openclaw-page-title">Asset Packs</h2>
-                     <div class="openclaw-error-box" style="display:none"></div>
-                     <div class="openclaw-toolbar" style="margin-top:5px; display:flex; gap:5px; align-items:center;" id="pack-toolbar">
-                        <input type="file" id="pack-import-input" accept=".zip" style="display:none">
+                <div class="openclaw-scroll-area openclaw-packs-page">
+                    <h2 class="openclaw-page-title">Asset Packs</h2>
+                    <div class="openclaw-error-box" style="display:none"></div>
+                    <input type="file" id="pack-import-input" accept=".zip" hidden>
+                    <div class="openclaw-actions-pair" id="pack-toolbar">
+                        <button class="openclaw-btn" id="pack-refresh-btn">Refresh</button>
                         <button class="openclaw-btn openclaw-btn-primary" id="pack-import-btn">Import Pack</button>
-                        <button class="openclaw-btn openclaw-btn-sm" id="pack-refresh-btn" style="margin-left: auto;">
-                            Refresh
-                        </button>
                     </div>
-                </div>
-
-                <div id="pack-list" class="openclaw-scroll-area" style="padding:10px;">
-                     <div class="openclaw-empty-state">Loading...</div>
+                    <div id="pack-list" class="openclaw-list-card openclaw-pack-list"></div>
                 </div>
             </div>
         `;
@@ -39,23 +36,29 @@ export const PacksTab = {
 
         // --- 3. View Logic ---
 
+        // The loading and empty states are one recessed block with a package icon and a short line of text.
+        const showState = (text) => {
+            const state = document.createElement("div");
+            state.className = "openclaw-pack-state";
+            const label = document.createElement("span");
+            label.textContent = text;
+            state.append(createPackageIcon(28), label);
+            ui.list.replaceChildren(state);
+        };
+
         const renderListItem = (pack) => {
+            const name = escapeHtml(pack.name);
+            const version = escapeHtml(pack.version);
             return `
-                <div class="openclaw-card" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: start;">
-                    <div>
-                        <div style="font-weight: bold; font-size: var(--moltbot-font-md); color: var(--moltbot-color-fg);">
-                            ${escapeHtml(pack.name)} <span style="font-weight:normal; color:var(--moltbot-color-fg-muted);">v${escapeHtml(pack.version)}</span>
-                        </div>
-                        <div style="font-size: var(--moltbot-font-sm); color: var(--moltbot-color-fg-muted); margin-top: 4px;">
-                            ${escapeHtml(pack.description || "No description")}
-                        </div>
-                        <div style="font-size: var(--moltbot-font-xs); color: var(--openclaw-text-3); margin-top: 4px;">
-                            Author: ${escapeHtml(pack.author || "Unknown")} • Type: ${escapeHtml(pack.type)}
-                        </div>
+                <div class="openclaw-list-item openclaw-pack-item">
+                    <div class="openclaw-pack-head">
+                        <span class="openclaw-pack-name">${name} <span class="openclaw-pack-version">v${version}</span></span>
+                        <span class="openclaw-pack-desc">${escapeHtml(pack.description || "No description")}</span>
+                        <span class="openclaw-pack-meta">Author: ${escapeHtml(pack.author || "Unknown")} • Type: ${escapeHtml(pack.type)}</span>
                     </div>
-                    <div style="display: flex; gap: 5px; flex-direction: column; align-items: flex-end;">
-                        <button class="openclaw-btn openclaw-btn-sm" data-action="export" data-name="${escapeHtml(pack.name)}" data-version="${escapeHtml(pack.version)}">Export</button>
-                        <button class="openclaw-btn openclaw-btn-sm openclaw-btn-danger" data-action="delete" data-name="${escapeHtml(pack.name)}" data-version="${escapeHtml(pack.version)}">Uninstall</button>
+                    <div class="openclaw-actions-pair openclaw-pack-actions">
+                        <button class="openclaw-btn" data-action="export" data-name="${name}" data-version="${version}">Export</button>
+                        <button class="openclaw-btn openclaw-btn-danger" data-action="delete" data-name="${name}" data-version="${version}">Uninstall</button>
                     </div>
                 </div>
             `;
@@ -63,7 +66,7 @@ export const PacksTab = {
 
         const renderList = (packs) => {
             if (!packs || packs.length === 0) {
-                ui.list.innerHTML = '<div class="openclaw-empty-state">No packs installed.</div>';
+                showState("No packs installed.");
                 return;
             }
             ui.list.innerHTML = packs.map(renderListItem).join("");
@@ -73,18 +76,18 @@ export const PacksTab = {
 
         const loadPacks = async () => {
             clearError(container);
-            ui.list.innerHTML = '<div style="padding: 10px; text-align: center;">Loading...</div>';
+            showState("Loading...");
 
             try {
                 const res = await openclawApi.getPacks();
                 if (res.ok) {
                     renderList(res.data.packs || []);
                 } else {
-                    ui.list.innerHTML = '';
+                    ui.list.replaceChildren();
                     showError(container, res.error);
                 }
             } catch (e) {
-                ui.list.innerHTML = '';
+                ui.list.replaceChildren();
                 showError(container, "Failed to load packs: " + e.message);
             }
         };
