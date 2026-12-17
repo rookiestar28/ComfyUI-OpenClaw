@@ -133,7 +133,7 @@ export function darkInk(tone) {
 // A surface is listed only when an element sits on it; no tinted element sits on surface-3 or the control colour.
 // Extend this table from the census, never to make a pair pass.
 export const TINT_PLACEMENTS = [
-    { element: "mode badge in the title bar", surface: "glass-over-canvas", kind: "chip" },
+    { element: "mode badge in the title bar", surface: "surface-1", kind: "chip" },
     { element: "PNG Info source badge in the preview card header", surface: "surface-1", kind: "chip" },
     { element: "approval badge, library type chip or installed chip on a list row", surface: "surface-2", kind: "chip" },
     { element: "status banner under the title bar", surface: "canvas", kind: "banner" },
