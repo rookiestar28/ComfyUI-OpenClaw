@@ -1,5 +1,5 @@
 /** Render server-side secret-store controls without retaining secret values. */
-import { createCollapsibleSection, createFormRow } from "./settings_tab_dom.js";
+import { createCollapsibleSection, createControlPair, createFormRow, createRowGroup } from "./settings_tab_dom.js";
 
 export function renderSettingsSecrets({ scroll, configRes, api, session, container, isCurrent }) {
     // --- S26: Collapsible Secrets Section (always visible) ---
@@ -13,6 +13,8 @@ export function renderSettingsSecrets({ scroll, configRes, api, session, contain
         );
 
         const secretsContent = secretsSec.content;
+        const secretRows = createRowGroup();
+        secretsContent.appendChild(secretRows);
 
         const secretProviderRow = createFormRow("Store For");
         const secretProviderSelect = document.createElement("select");
@@ -30,21 +32,15 @@ export function renderSettingsSecrets({ scroll, configRes, api, session, contain
             secretProviderSelect.appendChild(opt);
         });
         secretProviderRow.appendChild(secretProviderSelect);
-        secretsContent.appendChild(secretProviderRow);
+        secretRows.appendChild(secretProviderRow);
 
         const secretKeyRow = createFormRow("API Key");
-        const secretKeyWrap = document.createElement("div");
-        secretKeyWrap.style.display = "flex";
-        secretKeyWrap.style.gap = "8px";
-        secretKeyWrap.style.alignItems = "center";
-
         const secretKeyInput = document.createElement("input");
         secretKeyInput.type = "password";
         secretKeyInput.className = "openclaw-input openclaw-input moltbot-input";
         secretKeyInput.placeholder = "Paste provider API key (not stored in browser)";
         secretKeyInput.value = "";
         secretKeyInput.autocomplete = "off";
-        secretKeyInput.style.flex = "1";
 
         const secretKeyClearBtn = document.createElement("button");
         secretKeyClearBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-secondary openclaw-btn-secondary moltbot-btn-secondary";
@@ -53,10 +49,8 @@ export function renderSettingsSecrets({ scroll, configRes, api, session, contain
             secretKeyInput.value = "";
         };
 
-        secretKeyWrap.appendChild(secretKeyInput);
-        secretKeyWrap.appendChild(secretKeyClearBtn);
-        secretKeyRow.appendChild(secretKeyWrap);
-        secretsContent.appendChild(secretKeyRow);
+        secretKeyRow.appendChild(createControlPair(secretKeyInput, secretKeyClearBtn));
+        secretRows.appendChild(secretKeyRow);
 
         const secretsStatus = document.createElement("div");
         secretsStatus.className = "openclaw-status openclaw-status moltbot-status";
@@ -95,7 +89,7 @@ export function renderSettingsSecrets({ scroll, configRes, api, session, contain
         };
 
         const secretsBtnRow = document.createElement("div");
-        secretsBtnRow.className = "openclaw-btn-row openclaw-btn-row moltbot-btn-row";
+        secretsBtnRow.className = "openclaw-btn-row openclaw-btn-row moltbot-btn-row openclaw-btn-pair openclaw-btn-pair moltbot-btn-pair";
 
         const secretsStatusBtn = document.createElement("button");
         secretsStatusBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-secondary openclaw-btn-secondary moltbot-btn-secondary";

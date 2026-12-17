@@ -812,10 +812,63 @@
     font-weight: 600;
 }
 
+/* Board 05 grouped list: a form row is at least 44 px, the label (with its help button) on the left and the control in a
+   fixed-width column on the right, so every field's left edge lines up. The first column shrinks before the control does. */
 .openclaw-form-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 1fr) minmax(0, 280px);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 6px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 6px 12px;
+}
+
+.openclaw-form-row-head {
+    grid-column: 1;
     display: flex;
-    flex-direction: column;
-    gap: var(--openclaw-space-xs);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.openclaw-form-row > :not(.openclaw-form-row-head) {
+    grid-column: 2;
+    min-width: 0;
+}
+
+.openclaw-form-row .openclaw-label {
+    color: var(--openclaw-text-1);
+    font-weight: 600;
+}
+
+/* The rows of a section sit in one block on surface 2 with faint separators (board 05). */
+.openclaw-row-group {
+    background: var(--openclaw-surface-2);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.openclaw-row-group > * + * {
+    border-top: 1px solid var(--openclaw-line);
+}
+
+/* A field with its small button on one line inside the control column. */
+.openclaw-control-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.openclaw-control-pair > .openclaw-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.openclaw-control-pair > .openclaw-btn {
+    flex: 0 0 auto;
 }
 
 .openclaw-btn-row {
@@ -823,6 +876,18 @@
     flex-direction: row;
     gap: var(--openclaw-space-sm);
     flex-wrap: wrap;
+}
+
+/* Button-row rule (board 05): two buttons share one row equally; a danger button is alone on its own line at the right. */
+.openclaw-btn-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.openclaw-btn-pair > .openclaw-btn-danger {
+    grid-column: 1 / -1;
+    justify-self: end;
 }
 
 .openclaw-note {
@@ -859,6 +924,75 @@
 }
 .openclaw-kv-val.error {
  color: var(--openclaw-tone-error);
+}
+
+/* Read-only rows inside a group (board 05): 44 px, the key in the primary ink, the value right-aligned secondary text,
+   a state (ok, error) as a tone chip. The chips are scoped to the group because the Jobs rows draw their own. */
+.openclaw-row-group > .openclaw-kv-row {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 12px;
+    align-items: center;
+}
+
+.openclaw-row-group .openclaw-kv-key {
+    color: var(--openclaw-text-1);
+    font-weight: 600;
+}
+
+.openclaw-row-group .openclaw-kv-val {
+    color: var(--openclaw-text-2);
+    text-align: right;
+}
+
+.openclaw-row-group .openclaw-kv-val.ok {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--openclaw-tone-ok) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-ok-on-tint);
+    font-size: var(--openclaw-font-xs);
+    font-weight: 500;
+}
+
+.openclaw-row-group .openclaw-kv-val.error {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-error-on-tint);
+    font-size: var(--openclaw-font-xs);
+    font-weight: 500;
+}
+
+/* The description of a disclosure is the first thing inside its content, so it is hidden with it. */
+.openclaw-collapsible-content > .openclaw-note {
+    margin: 0 0 12px;
+}
+
+/* The model row's controls (select or text field, Load Models, and the status) wrap inside the control column; the status
+   takes its own line and disappears while it is empty. */
+.openclaw-model-controls {
+    flex-wrap: wrap;
+}
+
+.openclaw-model-controls > .openclaw-input {
+    min-width: min(100%, 120px);
+    max-width: 100%;
+}
+
+.openclaw-model-controls > .openclaw-status {
+    flex-basis: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.openclaw-model-controls > .openclaw-status:empty {
+    display: none;
 }
 
 /* Job Monitor item block: one header line (monospace id, status chip, 32 px remove button with a 44 px hit area)

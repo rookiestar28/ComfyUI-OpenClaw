@@ -11,7 +11,30 @@ export function createSection(title) {
     return div;
 }
 
-export function createCollapsibleSection(title, description, defaultExpanded = false) {
+/**
+ * One block that holds the rows of a section (board 05 grouped list): the rows sit on surface 2 and the stylesheet draws
+ * the separators between them. Append the rows to the returned element, not to the section.
+ */
+export function createRowGroup() {
+    const group = document.createElement("div");
+    group.className = "openclaw-row-group openclaw-row-group moltbot-row-group";
+    return group;
+}
+
+/** A field with its small button on one line, for the control column of a form row. */
+export function createControlPair(field, button) {
+    const pair = document.createElement("div");
+    pair.className = "openclaw-control-pair openclaw-control-pair moltbot-control-pair";
+    pair.appendChild(field);
+    pair.appendChild(button);
+    return pair;
+}
+
+/**
+ * A disclosure section. The description and the rows live inside the collapsible content, so a collapsed section shows
+ * nothing but its header row. `help: false` leaves out the key-store help button (the logs disclosure has none).
+ */
+export function createCollapsibleSection(title, description, defaultExpanded = false, { help = true } = {}) {
     const container = document.createElement("div");
     container.className = "openclaw-section openclaw-section moltbot-section openclaw-collapsible-section openclaw-collapsible-section moltbot-collapsible-section";
 
@@ -34,7 +57,7 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
     titleText.innerHTML = title;
 
     // Add help button inline
-    const helpBtn = createHelpButton(
+    const helpBtn = !help ? null : createHelpButton(
         "UI Key Store (Security & Usage)",
         `
         <p>This feature lets you paste an LLM provider API key in the UI and save it to the <b>server-side</b> secret store (<code>{STATE_DIR}/secrets.json</code>).</p>
@@ -57,20 +80,23 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
     setDisclosureState(header, toggle, defaultExpanded);
     heading.appendChild(header);
     row.appendChild(heading);
-    row.appendChild(helpBtn);
+    if (helpBtn) row.appendChild(helpBtn);
     container.appendChild(row);
-
-    const descDiv = document.createElement("div");
-    descDiv.className = "openclaw-note openclaw-note moltbot-note";
-    descDiv.style.margin = "8px 0";
-    descDiv.innerHTML = description;
-    container.appendChild(descDiv);
 
     const content = document.createElement("div");
     content.className = "openclaw-collapsible-content openclaw-collapsible-content moltbot-collapsible-content";
     content.style.display = defaultExpanded ? "block" : "none";
     content.style.marginTop = "8px";
     container.appendChild(content);
+
+    // IMPORTANT: the description is the first child of the collapsible content, never a sibling of it. A sibling stays
+    // on screen while the section is collapsed and makes the closed disclosure two blocks tall.
+    if (description) {
+        const descDiv = document.createElement("div");
+        descDiv.className = "openclaw-note openclaw-note moltbot-note";
+        descDiv.innerHTML = description;
+        content.appendChild(descDiv);
+    }
 
     header.onclick = () => {
         const isExpanded = content.style.display !== "none";
@@ -84,11 +110,9 @@ export function createCollapsibleSection(title, description, defaultExpanded = f
 export function createFormRow(label, locked = false, helpBtn = null) {
     const row = document.createElement("div");
     row.className = "openclaw-form-row openclaw-form-row moltbot-form-row";
+    // The label and its help button sit together at the left of the row; the stylesheet owns the layout.
     const header = document.createElement("div");
-    header.style.display = "flex";
-    header.style.alignItems = "center";
-    header.style.justifyContent = "space-between";
-    header.style.gap = "8px";
+    header.className = "openclaw-form-row-head openclaw-form-row-head moltbot-form-row-head";
 
     const lbl = document.createElement("label");
     lbl.className = "openclaw-label openclaw-label moltbot-label";

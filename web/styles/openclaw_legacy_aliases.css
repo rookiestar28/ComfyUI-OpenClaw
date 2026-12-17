@@ -595,10 +595,63 @@
     font-weight: 600;
 }
 
+/* Board 05 grouped list: a form row is at least 44 px, the label (with its help button) on the left and the control in a
+   fixed-width column on the right, so every field's left edge lines up. The first column shrinks before the control does. */
 .moltbot-form-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 1fr) minmax(0, 280px);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 6px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 6px 12px;
+}
+
+.moltbot-form-row-head {
+    grid-column: 1;
     display: flex;
-    flex-direction: column;
-    gap: var(--moltbot-space-xs);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.moltbot-form-row > :not(.moltbot-form-row-head) {
+    grid-column: 2;
+    min-width: 0;
+}
+
+.moltbot-form-row .moltbot-label {
+    color: var(--moltbot-text-1);
+    font-weight: 600;
+}
+
+/* The rows of a section sit in one block on surface 2 with faint separators (board 05). */
+.moltbot-row-group {
+    background: var(--moltbot-surface-2);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.moltbot-row-group > * + * {
+    border-top: 1px solid var(--moltbot-line);
+}
+
+/* A field with its small button on one line inside the control column. */
+.moltbot-control-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.moltbot-control-pair > .moltbot-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.moltbot-control-pair > .moltbot-btn {
+    flex: 0 0 auto;
 }
 
 .moltbot-btn-row {
@@ -606,6 +659,18 @@
     flex-direction: row;
     gap: var(--moltbot-space-sm);
     flex-wrap: wrap;
+}
+
+/* Button-row rule (board 05): two buttons share one row equally; a danger button is alone on its own line at the right. */
+.moltbot-btn-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.moltbot-btn-pair > .moltbot-btn-danger {
+    grid-column: 1 / -1;
+    justify-self: end;
 }
 
 .moltbot-note {
@@ -642,6 +707,54 @@
 }
 .moltbot-kv-val.error {
  color: var(--moltbot-tone-error);
+}
+
+/* Read-only rows inside a group (board 05): 44 px, the key in the primary ink, the value right-aligned secondary text,
+   a state (ok, error) as a tone chip. The chips are scoped to the group because the Jobs rows draw their own. */
+.moltbot-row-group > .moltbot-kv-row {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 12px;
+    align-items: center;
+}
+
+.moltbot-row-group .moltbot-kv-key {
+    color: var(--moltbot-text-1);
+    font-weight: 600;
+}
+
+.moltbot-row-group .moltbot-kv-val {
+    color: var(--moltbot-text-2);
+    text-align: right;
+}
+
+.moltbot-row-group .moltbot-kv-val.ok {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--moltbot-tone-ok) var(--moltbot-tint), transparent);
+    color: var(--moltbot-tone-ok-on-tint);
+    font-size: var(--moltbot-font-xs);
+    font-weight: 500;
+}
+
+.moltbot-row-group .moltbot-kv-val.error {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint), transparent);
+    color: var(--moltbot-tone-error-on-tint);
+    font-size: var(--moltbot-font-xs);
+    font-weight: 500;
+}
+
+/* The description of a disclosure is the first thing inside its content, so it is hidden with it. */
+.moltbot-collapsible-content > .moltbot-note {
+    margin: 0 0 12px;
 }
 
 /* Job Monitor item block: one header line (monospace id, status chip, 32 px remove button with a 44 px hit area)

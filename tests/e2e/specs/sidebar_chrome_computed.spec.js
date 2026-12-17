@@ -247,6 +247,108 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light'], [600, 'dark']]) {
+    test(`Settings reads as grouped lists at ${width}px (${theme}): aligned control column, equal pairs, closed disclosures`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width, theme });
+      await page.locator('.openclaw-row-group').first().waitFor({ state: 'attached' });
+      await page.locator('.openclaw-collapsible-section').first().waitFor({ state: 'attached' });
+      const read = () => page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const llm = [...document.querySelectorAll('.openclaw-section')].find((section) => section.querySelector('h4')?.textContent === 'LLM Settings');
+        const group = llm.querySelector('.openclaw-row-group');
+        const rows = [...group.querySelectorAll(':scope > .openclaw-form-row')].map((row) => {
+          const head = row.querySelector('.openclaw-form-row-head');
+          const control = [...row.children].find((child) => child !== head && getComputedStyle(child).display !== 'none');
+          return { label: row.querySelector('label').textContent.trim(), height: row.getBoundingClientRect().height, head: rect(head), control: rect(control), row: rect(row) };
+        });
+        const pair = llm.querySelector('.openclaw-btn-pair');
+        const buttons = [...pair.querySelectorAll('button')].map((button) => ({ text: button.textContent.trim(), ...rect(button) }));
+        const health = [...document.querySelectorAll('.openclaw-section')].find((section) => section.querySelector('h4')?.textContent === 'System Health');
+        const kv = [...health.querySelectorAll('.openclaw-row-group > .openclaw-kv-row')].map((row) => ({
+          height: row.getBoundingClientRect().height,
+          valueRight: rect(row.lastElementChild).right,
+          rowRight: rect(row).right,
+          chip: getComputedStyle(row.lastElementChild).borderTopLeftRadius,
+        }));
+        const keyStore = document.querySelector('.openclaw-collapsible-section');
+        const logs = [...document.querySelectorAll('.openclaw-collapsible-section')].find((section) => section.textContent.includes('Recent Logs'));
+        const section = getComputedStyle(llm);
+        const scroll = document.querySelector('#openclaw-settings-scroll');
+        return {
+          card: { radius: section.borderTopLeftRadius, padding: section.paddingTop, border: section.borderTopWidth },
+          group: { radius: getComputedStyle(group).borderTopLeftRadius, rect: rect(group) },
+          rows,
+          buttons,
+          kv,
+          keyStoreHeader: rect(keyStore.querySelector('button.openclaw-collapsible-header')).height,
+          keyStoreNote: rect(keyStore.querySelector('.openclaw-note')).height,
+          keyStoreContent: getComputedStyle(keyStore.querySelector('.openclaw-collapsible-content')).display,
+          logsHeader: rect(logs.querySelector('button.openclaw-collapsible-header')).height,
+          logsContent: getComputedStyle(logs.querySelector('.openclaw-collapsible-content')).display,
+          logsHelp: logs.querySelectorAll('.openclaw-help-btn').length,
+          overflow: scroll.scrollWidth - scroll.clientWidth,
+        };
+      });
+      const closed = await read();
+      expect(closed.card).toEqual({ radius: '12px', padding: '16px', border: '0px' });
+      expect(closed.group.radius).toBe('10px');
+      expect(closed.rows.map((row) => row.label)).toEqual(['Provider', 'Model', 'Base URL', 'Timeout (sec)', 'Max Retries', 'Admin Token']);
+      for (const row of closed.rows) {
+        expect(row.height, `${row.label} row is at least 44px`).toBeGreaterThanOrEqual(43.5);
+        expect(row.head.right, `${row.label}: label column ends before the control`).toBeLessThanOrEqual(row.control.left + 0.5);
+        expect(row.control.right, `${row.label}: control stays inside the row`).toBeLessThanOrEqual(row.row.right + 0.5);
+        expect(row.control.width, `${row.label}: control column is at most 280px`).toBeLessThanOrEqual(280.5);
+      }
+      // Every field's left edge lines up, and where the row has room the column is exactly 280 px.
+      const lefts = closed.rows.map((row) => row.control.left);
+      expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(0.5);
+      if (width >= 560) for (const row of closed.rows) expect(row.control.width).toBeCloseTo(280, 0);
+      // The pair shares its row equally: Test Connection left of Save, same width, same line.
+      expect(closed.buttons.map((button) => button.text)).toEqual(['Test Connection', 'Save']);
+      expect(Math.abs(closed.buttons[0].width - closed.buttons[1].width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(closed.buttons[0].top - closed.buttons[1].top)).toBeLessThanOrEqual(1);
+      expect(closed.buttons[0].right).toBeLessThanOrEqual(closed.buttons[1].left);
+      // Read-only rows: 44 px, the value at the right edge of the row, the state as a chip.
+      expect(closed.kv.length).toBe(2);
+      for (const row of closed.kv) {
+        expect(row.height).toBeGreaterThanOrEqual(43.5);
+        expect(row.rowRight - row.valueRight).toBeCloseTo(12, 0);
+      }
+      expect(closed.kv[1].chip).toBe('10px');
+      // The key store and the logs are closed disclosures: 44 px headers, content hidden, the description with it.
+      expect(closed.keyStoreHeader).toBeCloseTo(44, 0);
+      expect(closed.keyStoreContent).toBe('none');
+      expect(closed.keyStoreNote).toBe(0);
+      expect(closed.logsHeader).toBeCloseTo(44, 0);
+      expect(closed.logsContent).toBe('none');
+      expect(closed.logsHelp).toBe(0);
+      expect(closed.overflow).toBeLessThanOrEqual(1);
+
+      // Open the key store: the check/save pair is equal and the danger button is alone at the right of the next line.
+      await page.locator('.openclaw-collapsible-section').first().locator('button.openclaw-collapsible-header').click();
+      const store = await page.evaluate(() => {
+        const content = document.querySelector('.openclaw-collapsible-section .openclaw-collapsible-content');
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, width: box.width };
+        };
+        const pair = content.querySelector('.openclaw-btn-pair');
+        const buttons = [...pair.querySelectorAll('button')].map((button) => ({ text: button.textContent.trim(), ...rect(button) }));
+        const note = content.querySelector('.openclaw-note');
+        return { buttons, pair: rect(pair), noteVisible: note.getBoundingClientRect().height > 0 };
+      });
+      expect(store.noteVisible).toBe(true);
+      expect(store.buttons.map((button) => button.text)).toEqual(['Check Status', 'Save Key', 'Clear Stored Key']);
+      expect(Math.abs(store.buttons[0].width - store.buttons[1].width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(store.buttons[0].top - store.buttons[1].top)).toBeLessThanOrEqual(1);
+      expect(store.buttons[2].top).toBeGreaterThan(store.buttons[0].top + 8);
+      expect(store.buttons[2].right).toBeCloseTo(store.pair.right, 0);
+    });
+  }
+
   test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {
     await openBoardPage(page, { fixture: 'settings', width: 560 });
     const header = page.locator('button.openclaw-collapsible-header').first();

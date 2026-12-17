@@ -1,5 +1,5 @@
 /** Render LLM configuration controls behind the stable Settings facade. */
-import { addRow, createFormRow, createHelpButton, createSection } from "./settings_tab_dom.js";
+import { addRow, createControlPair, createFormRow, createHelpButton, createRowGroup, createSection } from "./settings_tab_dom.js";
 
 export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErrorMessage, isCurrent }) {
     // -- LLM Settings Section --
@@ -16,6 +16,10 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         const schema = data.schema || {};
 
 
+        // The six setting rows form one group (board 05); the status line and the buttons follow the group.
+        const rowGroup = createRowGroup();
+        llmSec.appendChild(rowGroup);
+
         // Provider dropdown
         const providerRow = createFormRow("Provider", sources.provider === "env");
         const providerSelect = document.createElement("select");
@@ -29,7 +33,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
             providerSelect.appendChild(opt);
         });
         providerRow.appendChild(providerSelect);
-        llmSec.appendChild(providerRow);
+        rowGroup.appendChild(providerRow);
 
         // R60: Reset model list when provider changes (avoids showing stale models from another provider).
         const resetModelList = () => {
@@ -175,7 +179,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
 
         modelRow.appendChild(modelWrap);
         modelRow.appendChild(modelDatalist);
-        llmSec.appendChild(modelRow);
+        rowGroup.appendChild(modelRow);
 
         // Base URL input
         const baseUrlRow = createFormRow("Base URL", sources.base_url === "env");
@@ -186,7 +190,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         baseUrlInput.placeholder = "Leave empty for provider default";
         baseUrlInput.disabled = sources.base_url === "env";
         baseUrlRow.appendChild(baseUrlInput);
-        llmSec.appendChild(baseUrlRow);
+        rowGroup.appendChild(baseUrlRow);
 
         // R60: Reset model list when base URL changes (cache key includes base_url).
         baseUrlInput.onchange = () => resetModelList();
@@ -201,7 +205,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         timeoutInput.max = 300;
         timeoutInput.disabled = sources.timeout_sec === "env";
         timeoutRow.appendChild(timeoutInput);
-        llmSec.appendChild(timeoutRow);
+        rowGroup.appendChild(timeoutRow);
 
         // Max Retries
         const retriesRow = createFormRow("Max Retries", sources.max_retries === "env");
@@ -213,7 +217,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         retriesInput.max = 10;
         retriesInput.disabled = sources.max_retries === "env";
         retriesRow.appendChild(retriesInput);
-        llmSec.appendChild(retriesRow);
+        rowGroup.appendChild(retriesRow);
 
         // --- Admin Token Section ---
         const tokenRow = createFormRow(
@@ -243,15 +247,13 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         const tokenClearBtn = document.createElement("button");
         tokenClearBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-secondary openclaw-btn-secondary moltbot-btn-secondary";
         tokenClearBtn.textContent = "Clear";
-        tokenClearBtn.style.marginLeft = "4px";
         tokenClearBtn.onclick = () => {
             tokenInput.value = "";
             session.setAdminToken("");
         };
 
-        tokenRow.appendChild(tokenInput);
-        tokenRow.appendChild(tokenClearBtn);
-        llmSec.appendChild(tokenRow);
+        tokenRow.appendChild(createControlPair(tokenInput, tokenClearBtn));
+        rowGroup.appendChild(tokenRow);
 
         // Status message area
         const statusDiv = document.createElement("div");
@@ -260,7 +262,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
 
         // Buttons row
         const btnRow = document.createElement("div");
-        btnRow.className = "openclaw-btn-row openclaw-btn-row moltbot-btn-row";
+        btnRow.className = "openclaw-btn-row openclaw-btn-row moltbot-btn-row openclaw-btn-pair openclaw-btn-pair moltbot-btn-pair";
 
         // Save button
         const saveBtn = document.createElement("button");
@@ -318,8 +320,6 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
             }
             saveBtn.disabled = false;
         };
-        btnRow.appendChild(saveBtn);
-
         // Test button
         const testBtn = document.createElement("button");
         testBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-secondary openclaw-btn-secondary moltbot-btn-secondary";
@@ -366,7 +366,9 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
                 if (isCurrent()) testBtn.disabled = false;
             }
         };
+        // Board 05 order: Test Connection first, Save (the primary) at the right; the pair shares the row equally.
         btnRow.appendChild(testBtn);
+        btnRow.appendChild(saveBtn);
 
         llmSec.appendChild(btnRow);
 

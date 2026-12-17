@@ -1,5 +1,5 @@
 /** Render backend diagnostics and health without owning lifecycle state. */
-import { addRow, createSection, detectComfyUiVersion } from "./settings_tab_dom.js";
+import { addRow, createRowGroup, createSection, detectComfyUiVersion } from "./settings_tab_dom.js";
 
 export async function renderSettingsStatus({ scroll, healthRes, logRes, configRes, capabilities, api }) {
     // If everything is 404, backend routes not registered
@@ -89,24 +89,28 @@ export async function renderSettingsStatus({ scroll, healthRes, logRes, configRe
     diagDetails.appendChild(body);
     healthSec.appendChild(diagDetails);
 
+    // The read-only rows form one group (board 05): the key on the left, the value or state chip on the right.
+    const healthRows = createRowGroup();
+    healthSec.appendChild(healthRows);
     if (healthRes.ok) {
         const { pack, config, uptime_sec } = healthRes.data;
-        addRow(healthSec, "Uptime", `${Math.floor(uptime_sec)}s`);
+        addRow(healthRows, "Uptime", `${Math.floor(uptime_sec)}s`);
 
         const keyStatus = config.llm_key_configured
             ? "Configured"
             : (config.llm_key_required ? "Missing" : "Not Req");
         const keyClass = (config.llm_key_configured || !config.llm_key_required) ? "ok" : "error";
-        addRow(healthSec, "API Key", keyStatus, keyClass);
+        addRow(healthRows, "API Key", keyStatus, keyClass);
     } else {
         if (!all404) {
-            addRow(healthSec, "Status", "Error", "error");
+            addRow(healthRows, "Status", "Error", "error");
             const detail = [
                 healthRes.status ? `HTTP ${healthRes.status}` : null,
                 healthRes.error || "request_failed",
             ].filter(Boolean).join(" — ");
-            addRow(healthSec, "Detail", detail);
+            addRow(healthRows, "Detail", detail);
         }
     }
+    if (!healthRows.children.length) healthRows.remove();
     scroll.appendChild(healthSec);
 }

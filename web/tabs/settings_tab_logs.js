@@ -1,11 +1,22 @@
 /** Render recent logs and bounded deep-link highlighting. */
 import { setCanonicalClassWithLegacyTwin } from "../openclaw_utils.js";
-import { createSection } from "./settings_tab_dom.js";
+import { createCollapsibleSection } from "./settings_tab_dom.js";
 import { setDisclosureState } from "../openclaw_icons.js";
 
+// Auto-expand a targeted disclosure through the same state function the click uses, so the content, the chevron and
+// aria-expanded cannot disagree after a deep link.
+function expandDisclosure(target) {
+    if (!target) return;
+    const content = target.querySelector(".openclaw-collapsible-content");
+    const header = target.querySelector(".openclaw-collapsible-header");
+    const toggle = header ? header.querySelector('[data-disclosure="chevron"]') : null;
+    if (content) content.style.display = "block";
+    if (header && toggle) setDisclosureState(header, toggle, true);
+}
+
 export function renderSettingsLogs({ scroll, logRes, schedule }) {
-    // -- Logs Section --
-    const logsSec = createSection("Recent Logs");
+    // -- Logs Section: a disclosure, collapsed by default (board 05), with no help button and no description --
+    const { container: logsSection, content: logsContent } = createCollapsibleSection("Recent Logs", "", false, { help: false });
     const logView = document.createElement("div");
     logView.className = "openclaw-log-viewer openclaw-log-viewer moltbot-log-viewer";
 
@@ -20,8 +31,8 @@ export function renderSettingsLogs({ scroll, logRes, schedule }) {
         logView.textContent = `Failed to load logs: ${detail}`;
     }
 
-    logsSec.appendChild(logView);
-    scroll.appendChild(logsSec);
+    logsContent.appendChild(logView);
+    scroll.appendChild(logsSection);
 
     // F48: Deep Link Handling
     // Format: #settings/sectionId
@@ -43,16 +54,12 @@ export function renderSettingsLogs({ scroll, logRes, schedule }) {
             if (sectionKey === "llm") target = sections.find(s => s.textContent.includes("LLM Settings"));
             else if (sectionKey === "secrets") {
                 target = sections.find(s => s.textContent.includes("UI Key Store"));
-                // Auto-expand if targeted
-                if (target) {
-                    const content = target.querySelector(".openclaw-collapsible-content");
-                    const header = target.querySelector(".openclaw-collapsible-header");
-                    const toggle = header ? header.querySelector('[data-disclosure="chevron"]') : null;
-                    if (content) content.style.display = "block";
-                    if (header && toggle) setDisclosureState(header, toggle, true);
-                }
+                expandDisclosure(target);
             }
-            else if (sectionKey === "logs") target = sections.find(s => s.textContent.includes("Recent Logs"));
+            else if (sectionKey === "logs") {
+                target = sections.find(s => s.textContent.includes("Recent Logs"));
+                expandDisclosure(target);
+            }
             else if (sectionKey === "health") target = sections.find(s => s.textContent.includes("System Health"));
 
             if (target) {
