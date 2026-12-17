@@ -1163,7 +1163,7 @@ test.describe('Sidebar chrome, computed styles', () => {
         return {
           buttons,
           cards,
-          refresh: { rect: rect(refresh), color: refreshStyle.color, icon: refreshIcon ? [refreshIcon.getBoundingClientRect().width, refreshIcon.getBoundingClientRect().height] : null, text: refresh.textContent.trim(), cardRight: dimensions.right - parseFloat(style(document.querySelector('.openclaw-lab-card')).paddingRight) },
+          refresh: { rect: rect(refresh), color: refreshStyle.color, display: refreshStyle.display, iconGap: (() => { const range = document.createRange(); range.selectNodeContents([...refresh.childNodes].find((node) => node.nodeType === 3)); return range.getBoundingClientRect().left - refreshIcon.getBoundingClientRect().right; })(), icon: refreshIcon ? [refreshIcon.getBoundingClientRect().width, refreshIcon.getBoundingClientRect().height] : null, text: refresh.textContent.trim(), cardRight: dimensions.right - parseFloat(style(document.querySelector('.openclaw-lab-card')).paddingRight) },
           values: {
             label: values.querySelector(':scope > label').getBoundingClientRect().bottom,
             pair: pair.map((node) => ({ tag: node.tagName, ...rect(node) })),
@@ -1208,6 +1208,10 @@ test.describe('Sidebar chrome, computed styles', () => {
       expect(Math.abs(data.refresh.rect.right - data.refresh.cardRight)).toBeLessThanOrEqual(1);
       expect(data.refresh.rect.height).toBeCloseTo(32, 0);
       expect(data.refresh.icon).toEqual([14, 14]);
+      // The icon and the label are 6px apart: the button is an inline flex box, so its gap applies (board 13 frame A).
+      // The button is a flex item of the toolbar, so its computed display is blockified (inline-flex reads as flex).
+      expect(['inline-flex', 'flex']).toContain(data.refresh.display);
+      expect(data.refresh.iconGap).toBeCloseTo(6, 0);
       expect(data.refresh.color).toBe(theme === 'dark' ? 'rgb(141, 188, 255)' : 'rgb(26, 86, 196)');
       // Values: option select and custom field side by side, equal width, 32px; the chips come below.
       const [select, field] = data.values.pair;

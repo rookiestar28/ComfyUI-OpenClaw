@@ -223,6 +223,9 @@ test.describe('Sidebar board fixtures', () => {
     await expect(results.nth(0)).toContainText('id=juggernaut-xl-v9 | type=checkpoint | source=civitai');
     await expect(results.nth(0)).toContainText('tags: sdxl, photoreal');
     await expect(results.nth(1)).toContainText('Installed');
+    // The missing-contract warning belongs to a catalog row only: neither the complete catalog row nor the installed row warns.
+    await expect(results.nth(0).locator('.openclaw-mm-warn')).toHaveCount(0);
+    await expect(results.nth(1).locator('.openclaw-mm-warn')).toHaveCount(0);
     await expect(results.nth(2)).toContainText('Missing download contract fields (url/sha256/provenance).');
     await expect(results.nth(2).locator('button')).toBeDisabled();
 
