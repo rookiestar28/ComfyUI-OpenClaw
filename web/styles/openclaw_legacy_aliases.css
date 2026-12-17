@@ -325,7 +325,7 @@
 
 .moltbot-version {
     font-size: var(--moltbot-font-xs);
-    color: var(--moltbot-color-fg-muted);
+    color: var(--moltbot-text-2);
     line-height: 14px;
     order: 2;
 }

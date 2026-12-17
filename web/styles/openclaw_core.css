@@ -542,7 +542,7 @@
 
 .openclaw-version {
     font-size: var(--openclaw-font-xs);
-    color: var(--openclaw-color-fg-muted);
+    color: var(--openclaw-text-2);
     line-height: 14px;
     order: 2;
 }

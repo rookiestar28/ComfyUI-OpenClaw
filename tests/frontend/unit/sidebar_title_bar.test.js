@@ -43,6 +43,10 @@ for (const { name, prefix, rules } of SHEETS) {
             const version = declarationsOf(rules, `.${prefix}-version`);
             expect(version.get("font-size")).toBe(token("font-xs"));
             expect(version.get("line-height")).toBe("14px");
+            // Board Shell :41 and :107 draw the version in #c3c6cf (text-2). Over a translucent (glass) title bar's worst case,
+            // the fill over black or white, the muted tertiary ink is 3.05:1 (dark) and 4.20:1 (light), under the 4.5:1 text
+            // minimum; the secondary ink keeps the label above it on the solid and on the glass bar alike.
+            expect(version.get("color")).toBe(token("text-2"));
         });
 
         it("the repository link reads in the link ink of the board, not the plain text colour", () => {
