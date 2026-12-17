@@ -31,6 +31,21 @@ function rgbStops(computed) {
   return [...String(computed).matchAll(/rgba?\(([^)]*)\)/g)].map((match) => match[1].split(',').slice(0, 3).map((part) => part.trim()).join(','));
 }
 
+// Chromium reports a colour-mix() result as color(srgb r g b / a) with channels in 0..1, and a plain colour as rgb() or rgba().
+// Read both forms into [r, g, b, a] with the channels in 0..255.
+function parseColor(text) {
+  const value = String(text).trim();
+  const srgb = value.match(/^color\(srgb ([^)]*)\)$/);
+  if (srgb) {
+    const parts = srgb[1].split(/[\s/]+/).filter(Boolean).map(Number);
+    return [parts[0] * 255, parts[1] * 255, parts[2] * 255, parts[3] === undefined ? 1 : parts[3]];
+  }
+  const plain = value.match(/^rgba?\(([^)]*)\)$/);
+  if (!plain) throw new Error('unreadable colour: ' + value);
+  const parts = plain[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  return [parts[0], parts[1], parts[2], parts[3] === undefined ? 1 : parts[3]];
+}
+
 async function readTrack(page) {
   return page.evaluate(() => {
     const track = document.querySelector('.openclaw-tabs');
@@ -712,6 +727,7 @@ test.describe('Sidebar chrome, computed styles', () => {
           const title = card.querySelector('.openclaw-card-title');
           const titleStyle = getComputedStyle(title);
           return {
+            titleText: title.textContent.trim(),
             rect: rect(card),
             padding: style.paddingTop,
             gap: style.rowGap,
@@ -742,8 +758,14 @@ test.describe('Sidebar chrome, computed styles', () => {
           overflow: scroll.scrollWidth - scroll.clientWidth,
         };
       });
-      expect(data.cards).toHaveLength(2);
-      for (const card of data.cards) {
+      // At idle two cards are drawn (board 07, frame A: Source Context and Goal / Issue). The Refinement card stays in the
+      // page, hidden and empty, until a result arrives, so the count reads the rendered cards and a separate check keeps the
+      // hidden one from being lost.
+      const rendered = data.cards.filter((card) => card.rect.width > 0 && card.rect.height > 0);
+      const hiddenCards = data.cards.filter((card) => card.rect.width === 0 && card.rect.height === 0);
+      expect(rendered).toHaveLength(2);
+      expect(hiddenCards.map((card) => card.titleText)).toEqual(['Refinement']);
+      for (const card of rendered) {
         expect(card.padding).toBe('16px');
         expect(card.gap).toBe('12px');
         expect(card.radius).toBe('12px');
@@ -810,8 +832,9 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(data.block.radius).toBe('10px');
     expect(data.block.padding).toBe('12px');
     expect(data.block.background).not.toBe(data.card.background);
-    expect(data.ring.width).toBeCloseTo(20, 0);
-    expect(data.ring.height).toBeCloseTo(20, 0);
+    // The board draws a 20 px box holding a ring of 17.1 px outer diameter; the element measured here is the ring.
+    expect(data.ring.width).toBeCloseTo(17, 0);
+    expect(data.ring.height).toBeCloseTo(17, 0);
     expect(data.ring.animation).toBe('spin');
     expect(data.ring.arc).not.toBe(data.ring.track);
     expect(data.chip.text).toBe('Running');
@@ -1494,7 +1517,9 @@ test.describe('Sidebar chrome, computed styles', () => {
       expect(running.block.radius).toBe('10px');
       expect(running.block.padding).toBe('12px');
       expect(running.order).toEqual([...running.order].sort((left, right) => left - right));
-      expect(running.ring).toEqual([20, 20]);
+      // The ring element is 17 px inside the board's 20 px box (see the spinner test above).
+      expect(running.ring[0]).toBeCloseTo(17, 0);
+      expect(running.ring[1]).toBeCloseTo(17, 0);
       expect(running.chip.text).toBe('Running');
       expect(running.chip.height).toBeCloseTo(20, 0);
       expect(Math.abs(running.chip.right - running.block.contentRight)).toBeLessThanOrEqual(1);
@@ -1592,7 +1617,11 @@ test.describe('Sidebar chrome, computed styles', () => {
         expect(data.box.display).toBe('flex');
         expect(data.box.radius).toBe('10px');
         expect(data.box.padding).toBe('10px 12px');
-        expect(data.box.background).toMatch(/^rgba\(/);
+        // The card error banner is the error tone at 12 percent (board 08); both colour forms are read.
+        const tint = parseColor(data.box.background);
+        const tone = theme === 'dark' ? [255, 105, 97] : [198, 40, 40];
+        expect(tint[3]).toBeCloseTo(0.12, 2);
+        for (let channel = 0; channel < 3; channel += 1) expect(Math.abs(tint[channel] - tone[channel])).toBeLessThanOrEqual(1);
         expect(data.box.shadow).toMatch(/inset/);
         expect(data.box.text.startsWith('Base parameters must be valid JSON')).toBe(true);
         expect(data.box.iconSize).toEqual([16, 16]);
@@ -1662,6 +1691,7 @@ test.describe('Sidebar chrome, computed styles', () => {
           radius: bannerStyle.borderTopLeftRadius,
           padding: bannerStyle.padding,
           background: bannerStyle.backgroundColor,
+          capsuleBackground: style(document.querySelector('.openclaw-chrome')).backgroundColor,
           shadow: bannerStyle.boxShadow,
           fontSize: bannerStyle.fontSize,
           iconSize: [rect(icon).width, rect(icon).height],
@@ -1680,7 +1710,12 @@ test.describe('Sidebar chrome, computed styles', () => {
       expect(data.role).toBe('alert');
       expect(data.radius).toBe('10px');
       expect(data.padding).toBe('8px 8px 8px 12px');
-      expect(data.background).toMatch(/^rgba\(/);
+      // The banner has an opaque, red-tinted face (it sits over the glass capsule), distinct from the capsule's own face.
+      const face = parseColor(data.background);
+      expect(face[3]).toBe(1);
+      expect(face[0]).toBeGreaterThan(face[1]);
+      expect(face[0]).toBeGreaterThan(face[2]);
+      expect(data.background).not.toBe(data.capsuleBackground);
       expect(data.shadow).toMatch(/inset/);
       expect(data.fontSize).toBe('12px');
       expect(data.iconSize).toEqual([16, 16]);
@@ -2036,6 +2071,14 @@ test.describe('Sidebar chrome, computed styles', () => {
               results: { background: resultsStyle.backgroundColor, card: preflightStyle.backgroundColor, radius: resultsStyle.borderTopLeftRadius, padding: resultsStyle.paddingTop, gap: resultsStyle.rowGap, rect: rect(results), contentRight: rect(results).right - parseFloat(resultsStyle.paddingRight), shadow: resultsStyle.boxShadow },
               well: rect(well).height,
               verdict: { text: verdict.textContent, size: style(verdict).fontSize, weight: style(verdict).fontWeight, line: style(verdict).lineHeight, color: style(verdict).color, family: style(verdict).fontFamily },
+              inkOnTint: (() => {
+                const probe = document.createElement('span');
+                probe.style.color = 'var(--openclaw-tone-error-on-tint)';
+                results.appendChild(probe);
+                const ink = getComputedStyle(probe).color;
+                probe.remove();
+                return ink;
+              })(),
               dot: { width: rect(dot).width, height: rect(dot).height, radius: style(dot).borderTopLeftRadius, background: style(dot).backgroundColor, left: rect(dot).left - rect(verdict).left },
               save: { rect: rect(save), text: save.textContent },
               rowCenter: [rect(verdict).top + rect(verdict).height / 2, rect(save).top + rect(save).height / 2],
@@ -2054,7 +2097,11 @@ test.describe('Sidebar chrome, computed styles', () => {
           expect(data.well).toBeCloseTo(72, 0);
           expect(data.verdict).toMatchObject({ text: 'Issues Detected', size: '13px', weight: '600', line: '18px' });
           expect(data.dot).toMatchObject({ width: 8, height: 8, radius: '4px' });
-          expect(data.dot.background).toBe(data.verdict.color);
+          // Board 10: the dot is the error tone and the verdict text is the lighter error ink, two different colours. The dark
+          // values are the board's; the light text ink is read from the product's own token, not written down here.
+          expect(data.dot.background).toBe(theme === 'dark' ? 'rgb(255, 105, 97)' : 'rgb(198, 40, 40)');
+          expect(data.verdict.color).toBe(data.inkOnTint);
+          if (theme === 'dark') expect(data.verdict.color).toBe('rgb(255, 138, 132)');
           expect(data.dot.left).toBeCloseTo(0, 0);
           expect(data.save.text).toBe('Save Snapshot');
           expect(data.save.rect.height).toBeCloseTo(32, 0);
@@ -2187,7 +2234,14 @@ test.describe('Sidebar chrome, computed styles', () => {
           expect(data.state.rect.height).toBeCloseTo(180, 0);
           expect(data.state.gap).toBe('10px');
           expect(data.state.ring).toContain('inset');
-          expect(data.state.background).not.toBe(data.list.background);
+          // Dark: the well is a darker recess than the card. Light (board): both are white and the well is told apart by its
+          // inset ring.
+          if (theme === 'dark') {
+            expect(data.state.background).not.toBe(data.list.background);
+          } else {
+            expect(data.state.background).toBe('rgb(255, 255, 255)');
+            expect(data.state.ring).not.toBe('none');
+          }
           expect(Math.abs(data.state.rect.left - (data.list.rect.left + 16))).toBeLessThanOrEqual(1);
           expect(Math.abs(data.state.rect.right - (data.list.rect.right - 16))).toBeLessThanOrEqual(1);
           expect(data.icon.width).toBeCloseTo(28, 0);
