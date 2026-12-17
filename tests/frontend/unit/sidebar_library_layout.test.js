@@ -58,7 +58,7 @@ beforeEach(() => {
     localStorage.clear();
     for (const mock of [listPresets, getPacks, getPreset, createPreset]) mock.mockReset();
     listPresets.mockResolvedValue({ ok: true, data: PRESETS });
-    getPacks.mockResolvedValue({ ok: true, data: PACKS });
+    getPacks.mockResolvedValue({ ok: true, data: { ok: true, packs: PACKS } });
     getPreset.mockResolvedValue({ ok: true, data: { ...PRESETS[0], content: { positive: "p" } } });
     Element.prototype.scrollIntoView = vi.fn();
 });

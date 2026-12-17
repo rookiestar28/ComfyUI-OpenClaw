@@ -10,6 +10,7 @@ import {
     normalizeLibraryCategory,
     filterLibraryItems,
     getLibraryApplyTarget,
+    readLibraryItems,
 } from "./library_tab_state.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 
@@ -171,7 +172,7 @@ export const LibraryTab = {
                 : await openclawApi.listPresets(category);
 
             if (res.ok) {
-                currentState.items = res.data || (res.packs ? res.packs : []);
+                currentState.items = readLibraryItems(category, res.data);
                 renderList();
             } else {
                 ui.list.innerHTML = "";
