@@ -58,7 +58,7 @@ export const ApprovalsTab = {
     render(container) {
         container.innerHTML = `
             <div class="openclaw-panel">
-                <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--openclaw-color-border);">
+                <div class="openclaw-scroll-area openclaw-approvals-page">
                     <h2 class="openclaw-page-title">Approval Requests</h2>
                     <div class="openclaw-error-box" style="display:none"></div>
                     <div class="openclaw-toolbar openclaw-filter-row" id="apr-toolbar">
@@ -70,10 +70,9 @@ export const ApprovalsTab = {
                         </div>
                         <button class="openclaw-btn" id="apr-refresh-btn">Refresh</button>
                     </div>
-                </div>
-
-                <div id="apr-list" class="openclaw-scroll-area">
-                    <div class="openclaw-empty-state">Loading...</div>
+                    <div id="apr-list">
+                        <div class="openclaw-empty-state">Loading...</div>
+                    </div>
                 </div>
             </div>
 

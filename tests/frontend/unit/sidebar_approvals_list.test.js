@@ -258,3 +258,34 @@ for (const { name, prefix, rules } of SHEETS) {
         });
     });
 }
+
+// Board 06 (Jobs.dc.html:43-:50): the title and the filter row sit directly on the page, in the same 16 px gap column
+// as the list card. There is no band, no bottom rule and no extra padding around them.
+describe("Approvals page header", () => {
+    it("the title, the error box, the filter row and the list share one page column", async () => {
+        const container = await renderApprovals();
+        const page = container.querySelector(".openclaw-approvals-page");
+        expect(page, "page column").not.toBeNull();
+        expect(page.classList.contains("openclaw-scroll-area")).toBe(true);
+        expect(page.firstElementChild.classList.contains("openclaw-page-title")).toBe(true);
+        const children = [...page.children].map((node) => node.id || node.className.split(" ")[0]);
+        expect(children).toEqual(["openclaw-page-title", "openclaw-error-box", "apr-toolbar", "apr-list"]);
+        expect(page.querySelector("#apr-toolbar").parentElement).toBe(page);
+    });
+
+    it("no card or inline style wraps the title and the filter row", async () => {
+        const container = await renderApprovals();
+        const title = container.querySelector(".openclaw-page-title");
+        expect(title.closest(".openclaw-card")).toBeNull();
+        expect(title.parentElement.getAttribute("style")).toBeNull();
+        expect(container.querySelector("#apr-list").classList.contains("openclaw-scroll-area")).toBe(false);
+    });
+});
+
+for (const { name, prefix, rules } of SHEETS) {
+    describe(`Approvals page header rules (${name} sheet)`, () => {
+        it("the filter row sits flush in the page gap, as on the Asset Library page", () => {
+            expect(declarationsOf(rules, `.${prefix}-approvals-page > .${prefix}-filter-row`).get("margin-top")).toBe("0");
+        });
+    });
+}

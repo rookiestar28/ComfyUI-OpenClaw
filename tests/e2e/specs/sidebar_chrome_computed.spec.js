@@ -438,6 +438,37 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light']]) {
+    test(`Approvals header sits on the page, not in a band (board 06) at ${width}px (${theme})`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'approvals', width, theme });
+      await page.locator('.openclaw-approval-item').first().waitFor({ state: 'attached' });
+      const data = await page.evaluate(() => {
+        const box = (element) => element.getBoundingClientRect();
+        const pageColumn = document.querySelector('.openclaw-approvals-page');
+        const title = pageColumn.querySelector('.openclaw-page-title');
+        const toolbar = pageColumn.querySelector('#apr-toolbar');
+        const card = pageColumn.querySelector('#apr-list .openclaw-list-card');
+        return {
+          titleParentIsPage: title.parentElement === pageColumn,
+          band: title.closest('.openclaw-card'),
+          titleLeft: box(title).left - box(pageColumn).left,
+          cardLeft: box(card).left - box(pageColumn).left,
+          titleToToolbar: box(toolbar).top - box(title).bottom,
+          toolbarToCard: box(card).top - box(toolbar).bottom,
+          padding: getComputedStyle(pageColumn).paddingLeft,
+        };
+      });
+      expect(data.titleParentIsPage).toBe(true);
+      expect(data.band).toBeNull();
+      expect(data.padding).toBe('16px');
+      expect(data.titleLeft).toBeCloseTo(16, 0);
+      expect(data.cardLeft).toBeCloseTo(16, 0);
+      // The title, the filter row and the list card are one 16 px gap column.
+      expect(data.titleToToolbar).toBeCloseTo(16, 0);
+      expect(data.toolbarToCard).toBeCloseTo(16, 0);
+    });
+  }
+
   test('Jobs rows sit inside one card with a 16px inset', async ({ page }) => {
     await openBoardPage(page, { fixture: 'jobs', width: 560 });
     const data = await page.evaluate(() => {

@@ -1245,6 +1245,11 @@
     min-height: 32px;
     padding: 0 8px;
 }
+/* Approval Requests (board 06): the title and the filter row sit on the page itself, in the same 16 px gap column as the
+   list card; the filter row's own top margin would add to that gap. */
+.openclaw-approvals-page > .openclaw-filter-row {
+    margin-top: 0;
+}
 
 /* Asset Library (board 09): the page keeps its filter row flush under the search field, the items are surface-2 blocks in
    one list card, and each item's actions are equal 32 px columns (general, destructive, then the primary at the right). */
