@@ -725,5 +725,243 @@ class TestJobsPublicContract(unittest.TestCase):
         self.assertIn('x-openclaw-auth: "Admin"', jobs_block)
 
 
+def _two_running_queue() -> _PromptQueueFixture:
+    """Two running items, one queued and one finished, with distinct ids, workflows and times."""
+    return _PromptQueueFixture(
+        running=[
+            _queue_record("job-run-a", create_time=600, workflow_id="workflow-a"),
+            _queue_record("job-run-b", create_time=700, workflow_id="workflow-b"),
+        ],
+        queued=[
+            _queue_record(
+                "job-pending", priority=2, create_time=500, workflow_id="workflow-a"
+            )
+        ],
+        history={
+            "job-completed": _history_record(
+                "job-completed",
+                outcome="completed",
+                create_time=300,
+                start_time=310,
+                end_time=350,
+                workflow_id="workflow-terminal",
+            )
+        },
+    )
+
+
+def _assert_two_running_jobs(testcase: unittest.TestCase, body: dict) -> None:
+    """The default listing of `_two_running_queue`: newest first, both running jobs in progress."""
+    testcase.assertEqual(
+        [job["id"] for job in body["jobs"]],
+        ["job-run-b", "job-run-a", "job-pending", "job-completed"],
+    )
+    testcase.assertEqual(
+        [job["status"] for job in body["jobs"]],
+        ["in_progress", "in_progress", "pending", "completed"],
+    )
+    testcase.assertEqual(
+        body["scan"],
+        {
+            "window": 10000,
+            "examined": 4,
+            "excluded": 0,
+            "malformed": 0,
+            "truncated": False,
+        },
+    )
+    testcase.assertEqual(body["pagination"]["total"], 4)
+    testcase.assertFalse(body["pagination"]["has_more"])
+
+
+class TestJobsReadModelTwoRunningItems(unittest.TestCase):
+    """Two items in the host's running list, as a host with concurrent workflows reports them.
+
+    `comfy_execution/jobs.py`, the host module the stub in this file stands for, is the same file at
+    every ComfyUI core this pack names (checked 2026-12-17), so the stub stays a faithful model.
+    """
+
+    def test_both_running_items_come_back_in_progress_in_contract_order(self):
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        with _host_contract(_two_running_queue()):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="default")
+            running_only = model.read_jobs(
+                normalize_jobs_query({"status": "in_progress"}), tenant_id="default"
+            )
+            ascending = model.read_jobs(
+                normalize_jobs_query({"status": "in_progress", "sort_order": "asc"}),
+                tenant_id="default",
+            )
+            one_workflow = model.read_jobs(
+                normalize_jobs_query({"workflow_id": "workflow-b"}), tenant_id="default"
+            )
+
+        _assert_two_running_jobs(self, body)
+        self.assertEqual(
+            [job["id"] for job in running_only["jobs"]], ["job-run-b", "job-run-a"]
+        )
+        self.assertEqual(running_only["pagination"]["total"], 2)
+        self.assertEqual(
+            [job["id"] for job in ascending["jobs"]], ["job-run-a", "job-run-b"]
+        )
+        self.assertEqual([job["id"] for job in one_workflow["jobs"]], ["job-run-b"])
+
+    def test_two_running_items_expose_no_queue_internals(self):
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        observed = {}
+
+        def observing_get_all_jobs(running, queued, history, **kwargs):
+            observed["running_lengths"] = [len(item) for item in running]
+            return _upstream_get_all_jobs(running, queued, history, **kwargs)
+
+        with _host_contract(_two_running_queue(), get_all_jobs=observing_get_all_jobs):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="default")
+
+        # The host's queue record has a sixth, sensitive item; only the first five reach the normalizer.
+        self.assertEqual(observed["running_lengths"], [5, 5])
+        allowed = {
+            "id",
+            "status",
+            "priority",
+            "create_time",
+            "execution_start_time",
+            "execution_end_time",
+            "outputs_count",
+            "workflow_id",
+        }
+        self.assertTrue(all(set(job) <= allowed for job in body["jobs"]))
+        encoded = json.dumps(body, sort_keys=True)
+        for forbidden in (
+            "client_id",
+            "secret-client",
+            "SecretPromptNode",
+            "extra_data",
+            "preview_output",
+            "secret-queue-preview.png",
+        ):
+            self.assertNotIn(forbidden, encoded)
+
+    def test_running_items_are_read_first_when_the_source_window_is_full(self):
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        queued = [
+            _queue_record(f"job-q-{index:05d}", priority=2, create_time=index)
+            for index in range(10001)
+        ]
+        queue = _PromptQueueFixture(
+            running=[
+                _queue_record("job-run-a", create_time=20000),
+                _queue_record("job-run-b", create_time=20001),
+            ],
+            queued=queued,
+        )
+        with _host_contract(queue):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="default")
+            running_only = model.read_jobs(
+                normalize_jobs_query({"status": "in_progress"}), tenant_id="default"
+            )
+
+        self.assertEqual(body["scan"]["examined"], 10000)
+        self.assertTrue(body["scan"]["truncated"])
+        self.assertEqual(body["pagination"]["total"], 10000)
+        self.assertEqual(
+            [(job["id"], job["status"]) for job in body["jobs"][:3]],
+            [
+                ("job-run-b", "in_progress"),
+                ("job-run-a", "in_progress"),
+                ("job-q-09997", "pending"),
+            ],
+        )
+        self.assertEqual(running_only["pagination"]["total"], 2)
+
+    def test_two_running_items_of_different_tenants_show_only_the_callers(self):
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        queue = _PromptQueueFixture(
+            running=[
+                _queue_record("job-run-a", tenant_id="team-a", create_time=600),
+                _queue_record("job-run-b", tenant_id="team-b", create_time=700),
+            ]
+        )
+        observed = {}
+
+        def observing_get_all_jobs(running, queued, history, **kwargs):
+            observed["ids"] = [item[1] for item in running]
+            return _upstream_get_all_jobs(running, queued, history, **kwargs)
+
+        with (
+            patch.dict(os.environ, {"OPENCLAW_MULTI_TENANT_ENABLED": "1"}),
+            _host_contract(queue, get_all_jobs=observing_get_all_jobs),
+        ):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="team-a")
+
+        self.assertEqual(observed["ids"], ["job-run-a"])
+        self.assertEqual([job["id"] for job in body["jobs"]], ["job-run-a"])
+        self.assertEqual(body["scan"]["excluded"], 1)
+        self.assertEqual(body["scan"]["malformed"], 0)
+        self.assertNotIn("job-run-b", json.dumps(body))
+
+    def test_without_tenant_mode_both_running_items_reach_the_normalizer(self):
+        # Negative control for the tenant case: the tenant filter is what hides the second job.
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        queue = _PromptQueueFixture(
+            running=[
+                _queue_record("job-run-a", tenant_id="team-a", create_time=600),
+                _queue_record("job-run-b", tenant_id="team-b", create_time=700),
+            ]
+        )
+        observed = {}
+
+        def observing_get_all_jobs(running, queued, history, **kwargs):
+            observed["ids"] = [item[1] for item in running]
+            return _upstream_get_all_jobs(running, queued, history, **kwargs)
+
+        with (
+            patch.dict(os.environ, {"OPENCLAW_MULTI_TENANT_ENABLED": "0"}),
+            _host_contract(queue, get_all_jobs=observing_get_all_jobs),
+        ):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="team-a")
+
+        self.assertEqual(observed["ids"], ["job-run-a", "job-run-b"])
+        self.assertEqual(
+            [job["id"] for job in body["jobs"]], ["job-run-b", "job-run-a"]
+        )
+
+    def test_the_shared_check_fails_when_a_running_item_is_lost(self):
+        # Negative control for the order and state check: it must reject a body that dropped or mislabelled one.
+        model = _load_read_model(self)
+        from services.jobs_security import normalize_jobs_query
+
+        with _host_contract(_two_running_queue()):
+            body = model.read_jobs(normalize_jobs_query({}), tenant_id="default")
+        _assert_two_running_jobs(self, body)
+
+        dropped = json.loads(json.dumps(body))
+        dropped["jobs"] = [job for job in dropped["jobs"] if job["id"] != "job-run-a"]
+        with self.assertRaises(AssertionError):
+            _assert_two_running_jobs(self, dropped)
+
+        mislabelled = json.loads(json.dumps(body))
+        mislabelled["jobs"][1]["status"] = "pending"
+        with self.assertRaises(AssertionError):
+            _assert_two_running_jobs(self, mislabelled)
+
+        reordered = json.loads(json.dumps(body))
+        reordered["jobs"][0], reordered["jobs"][1] = (
+            reordered["jobs"][1],
+            reordered["jobs"][0],
+        )
+        with self.assertRaises(AssertionError):
+            _assert_two_running_jobs(self, reordered)
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -6,7 +6,11 @@ import {
     hostCollectsNodeMenuItems,
     registerContextToolbox,
 } from "../../../web/extensions/context_toolbox.js";
-import { installCurrentHostNodeMenu, installLegacyHostNodeMenu } from "./support/host_node_menu_emulation.js";
+import {
+    installCurrentHostNodeMenu,
+    installLegacyHostNodeMenu,
+    installVueHostNodeMenu,
+} from "./support/host_node_menu_emulation.js";
 
 const { actions, hasComparableWidget } = vi.hoisted(() => ({
     actions: {
@@ -61,9 +65,32 @@ function legacyHost() {
     return installLegacyHostNodeMenu({ app, canvasClass: globalThis.LGraphCanvas, baseItems: BASE_ITEMS });
 }
 
+/** Frontends that render the final node menu in Vue: the prototype wrapper, then the class method. */
+function vueWrapperHost() {
+    return installVueHostNodeMenu({
+        app,
+        canvasClass: globalThis.LGraphCanvas,
+        baseItems: BASE_ITEMS,
+        warn,
+        generation: "bundle",
+    });
+}
+
+function vueClassHost() {
+    return installVueHostNodeMenu({
+        app,
+        canvasClass: globalThis.LGraphCanvas,
+        baseItems: BASE_ITEMS,
+        warn,
+        generation: "current",
+    });
+}
+
 const GENERATIONS = [
     ["with the node-menu hook", currentHost],
     ["without the node-menu hook", legacyHost],
+    ["with the Vue node menu and its prototype wrapper", vueWrapperHost],
+    ["with the Vue node menu and its class method", vueClassHost],
 ];
 
 /** The toolbox loads its actions with a dynamic import; wait for the import and for what follows it. */
