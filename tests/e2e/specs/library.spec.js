@@ -133,7 +133,7 @@ test.describe('Library Tab', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ packs: [] }),
+        body: JSON.stringify({ ok: true, packs: [] }),
       });
     });
 
@@ -166,6 +166,41 @@ test.describe('Library Tab', () => {
     await expect(page.locator('#openclaw-tab-variants')).toHaveClass(/active/);
     await expect(page.locator('#var-base-params')).toHaveValue(/1280/);
     await expect(page.locator('#var-base-params')).toHaveValue(/99/);
+  });
+
+  test('lists the installed packs in the Packs filter', async ({ page }) => {
+    // The packs route answers an object, not a bare array (the presets route answers an array).
+    await page.unroute('**/openclaw/packs**');
+    await page.route('**/openclaw/packs**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          packs: [
+            { name: 'anime-styles', version: '1.2.0', type: 'preset', author: 'rookie' },
+            { name: 'sdxl-portrait-flow', version: '0.4.1', type: 'template', author: 'studio-team' },
+          ],
+        }),
+      });
+    });
+
+    await clickTab(page, 'Library');
+    await page.locator('#lib-filter-btns button[data-cat="packs"]').click();
+
+    const items = page.locator('#lib-list .openclaw-list-item');
+    await expect(items).toHaveCount(2);
+    await expect(page.locator('#lib-list')).not.toContainText('No items found.');
+    await expect(items.nth(0)).toContainText('anime-styles');
+    await expect(items.nth(0)).toContainText('v1.2.0');
+    await expect(items.nth(0)).toContainText('by rookie');
+    await expect(items.nth(1)).toContainText('sdxl-portrait-flow');
+    await expect(items.nth(0).locator('button[data-action="export-pack"]')).toHaveText('Export');
+    await expect(items.nth(0).locator('button[data-action="delete-pack"]')).toHaveText('Uninst');
+
+    await page.locator('#lib-search').fill('sdxl');
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText('sdxl-portrait-flow');
   });
 
   test('shows a deterministic error state when presets fail to load', async ({ page }) => {
