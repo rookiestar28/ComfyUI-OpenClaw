@@ -1152,4 +1152,163 @@ test.describe('Sidebar chrome, computed styles', () => {
       });
     }
   }
+
+  // Planner, board 04. The window is 1280 px wide at every sidebar width.
+  for (const width of [373, 560, 800]) {
+    for (const theme of THEMES) {
+      test(`Planner at ${width}px (${theme}): form card, labelled 32px fields, fixed requirements well, Plan Generation alone at the right`, async ({ page }) => {
+        await openBoardPage(page, { fixture: 'planner', width, theme });
+        const data = await page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element) => getComputedStyle(element);
+          const pageTitle = document.querySelector('h2.openclaw-page-title');
+          const card = document.querySelector('.openclaw-card-form');
+          const cardStyle = style(card);
+          const title = card.querySelector('.openclaw-card-title');
+          const groups = [...card.querySelectorAll('.openclaw-grid-2 > .openclaw-input-group')];
+          const fields = groups.map((group) => group.querySelector('select, input'));
+          const labels = groups.map((group) => group.querySelector('label'));
+          const reqs = document.querySelector('#planner-reqs');
+          const reqsStyle = style(reqs);
+          const run = document.querySelector('#planner-run-btn');
+          const scroll = document.querySelector('.openclaw-scroll-area');
+          return {
+            pageTitle: { size: style(pageTitle).fontSize, weight: style(pageTitle).fontWeight },
+            card: { padding: cardStyle.paddingTop, gap: cardStyle.rowGap, radius: cardStyle.borderTopLeftRadius, rect: rect(card), contentRight: rect(card).right - parseFloat(cardStyle.paddingRight) },
+            title: { text: title.textContent, size: style(title).fontSize, weight: style(title).fontWeight, line: style(title).lineHeight, border: style(title).borderBottomWidth },
+            fields: fields.map((field) => ({ tag: field.tagName, rect: rect(field) })),
+            labels: labels.map((label) => ({ text: label.textContent, size: style(label).fontSize, weight: style(label).fontWeight, bottom: rect(label).bottom })),
+            reqs: { height: rect(reqs).height, resize: reqsStyle.resize, family: reqsStyle.fontFamily, padding: reqsStyle.paddingTop + ' ' + reqsStyle.paddingLeft },
+            run: { rect: rect(run), face: style(run).backgroundImage, display: style(run).display, text: run.textContent },
+            siblings: run.parentElement.children.length,
+            loadingDisplay: style(document.querySelector('#planner-loading')).display,
+            resultsDisplay: style(document.querySelector('#planner-results')).display,
+            overflow: scroll.scrollWidth - scroll.clientWidth,
+          };
+        });
+        expect(data.pageTitle).toEqual({ size: '17px', weight: '600' });
+        expect(data.card).toMatchObject({ padding: '16px', gap: '12px', radius: '12px' });
+        expect(data.title).toEqual({ text: 'Generation Goal', size: '14px', weight: '600', line: '20px', border: '0px' });
+        // Profile and Style: two equal 32px fields on one row, 12px apart, each under its 12/500 label 6px above.
+        const [profile, style] = data.fields;
+        expect([profile.tag, style.tag]).toEqual(['SELECT', 'INPUT']);
+        expect(Math.abs(profile.rect.top - style.rect.top)).toBeLessThanOrEqual(1);
+        expect(Math.abs(profile.rect.width - style.rect.width)).toBeLessThanOrEqual(1);
+        expect(style.rect.left - profile.rect.right).toBeCloseTo(12, 0);
+        expect(profile.rect.height).toBeCloseTo(32, 0);
+        expect(style.rect.height).toBeCloseTo(32, 0);
+        data.labels.forEach((label, index) => {
+          expect(label).toMatchObject({ size: '12px', weight: '500' });
+          expect(data.fields[index].rect.top - label.bottom).toBeCloseTo(6, 0);
+        });
+        expect(data.labels.map((label) => label.text)).toEqual(['Profile', 'Style / Directives']);
+        // Requirements: a fixed 96px well in regular type.
+        expect(data.reqs.height).toBeCloseTo(96, 0);
+        expect(data.reqs.resize).toBe('none');
+        expect(data.reqs.family.toLowerCase()).not.toMatch(/mono|consolas|courier/);
+        expect(data.reqs.padding).toBe('8px 10px');
+        // Plan Generation: alone, at the right of the card content, 32px, blue.
+        expect(data.siblings).toBe(1);
+        expect(data.run.text).toBe('Plan Generation');
+        expect(Math.abs(data.run.rect.right - data.card.contentRight)).toBeLessThanOrEqual(1);
+        expect(data.run.rect.height).toBeCloseTo(32, 0);
+        expect(rgbStops(data.run.face)).toEqual(['#2c6ceb', '#1b52c9'].map(hexToRgb));
+        expect(data.loadingDisplay).toBe('none');
+        expect(data.resultsDisplay).toBe('none');
+        expect(data.overflow).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+
+  for (const theme of THEMES) {
+    test(`Planner running state (${theme}): raised block in order, a lone Cancel, Plan Generation visible but disabled; then fixed monospace output wells`, async ({ page }) => {
+      const { releasePlanner } = await openBoardPage(page, { fixture: 'planner-running', width: 560, theme, holdPlanner: true });
+      const idleFace = await page.locator('#planner-run-btn').evaluate((node) => getComputedStyle(node).backgroundImage);
+      await page.locator('#planner-reqs').fill('A portrait in soft studio light, light blue background, film grain.');
+      await page.locator('#planner-run-btn').click();
+      await expect(page.locator('#planner-loading')).toBeVisible();
+      await expect(page.locator('#planner-run-btn')).toBeVisible();
+      await expect(page.locator('#planner-run-btn')).toBeDisabled();
+      const running = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const style = (element) => getComputedStyle(element);
+        const block = document.querySelector('#planner-loading');
+        const blockStyle = style(block);
+        const ring = block.querySelector('.openclaw-progress-ring');
+        const chip = block.querySelector('.openclaw-chip');
+        const label = block.querySelector('.openclaw-progress-label');
+        const preview = block.querySelector('#planner-stream-preview');
+        const cancel = block.querySelector('#planner-cancel-btn');
+        const run = document.querySelector('#planner-run-btn');
+        const card = block.closest('.openclaw-card');
+        const cardStyle = style(card);
+        return {
+          block: { background: blockStyle.backgroundColor, radius: blockStyle.borderTopLeftRadius, padding: blockStyle.paddingTop, rect: rect(block), contentRight: rect(block).right - parseFloat(blockStyle.paddingRight) },
+          order: [rect(ring).top, rect(label).top, rect(preview).top, rect(cancel).top, rect(run).top],
+          ring: [rect(ring).width, rect(ring).height],
+          chip: { text: chip.textContent, height: rect(chip).height, right: rect(chip).right },
+          stage: block.querySelector('#planner-stage').textContent,
+          preview: { height: rect(preview).height, resize: style(preview).resize, family: style(preview).fontFamily },
+          cancel: { rect: rect(cancel), face: style(cancel).backgroundImage },
+          run: { rect: rect(run), face: style(run).backgroundImage, disabled: run.disabled },
+          cardContentRight: rect(card).right - parseFloat(cardStyle.paddingRight),
+          gapBlockToRun: rect(run).top - rect(block).bottom,
+        };
+      });
+      expect(running.block.background).toBe(theme === 'dark' ? 'rgb(37, 38, 42)' : running.block.background);
+      expect(running.block.radius).toBe('10px');
+      expect(running.block.padding).toBe('12px');
+      expect(running.order).toEqual([...running.order].sort((left, right) => left - right));
+      expect(running.ring).toEqual([20, 20]);
+      expect(running.chip.text).toBe('Running');
+      expect(running.chip.height).toBeCloseTo(20, 0);
+      expect(Math.abs(running.chip.right - running.block.contentRight)).toBeLessThanOrEqual(1);
+      expect(running.preview.height).toBeGreaterThanOrEqual(71);
+      expect(running.preview.resize).toBe('none');
+      expect(running.preview.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+      // Cancel is alone at the right of the block content; Plan Generation stays alone at the right below it, disabled face.
+      expect(Math.abs(running.cancel.rect.right - running.block.contentRight)).toBeLessThanOrEqual(1);
+      expect(running.cancel.rect.height).toBeCloseTo(32, 0);
+      expect(running.run.disabled).toBe(true);
+      expect(Math.abs(running.run.rect.right - running.cardContentRight)).toBeLessThanOrEqual(1);
+      expect(running.run.face).not.toBe(idleFace);
+      expect(running.gapBlockToRun).toBeCloseTo(12, 0);
+      releasePlanner();
+      await expect(page.locator('#planner-out-pos')).toHaveValue(/soft studio lighting/);
+      await expect(page.locator('#planner-run-btn')).toBeEnabled();
+      const output = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, height: box.height };
+        };
+        const style = (element) => getComputedStyle(element);
+        const wells = ['planner-out-pos', 'planner-out-neg', 'planner-out-params'].map((id) => {
+          const well = document.querySelector(`#${id}`);
+          const label = well.closest('.openclaw-input-group').querySelector('label');
+          return { id, height: rect(well).height, resize: style(well).resize, family: style(well).fontFamily, size: style(well).fontSize, line: style(well).lineHeight, radius: style(well).borderTopLeftRadius, gapToLabel: rect(well).top - rect(label).bottom };
+        });
+        const card = document.querySelector('#planner-results .openclaw-card');
+        const title = card.querySelector('.openclaw-card-title');
+        return { wells, card: { padding: style(card).paddingTop, gap: style(card).rowGap, title: title.textContent } };
+      });
+      expect(output.card).toEqual({ padding: '16px', gap: '12px', title: 'Plan Output' });
+      const [positive, negative, params] = output.wells;
+      expect(positive.height).toBeCloseTo(92, 0);
+      expect(negative.height).toBeCloseTo(56, 0);
+      expect(params.height).toBeCloseTo(92, 0);
+      for (const well of output.wells) {
+        expect(well.resize, well.id).toBe('none');
+        expect(well.family.toLowerCase(), well.id).toMatch(/mono|consolas|courier/);
+        expect(well.size, well.id).toBe('12px');
+        expect(well.radius, well.id).toBe('7px');
+        expect(well.gapToLabel, well.id).toBeCloseTo(6, 0);
+      }
+    });
+  }
 });

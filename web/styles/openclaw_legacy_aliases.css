@@ -1018,6 +1018,24 @@
 .moltbot-stream-preview {
     min-height: 72px;
 }
+/* Sized read-only and input wells of the Planner: the requirements field and the three outputs keep a fixed height and
+   scroll inside it instead of resizing. */
+.moltbot-textarea-field {
+    height: 96px;
+    min-height: 96px;
+}
+.moltbot-textarea-out {
+    height: 92px;
+    min-height: 92px;
+}
+.moltbot-textarea-out-short {
+    height: 56px;
+    min-height: 56px;
+}
+/* A pair of fields in a form card is two equal columns that may shrink below their content. */
+.moltbot-card-form .moltbot-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .moltbot-progress-block {
     padding: 12px;
     border-radius: 10px;

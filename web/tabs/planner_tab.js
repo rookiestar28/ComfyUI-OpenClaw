@@ -7,17 +7,19 @@ export const PlannerTab = {
     icon: "pi pi-pencil",
 
     render(container) {
+        // The layout lives in the stylesheet; the inline styles left are the displays the code toggles (the error box,
+        // the loading block that the request lifecycle controller shows and hides, and the results).
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
                     <h2 class="openclaw-page-title">Planner</h2>
-                    <div class="openclaw-card">
-                        <div class="openclaw-section-header">Generation Goal</div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Generation Goal</h3>
 
                         <div class="openclaw-error-box" style="display:none" id="planner-error"></div>
 
                         <div class="openclaw-grid-2">
-                             <div class="openclaw-input-group">
+                            <div class="openclaw-input-group">
                                 <label class="openclaw-label">Profile</label>
                                 <select id="planner-profile" class="openclaw-select">
                                     <option value="SDXL-v1">SDXL v1</option>
@@ -32,53 +34,50 @@ export const PlannerTab = {
 
                         <div class="openclaw-input-group">
                             <label class="openclaw-label">Requirements</label>
-                            <textarea id="planner-reqs" class="openclaw-textarea openclaw-textarea-sm" placeholder="Describe the image..."></textarea>
+                            <textarea id="planner-reqs" class="openclaw-textarea openclaw-textarea-fixed openclaw-textarea-text openclaw-textarea-field" placeholder="Describe the image..."></textarea>
                         </div>
 
                         <!-- R38-Lite: Loading state container -->
-                        <div id="planner-loading" style="display:none; margin: 12px 0; padding: 12px; background: var(--openclaw-surface-2); border-radius: 6px;">
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <div class="spinner-border" style="width: 20px; height: 20px; border: 2px solid; border-color: var(--openclaw-accent) transparent transparent transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                                <div>
-                                    <div id="planner-stage" style="font-weight: 600; margin-bottom: 4px;">Preparing request...</div>
-                                    <div id="planner-elapsed" style="font-size: 0.9em; opacity: 0.7;">Elapsed: 0s</div>
+                        <div id="planner-loading" class="openclaw-progress-block" style="display:none">
+                            <div class="openclaw-progress-head">
+                                <div class="openclaw-progress-ring"></div>
+                                <div class="openclaw-progress-text">
+                                    <div id="planner-stage" class="openclaw-progress-stage">Preparing request...</div>
+                                    <div id="planner-elapsed" class="openclaw-progress-elapsed">Elapsed: 0s</div>
                                 </div>
+                                <span class="openclaw-chip openclaw-chip-info">Running</span>
                             </div>
-                            <div style="margin-top:8px;">
-                                <div style="font-size:0.85em; opacity:0.8; margin-bottom:4px;">Live Preview (best effort)</div>
-                                <textarea id="planner-stream-preview" class="openclaw-textarea" style="min-height:70px;" readonly></textarea>
+                            <div class="openclaw-progress-label">Live Preview (best effort)</div>
+                            <textarea id="planner-stream-preview" class="openclaw-textarea openclaw-textarea-fixed openclaw-stream-preview" readonly></textarea>
+                            <div class="openclaw-actions-end">
+                                <button id="planner-cancel-btn" class="openclaw-btn">Cancel</button>
                             </div>
-                            <button id="planner-cancel-btn" class="openclaw-btn" style="margin-top: 8px; width: 100%;">Cancel</button>
                         </div>
 
-                        <button id="planner-run-btn" class="openclaw-btn openclaw-btn-primary">Plan Generation</button>
+                        <div class="openclaw-actions-end">
+                            <button id="planner-run-btn" class="openclaw-btn openclaw-btn-primary">Plan Generation</button>
+                        </div>
                     </div>
 
                     <div id="planner-results" style="display:none;" class="openclaw-split-v">
-                        <div class="openclaw-card">
-                            <div class="openclaw-section-header">Plan Output</div>
+                        <div class="openclaw-card openclaw-card-form">
+                            <h3 class="openclaw-card-title">Plan Output</h3>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">Positive</label>
-                                <textarea id="planner-out-pos" class="openclaw-textarea openclaw-textarea-md" readonly></textarea>
+                                <textarea id="planner-out-pos" class="openclaw-textarea openclaw-textarea-fixed openclaw-textarea-out" readonly></textarea>
                             </div>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">Negative</label>
-                                <textarea id="planner-out-neg" class="openclaw-textarea" rows="2" readonly></textarea>
+                                <textarea id="planner-out-neg" class="openclaw-textarea openclaw-textarea-fixed openclaw-textarea-out-short" rows="2" readonly></textarea>
                             </div>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">Params (JSON)</label>
-                                <textarea id="planner-out-params" class="openclaw-textarea openclaw-textarea-md" readonly></textarea>
+                                <textarea id="planner-out-params" class="openclaw-textarea openclaw-textarea-fixed openclaw-textarea-out" readonly></textarea>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <style>
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-            </style>
         `;
 
         const profileSelect = container.querySelector("#planner-profile");
@@ -128,7 +127,7 @@ export const PlannerTab = {
             runButton: "#planner-run-btn",
             stage: "#planner-stage",
             elapsed: "#planner-elapsed",
-        });
+        }, { runButton: "disable" });
         let activeRequestId = 0;
 
         container.querySelector("#planner-run-btn").onclick = async () => {
