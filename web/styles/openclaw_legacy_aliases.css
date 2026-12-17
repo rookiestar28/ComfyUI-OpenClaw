@@ -2821,3 +2821,62 @@ input[type="file"].moltbot-input {
 .moltbot-section-flash {
     outline: 2px solid var(--moltbot-accent-ink);
 }
+
+/* Glass fallbacks. IMPORTANT: a translucent fill without its backdrop filter lets page text show through the chrome, so
+   under reduced transparency, under forced colours and where the browser has no backdrop filter the capsule, the Alerts
+   popover and the dialog turn solid. The edge is an outline drawn inside the box (offset -1px), not a border: a border would
+   move the capsule's width and with it the track's inner width. These blocks stay at the end of the sheet so they win over
+   the base rules at equal specificity. */
+@media (prefers-reduced-transparency: reduce) {
+    .moltbot-chrome {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid var(--moltbot-line-strong);
+        outline-offset: -1px;
+    }
+
+    .moltbot-dialog {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid var(--moltbot-line-strong);
+        outline-offset: -1px;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .moltbot-chrome {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid var(--moltbot-line-strong);
+        outline-offset: -1px;
+    }
+
+    .moltbot-dialog {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid var(--moltbot-line-strong);
+        outline-offset: -1px;
+    }
+}
+
+@media (forced-colors: active) {
+    .moltbot-chrome {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    .moltbot-dialog {
+        background: var(--moltbot-glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+}
