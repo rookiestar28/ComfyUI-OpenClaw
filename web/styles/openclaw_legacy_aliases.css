@@ -1005,6 +1005,128 @@
     padding: 0 8px;
 }
 
+/* Asset Library (board 09): the page keeps its filter row flush under the search field, the items are surface-2 blocks in
+   one list card, and each item's actions are equal 32 px columns (general, destructive, then the primary at the right). */
+.moltbot-library-page > .moltbot-filter-row {
+    margin-top: 0;
+}
+.moltbot-asset-list:empty {
+    display: none;
+}
+.moltbot-asset-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+.moltbot-asset-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.moltbot-asset-name {
+    font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+    overflow-wrap: anywhere;
+}
+.moltbot-asset-meta {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--moltbot-text-2);
+}
+.moltbot-asset-byline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.moltbot-asset-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--moltbot-text-1) var(--moltbot-tint-neutral), transparent);
+    color: var(--moltbot-text-2);
+    font-size: var(--moltbot-font-xs);
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+}
+.moltbot-asset-tag-info {
+    background: color-mix(in srgb, var(--moltbot-tone-info) var(--moltbot-tint), transparent);
+    color: var(--moltbot-tone-info-on-tint);
+}
+.moltbot-asset-actions {
+    display: grid;
+    gap: 8px;
+}
+.moltbot-asset-actions-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.moltbot-asset-actions-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.moltbot-asset-actions-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.moltbot-asset-actions > .moltbot-btn {
+    min-height: 32px;
+    min-width: 0;
+    padding: 0 8px;
+}
+.moltbot-asset-note {
+    padding: 12px 0;
+    text-align: center;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+}
+
+/* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
+   container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
+   display value: the page script shows it with display flex and hides it with display none, and a display in this class
+   would make the closed dialog depend on specificity. The dialog is solid here; the glass material is a later pass. */
+.moltbot-dialog-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 96px 32px 16px;
+    overflow-y: auto;
+    background: var(--moltbot-scrim);
+}
+.moltbot-dialog {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 496px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--moltbot-surface-1);
+    box-shadow: var(--moltbot-shadow-modal);
+}
+.moltbot-dialog-title {
+    font-size: var(--moltbot-font-lg);
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+}
+.moltbot-dialog .moltbot-input-group {
+    gap: 6px;
+}
+
 /* Refiner (and the form cards that follow it): the card padding and gap, the card title, the source image field with its
    thumbnail inside the well, fixed-size wells, the running block and the action row. */
 .moltbot-card-form {
@@ -1068,6 +1190,10 @@
     height: 56px;
     min-height: 56px;
 }
+.moltbot-textarea-json {
+    height: 128px;
+    min-height: 128px;
+}
 /* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
 .moltbot-textarea-list {
     height: 160px;
@@ -1130,6 +1256,14 @@
 .moltbot-actions-end {
     display: flex;
     justify-content: flex-end;
+}
+.moltbot-actions-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.moltbot-actions-pair > .moltbot-btn {
+    min-width: 0;
 }
 .moltbot-markdown-box {
     box-sizing: border-box;

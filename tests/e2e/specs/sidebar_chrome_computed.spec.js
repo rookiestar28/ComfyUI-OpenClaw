@@ -1467,4 +1467,207 @@ test.describe('Sidebar chrome, computed styles', () => {
       await expect(banner).toHaveCount(0);
     });
   }
+
+  // Asset Library, board 09. The window is 1280 px wide at every sidebar width.
+  for (const width of [373, 560, 800]) {
+    for (const theme of THEMES) {
+      test(`Library at ${width}px (${theme}): full-width search, segmented category switch with + New, item blocks with equal action rows`, async ({ page }) => {
+        await openBoardPage(page, { fixture: 'library', width, theme });
+        await expect(page.locator('#lib-list .openclaw-list-item')).toHaveCount(3);
+        const data = await page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element) => getComputedStyle(element);
+          const area = document.querySelector('.openclaw-library-page');
+          const areaStyle = style(area);
+          const contentLeft = rect(area).left + parseFloat(areaStyle.paddingLeft);
+          const contentRight = rect(area).right - parseFloat(areaStyle.paddingRight);
+          const title = area.querySelector('h2.openclaw-page-title');
+          const search = document.querySelector('#lib-search');
+          const row = document.querySelector('.openclaw-filter-row');
+          const group = document.querySelector('#lib-filter-btns');
+          const segments = [...group.querySelectorAll('button')].map((button) => rect(button));
+          const selected = group.querySelector('[aria-pressed="true"]');
+          const idle = group.querySelector('[aria-pressed="false"]');
+          const newBtn = document.querySelector('#lib-new-btn');
+          const list = document.querySelector('#lib-list');
+          const listStyle = style(list);
+          const items = [...list.querySelectorAll('.openclaw-list-item')].map((item) => {
+            const itemStyle = style(item);
+            const name = item.querySelector('.openclaw-asset-name');
+            const tag = item.querySelector('.openclaw-asset-tag');
+            const buttons = [...item.querySelectorAll('.openclaw-asset-actions > button')];
+            const itemRect = rect(item);
+            return {
+              background: itemStyle.backgroundColor,
+              radius: itemStyle.borderTopLeftRadius,
+              padding: itemStyle.paddingTop,
+              left: itemRect.left,
+              right: itemRect.right,
+              contentRight: itemRect.right - parseFloat(itemStyle.paddingRight),
+              name: { size: style(name).fontSize, weight: style(name).fontWeight, line: style(name).lineHeight },
+              tag: { height: rect(tag).height, radius: style(tag).borderTopLeftRadius, text: tag.textContent, before: getComputedStyle(tag, '::before').content },
+              buttons: buttons.map((button) => ({ text: button.textContent, left: rect(button).left, right: rect(button).right, top: rect(button).top, width: rect(button).width, height: rect(button).height, face: style(button).backgroundImage, color: style(button).color })),
+            };
+          });
+          return {
+            media: window.matchMedia('(max-width: 820px)').matches,
+            titleFirst: area.firstElementChild === title,
+            contentLeft,
+            contentRight,
+            search: { rect: rect(search), radius: style(search).borderTopLeftRadius, shadow: style(search).boxShadow },
+            row: { rect: rect(row), groupRect: rect(group), segments, newRect: rect(newBtn), newFace: style(newBtn).backgroundImage, newText: newBtn.textContent },
+            selected: { weight: style(selected).fontWeight, face: style(selected).backgroundImage, text: selected.textContent },
+            idle: { weight: style(idle).fontWeight, face: style(idle).backgroundImage },
+            group: { padding: style(group).paddingTop, radius: style(group).borderTopLeftRadius, gap: style(group).columnGap },
+            list: { rect: rect(list), background: listStyle.backgroundColor, padding: listStyle.paddingTop, gap: listStyle.rowGap, radius: listStyle.borderTopLeftRadius },
+            items,
+          };
+        });
+        expect(data.media).toBe(false);
+        expect(data.titleFirst).toBe(true);
+        // Search: the full content width, 32 px, 16 px above the filter row.
+        expect(Math.abs(data.search.rect.left - data.contentLeft)).toBeLessThanOrEqual(1);
+        expect(Math.abs(data.search.rect.right - data.contentRight)).toBeLessThanOrEqual(1);
+        expect(data.search.rect.height).toBeCloseTo(32, 0);
+        expect(data.search.radius).toBe('7px');
+        expect(data.row.rect.top - data.search.rect.bottom).toBeCloseTo(16, 0);
+        // The filter row: a recessed track of four equal keys and + New at the right, all in one row.
+        expect(data.group).toEqual({ padding: '3px', radius: '10px', gap: '3px' });
+        expect(data.row.segments).toHaveLength(4);
+        for (const segment of data.row.segments) {
+          expect(segment.height).toBeCloseTo(32, 0);
+          expect(Math.abs(segment.width - data.row.segments[0].width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(segment.top - data.row.segments[0].top)).toBeLessThanOrEqual(1);
+        }
+        expect(data.row.newRect.height).toBeCloseTo(32, 0);
+        expect(data.row.newRect.left).toBeGreaterThanOrEqual(data.row.groupRect.right);
+        expect(Math.abs(data.row.newRect.right - data.contentRight)).toBeLessThanOrEqual(1);
+        expect(data.row.newText).toBe('+ New');
+        expect(data.row.newFace).not.toBe(data.selected.face);
+        expect(data.selected).toMatchObject({ weight: '600', text: 'All' });
+        expect(data.idle.weight).toBe('500');
+        expect(data.selected.face).not.toBe(data.idle.face);
+        expect(data.selected.face).not.toBe(data.row.newFace);
+        // The list card holds the three item blocks.
+        expect(data.list.padding).toBe('16px');
+        expect(data.list.gap).toBe('12px');
+        expect(data.list.radius).toBe('12px');
+        expect(data.list.rect.top - data.row.rect.bottom).toBeCloseTo(16, 0);
+        expect(data.items).toHaveLength(3);
+        const counts = [4, 3, 2];
+        const labels = [['Edit', 'Del', 'Refine', 'Plan'], ['Edit', 'Del', 'Use'], ['Edit', 'Del']];
+        data.items.forEach((item, index) => {
+          expect(item.background).not.toBe(data.list.background);
+          expect(item.radius).toBe('10px');
+          expect(item.padding).toBe('12px');
+          expect(item.name).toEqual({ size: '13px', weight: '600', line: '18px' });
+          expect(item.tag.height).toBeCloseTo(20, 0);
+          expect(item.tag.radius).toBe('10px');
+          expect(['none', 'normal']).toContain(item.tag.before);
+          expect(item.buttons.map((button) => button.text)).toEqual(labels[index]);
+          expect(item.buttons).toHaveLength(counts[index]);
+          for (const button of item.buttons) {
+            expect(button.height).toBeCloseTo(32, 0);
+            expect(Math.abs(button.width - item.buttons[0].width)).toBeLessThanOrEqual(1);
+            expect(Math.abs(button.top - item.buttons[0].top)).toBeLessThanOrEqual(1);
+          }
+          expect(Math.abs(item.buttons[item.buttons.length - 1].right - item.contentRight)).toBeLessThanOrEqual(1);
+          // At most one blue primary per item, and it is the last button; Del is the danger button and not the primary.
+          const primaries = item.buttons.filter((button) => /gradient/.test(button.face) && button.text !== 'Del' && ['Plan', 'Use'].includes(button.text));
+          expect(primaries.length).toBe(index < 2 ? 1 : 0);
+          const del = item.buttons[1];
+          expect(del.color).not.toBe(item.buttons[0].color);
+        });
+      });
+    }
+  }
+
+  // Edit Preset, board 09 frame B: a popover inside the sidebar over a dimmed page, at the narrow widths and at the 600 floor.
+  for (const width of [373, 560, 600, 800]) {
+    for (const theme of THEMES) {
+      test(`Edit Preset dialog at ${width}px (${theme}): scrim covers the sidebar only, dialog floats inside it, Cancel and Save an equal pair`, async ({ page }) => {
+        await openBoardPage(page, { fixture: 'library-edit', width, theme });
+        await expect(page.locator('#lib-list .openclaw-list-item')).toHaveCount(3);
+        await page.locator('#lib-list button[data-action="edit"]').first().click();
+        await expect(page.locator('#lib-editor-title')).toHaveText('Edit Preset');
+        await expect(page.locator('#lib-edit-name')).toHaveValue('Portrait base');
+        const data = await page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element) => getComputedStyle(element);
+          const root = document.querySelector('.openclaw-sidebar-container');
+          const scrim = document.querySelector('#lib-editor-overlay');
+          const dialog = document.querySelector('#lib-editor');
+          const dialogStyle = style(dialog);
+          const title = document.querySelector('#lib-editor-title');
+          const name = document.querySelector('#lib-edit-name');
+          const category = document.querySelector('#lib-edit-cat');
+          const content = document.querySelector('#lib-edit-params-json');
+          const cancel = document.querySelector('#lib-editor-cancel');
+          const save = document.querySelector('#lib-editor-save');
+          const groups = [...dialog.querySelectorAll('.openclaw-input-group')];
+          const topmost = document.elementFromPoint(rect(dialog).left + 40, rect(dialog).top + 40);
+          return {
+            media: window.matchMedia('(max-width: 820px)').matches,
+            viewportWidth: window.innerWidth,
+            root: rect(root),
+            scrim: { rect: rect(scrim), display: style(scrim).display, position: style(scrim).position, background: style(scrim).backgroundColor },
+            dialog: { rect: rect(dialog), radius: dialogStyle.borderTopLeftRadius, padding: dialogStyle.paddingTop, gap: dialogStyle.rowGap, background: dialogStyle.backgroundColor, shadow: dialogStyle.boxShadow, role: dialog.getAttribute('role'), labelledby: dialog.getAttribute('aria-labelledby'), contentRight: rect(dialog).right - parseFloat(dialogStyle.paddingRight), contentLeft: rect(dialog).left + parseFloat(dialogStyle.paddingLeft) },
+            insideDialog: dialog.contains(topmost),
+            title: { size: style(title).fontSize, weight: style(title).fontWeight },
+            fields: { name: rect(name).height, category: rect(category).height, nameWidth: rect(name).width, groupWidth: rect(groups[0]).width },
+            content: { height: rect(content).height, resize: style(content).resize, family: style(content).fontFamily, size: style(content).fontSize },
+            cancel: rect(cancel),
+            save: { rect: rect(save), face: style(save).backgroundImage },
+            cancelFace: style(cancel).backgroundImage,
+            pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          };
+        });
+        expect(data.media).toBe(false);
+        // The scrim is the sidebar's box, not the window's.
+        expect(data.scrim.position).toBe('absolute');
+        expect(data.scrim.display).toBe('flex');
+        expect(Math.abs(data.scrim.rect.left - data.root.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(data.scrim.rect.right - data.root.right)).toBeLessThanOrEqual(1);
+        expect(Math.abs(data.scrim.rect.top - data.root.top)).toBeLessThanOrEqual(1);
+        expect(data.scrim.rect.width).toBeLessThan(data.viewportWidth);
+        expect(data.scrim.background).toMatch(/^rgba\(0, 0, 0, 0\.[0-9]+\)$/);
+        // The dialog floats 96 px below the sidebar's top and stays inside it, 32 px from each side (496 px at most).
+        expect(data.dialog).toMatchObject({ radius: '16px', padding: '20px', gap: '16px', role: 'dialog', labelledby: 'lib-editor-title' });
+        expect(data.dialog.rect.top - data.root.top).toBeCloseTo(96, 0);
+        expect(data.dialog.rect.left).toBeGreaterThanOrEqual(data.root.left + 31);
+        expect(data.dialog.rect.right).toBeLessThanOrEqual(data.root.right - 31);
+        expect(data.dialog.rect.width).toBeLessThanOrEqual(497);
+        if (width <= 560) expect(data.dialog.rect.width).toBeCloseTo(width - 64, 0);
+        expect(data.dialog.shadow).not.toBe('none');
+        expect(data.insideDialog).toBe(true);
+        expect(data.title).toEqual({ size: '14px', weight: '600' });
+        expect(data.fields.name).toBeCloseTo(32, 0);
+        expect(data.fields.category).toBeCloseTo(32, 0);
+        expect(Math.abs(data.fields.nameWidth - data.fields.groupWidth)).toBeLessThanOrEqual(1);
+        expect(data.content.height).toBeCloseTo(128, 0);
+        expect(data.content.resize).toBe('none');
+        expect(data.content.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+        // Cancel and Save are equal, on one row, with Save primary at the right and both inside the dialog's content box.
+        expect(Math.abs(data.cancel.width - data.save.rect.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(data.cancel.top - data.save.rect.top)).toBeLessThanOrEqual(1);
+        expect(data.cancel.height).toBeCloseTo(32, 0);
+        expect(data.save.rect.left).toBeGreaterThanOrEqual(data.cancel.right);
+        expect(data.cancel.left).toBeGreaterThanOrEqual(data.dialog.contentLeft - 1);
+        expect(data.save.rect.right).toBeLessThanOrEqual(data.dialog.contentRight + 1);
+        expect(data.save.face).not.toBe(data.cancelFace);
+        expect(data.pageScrolls).toBe(false);
+        // A click on the backdrop closes it; the dialog itself does not.
+        await page.locator('#lib-editor-title').click();
+        await expect(page.locator('#lib-editor-overlay')).toBeVisible();
+        await page.mouse.click(Math.round(data.scrim.rect.left + 8), Math.round(data.scrim.rect.top + 8));
+        await expect(page.locator('#lib-editor-overlay')).toBeHidden();
+      });
+    }
+  }
 });

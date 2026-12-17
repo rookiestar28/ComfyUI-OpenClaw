@@ -220,11 +220,11 @@ test.describe('Library Tab', () => {
         .poll(async () => {
           const fills = await readFilterFills(page, '#lib-filter-btns button[data-cat]', 'cat');
           const fill = fills.find(([cat]) => cat === 'prompt')[1];
-          const neutral = await tokenFace(page, 'face-neutral');
-          return fill === neutral ? 'neutral face' : `${fill} != ${neutral}`;
+          const segment = await tokenFace(page, 'seg-face');
+          return fill === segment ? 'segment face' : `${fill} != ${segment}`;
         })
-        .toBe('neutral face');
-      plainFaces[setName] = await tokenFace(page, 'face-neutral');
+        .toBe('segment face');
+      plainFaces[setName] = await tokenFace(page, 'seg-face');
       await style.evaluate((node) => node.remove());
     }
     expect(plainFaces.dark).not.toBe(plainFaces.light);
@@ -239,20 +239,28 @@ test.describe('Library Tab', () => {
 
       const selector = '#lib-filter-btns button[data-cat]';
       const categories = ['all', 'prompt', 'params', 'packs'];
-      const plain = await tokenFace(page, 'face-neutral');
-      const primary = await tokenFace(page, 'face-primary');
+      const plain = await tokenFace(page, 'seg-face');
+      const primary = await tokenFace(page, 'seg-face-selected');
+      const buttonFace = await tokenFace(page, 'face-neutral');
       await page.mouse.move(0, 0);
 
-      // Before any click the default filter must already carry the primary face: this also proves that the
-      // product sheet and the host colours are applied, so a missing sheet cannot pass or fail vacuously. The two
-      // faces must differ, or "exactly one is active" could pass vacuously.
+      // The selected filter is marked by aria-pressed and carries the selected segment face (not a green primary):
+      // before any click the default filter (All) must already carry it while the others carry the plain segment face.
+      // This also proves that the product sheet and the host colours are applied. The two faces must differ, or
+      // "exactly one is active" could pass vacuously.
       expect(primary).not.toBe(plain);
+      expect(await tokenFace(page, 'face-primary')).not.toBe(primary);
+      await expect(page.locator('#lib-filter-btns')).toHaveAttribute('role', 'group');
+      await expect(page.locator('#lib-filter-btns')).toHaveAttribute('aria-label', 'Category');
       await expect
         .poll(async () => (await readFilterFills(page, selector, 'cat'))[0][1])
         .toBe(primary);
 
       const expectOnlyActive = async (active) => {
         await page.mouse.move(0, 0);
+        await expect
+          .poll(async () => page.locator(selector).evaluateAll((buttons) => buttons.map((button) => [button.dataset.cat, button.getAttribute('aria-pressed')])), { timeout: 5000 })
+          .toEqual(categories.map((cat) => [cat, cat === active ? 'true' : 'false']));
         await expect
           .poll(async () => readFilterFills(page, selector, 'cat'), { timeout: 5000 })
           .toEqual(categories.map((cat) => [cat, cat === active ? primary : plain]));
@@ -272,9 +280,10 @@ test.describe('Library Tab', () => {
         if (cat === 'all') {
           await expect(page.locator('#lib-list .openclaw-list-item')).toHaveCount(2);
         }
-        // A control outside the filter group keeps the plain fill throughout.
+        // A control outside the filter group keeps the ordinary button face throughout, which is not the segment face.
         const newBtnFill = await faceOf(page.locator('#lib-new-btn'));
-        expect(newBtnFill).toBe(plain);
+        expect(newBtnFill).toBe(buttonFace);
+        expect(newBtnFill).not.toBe(plain);
       }
     });
   }

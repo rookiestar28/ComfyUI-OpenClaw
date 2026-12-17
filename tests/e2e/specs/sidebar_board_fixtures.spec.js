@@ -130,7 +130,7 @@ test.describe('Sidebar board fixtures', () => {
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0)).toContainText('Portrait base');
     await expect(rows.nth(1)).toContainText('params');
-    await expect(rows.nth(0).locator('button')).toHaveText(['Plan', 'Refine', 'Edit', 'Del']);
+    await expect(rows.nth(0).locator('button')).toHaveText(['Edit', 'Del', 'Refine', 'Plan']);
 
     await rows.nth(0).locator('button[data-action="edit"]').click();
     await expect(page.locator('#lib-editor-title')).toHaveText('Edit Preset');
@@ -151,7 +151,7 @@ test.describe('Sidebar board fixtures', () => {
     await openBoardPage(page, { fixture: 'library-packs' });
     await page.locator('#lib-filter-btns button[data-cat="packs"]').click();
     await expect(page.locator('#lib-new-btn')).toHaveText('Import');
-    await expect(page.locator('#lib-filter-btns button[data-cat="packs"]')).toHaveClass(/openclaw-btn-primary/);
+    await expect(page.locator('#lib-filter-btns button[data-cat="packs"]')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => packsResponse?.ok).toBe(true);
     // The shared packs response lists the three packs of board 11; the Library page renders none of them.
     expect(packsResponse.packs).toHaveLength(SAMPLE_PACKS_PAGE.length);

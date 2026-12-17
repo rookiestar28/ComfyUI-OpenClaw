@@ -5,7 +5,6 @@ import {
     clearError,
     parseJsonOrThrow,
     normalizeLegacyClassNames,
-    setCanonicalClassWithLegacyTwin,
 } from "../openclaw_utils.js";
 import {
     normalizeLibraryCategory,
@@ -14,50 +13,56 @@ import {
 } from "./library_tab_state.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 
+// An item's action row is Edit, Del, then the apply buttons, so the destructive button sits before the primary at the
+// far right; the row's column count is the number of buttons (board 09).
 function renderApplyButtons(preset) {
+    const id = escapeHtml(preset.id);
     if (preset.category === "prompt") {
         return `
-            <button class="openclaw-btn openclaw-btn-sm openclaw-btn-primary" data-action="apply" data-id="${preset.id}">Plan</button>
-            <button class="openclaw-btn openclaw-btn-sm openclaw-btn-primary" data-action="apply-refiner" data-id="${preset.id}">Refine</button>
+            <button class="openclaw-btn" data-action="apply-refiner" data-id="${id}">Refine</button>
+            <button class="openclaw-btn openclaw-btn-primary" data-action="apply" data-id="${id}">Plan</button>
         `;
     }
     if (preset.category === "params") {
-        return `<button class="openclaw-btn openclaw-btn-sm openclaw-btn-primary" data-action="apply" data-id="${preset.id}">Use</button>`;
+        return `<button class="openclaw-btn openclaw-btn-primary" data-action="apply" data-id="${id}">Use</button>`;
     }
     return "";
 }
 
 function renderPresetItem(preset) {
+    const id = escapeHtml(preset.id);
+    const applyButtons = renderApplyButtons(preset);
+    const buttonCount = 2 + (applyButtons ? (preset.category === "prompt" ? 2 : 1) : 0);
     return `
-        <div class="openclaw-list-item" style="padding: 10px; border-bottom: 1px solid var(--openclaw-color-border); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <div>
-                <div style="font-weight: bold;">${escapeHtml(preset.name)}</div>
-                <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top:4px;">
-                    <span class="openclaw-badge">${escapeHtml(preset.category)}</span>
-                </div>
+        <div class="openclaw-list-item openclaw-asset-item">
+            <div class="openclaw-asset-head">
+                <span class="openclaw-asset-name">${escapeHtml(preset.name)}</span>
+                <span><span class="openclaw-asset-tag">${escapeHtml(preset.category)}</span></span>
             </div>
-            <div style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end;">
-                ${renderApplyButtons(preset)}
-                <button class="openclaw-btn openclaw-btn-sm" data-action="edit" data-id="${preset.id}">Edit</button>
-                <button class="openclaw-btn openclaw-btn-sm openclaw-btn-danger" data-action="delete" data-id="${preset.id}">Del</button>
+            <div class="openclaw-asset-actions openclaw-asset-actions-${buttonCount}">
+                <button class="openclaw-btn" data-action="edit" data-id="${id}">Edit</button>
+                <button class="openclaw-btn openclaw-btn-danger" data-action="delete" data-id="${id}">Del</button>
+                ${applyButtons}
             </div>
         </div>
     `;
 }
 
 function renderPackItem(pack) {
+    const name = escapeHtml(pack.name);
+    const version = escapeHtml(pack.version);
     return `
-        <div class="openclaw-list-item" style="padding: 10px; border-bottom: 1px solid var(--openclaw-color-border); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <div>
-                <div style="font-weight: bold;">${escapeHtml(pack.name)} <span style="font-weight:normal; opacity:0.7">v${escapeHtml(pack.version)}</span></div>
-                <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top:4px;">
-                    <span class="openclaw-badge openclaw-badge-info">${escapeHtml(pack.type)}</span>
-                    <span style="margin-left:6px;">by ${escapeHtml(pack.author)}</span>
-                </div>
+        <div class="openclaw-list-item openclaw-asset-item">
+            <div class="openclaw-asset-head">
+                <span class="openclaw-asset-name">${name} <span class="openclaw-asset-meta">v${version}</span></span>
+                <span class="openclaw-asset-byline">
+                    <span class="openclaw-asset-tag openclaw-asset-tag-info">${escapeHtml(pack.type)}</span>
+                    <span class="openclaw-asset-meta">by ${escapeHtml(pack.author)}</span>
+                </span>
             </div>
-            <div style="display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end;">
-                <button class="openclaw-btn openclaw-btn-sm" data-action="export-pack" data-name="${pack.name}" data-ver="${pack.version}">Export</button>
-                <button class="openclaw-btn openclaw-btn-sm openclaw-btn-danger" data-action="delete-pack" data-name="${pack.name}" data-ver="${pack.version}">Uninst</button>
+            <div class="openclaw-asset-actions openclaw-asset-actions-2">
+                <button class="openclaw-btn" data-action="export-pack" data-name="${name}" data-ver="${version}">Export</button>
+                <button class="openclaw-btn openclaw-btn-danger" data-action="delete-pack" data-name="${name}" data-ver="${version}">Uninst</button>
             </div>
         </div>
     `;
@@ -71,54 +76,47 @@ export const LibraryTab = {
     render(container) {
         container.innerHTML = `
             <div class="openclaw-panel">
-                <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--openclaw-color-border);">
+                <div class="openclaw-scroll-area openclaw-library-page">
                     <h2 class="openclaw-page-title">Asset Library</h2>
                     <div class="openclaw-error-box" style="display:none"></div>
-                    <div class="openclaw-input-group">
-                        <input type="text" id="lib-search" class="openclaw-input" placeholder="Search...">
+                    <input type="text" id="lib-search" class="openclaw-input" placeholder="Search..." aria-label="Search">
+                    <div class="openclaw-toolbar openclaw-filter-row">
+                        <div id="lib-filter-btns" class="openclaw-segmented" role="group" aria-label="Category">
+                            <button class="openclaw-segment" data-cat="all" aria-pressed="true">All</button>
+                            <button class="openclaw-segment" data-cat="prompt" aria-pressed="false">Prompts</button>
+                            <button class="openclaw-segment" data-cat="params" aria-pressed="false">Params</button>
+                            <button class="openclaw-segment" data-cat="packs" aria-pressed="false">Packs</button>
+                        </div>
+                        <button class="openclaw-btn" id="lib-new-btn">+ New</button>
                     </div>
-                    <div class="openclaw-toolbar" style="margin-top:8px; display:flex; gap:5px;" id="lib-filter-btns">
-                        <button class="openclaw-btn openclaw-btn-primary" data-cat="all">All</button>
-                        <button class="openclaw-btn" data-cat="prompt">Prompts</button>
-                        <button class="openclaw-btn" data-cat="params">Params</button>
-                        <button class="openclaw-btn" data-cat="packs">Packs</button>
-                        <button class="openclaw-btn" id="lib-new-btn" style="margin-left: auto;">+ New</button>
+                    <input type="file" id="lib-pack-upload" accept=".zip" hidden>
+                    <div id="lib-list" class="openclaw-list-card openclaw-asset-list">
+                        <div class="openclaw-asset-note">Loading...</div>
                     </div>
-                    <input type="file" id="lib-pack-upload" accept=".zip" style="display:none">
-                </div>
-
-                <div id="lib-list" class="openclaw-scroll-area" style="padding:0;">
-                    <div class="openclaw-empty-state">Loading...</div>
                 </div>
             </div>
 
-            <div id="lib-editor-overlay" class="openclaw-modal-overlay" style="display:none;">
-                <div id="lib-editor" class="openclaw-modal">
-                    <div class="openclaw-modal-header">
-                        <span id="lib-editor-title">Edit Preset</span>
-                        <input type="hidden" id="lib-edit-id">
+            <div id="lib-editor-overlay" class="openclaw-dialog-scrim" style="display:none;">
+                <div id="lib-editor" class="openclaw-dialog" role="dialog" aria-modal="true" aria-labelledby="lib-editor-title">
+                    <span id="lib-editor-title" class="openclaw-dialog-title">Edit Preset</span>
+                    <input type="hidden" id="lib-edit-id">
+                    <div class="openclaw-input-group">
+                        <label class="openclaw-label" for="lib-edit-name">Name</label>
+                        <input type="text" id="lib-edit-name" class="openclaw-input">
                     </div>
-                    <div class="openclaw-modal-body">
-                        <div class="openclaw-input-group">
-                            <label class="openclaw-label">Name</label>
-                            <input type="text" id="lib-edit-name" class="openclaw-input">
-                        </div>
-                        <br>
-                        <div class="openclaw-input-group">
-                            <label class="openclaw-label">Category</label>
-                            <select id="lib-edit-cat" class="openclaw-select">
-                                <option value="general">General</option>
-                                <option value="prompt">Prompt</option>
-                                <option value="params">Params</option>
-                            </select>
-                        </div>
-                        <br>
-                        <div class="openclaw-input-group">
-                            <label class="openclaw-label">Content (JSON)</label>
-                            <textarea id="lib-edit-params-json" class="openclaw-textarea openclaw-textarea-md"></textarea>
-                        </div>
+                    <div class="openclaw-input-group">
+                        <label class="openclaw-label" for="lib-edit-cat">Category</label>
+                        <select id="lib-edit-cat" class="openclaw-select">
+                            <option value="general">General</option>
+                            <option value="prompt">Prompt</option>
+                            <option value="params">Params</option>
+                        </select>
                     </div>
-                    <div class="openclaw-modal-footer">
+                    <div class="openclaw-input-group">
+                        <label class="openclaw-label" for="lib-edit-params-json">Content (JSON)</label>
+                        <textarea id="lib-edit-params-json" class="openclaw-textarea openclaw-textarea-fixed openclaw-textarea-json"></textarea>
+                    </div>
+                    <div class="openclaw-actions-pair">
                         <button class="openclaw-btn" id="lib-editor-cancel">Cancel</button>
                         <button class="openclaw-btn openclaw-btn-primary" id="lib-editor-save">Save</button>
                     </div>
@@ -153,7 +151,7 @@ export const LibraryTab = {
         const renderList = () => {
             const filtered = filterLibraryItems(currentState.items, ui.search.value);
             if (filtered.length === 0) {
-                ui.list.innerHTML = '<div class="openclaw-empty-state">No items found.</div>';
+                ui.list.innerHTML = '<div class="openclaw-asset-note">No items found.</div>';
                 return;
             }
 
@@ -165,7 +163,7 @@ export const LibraryTab = {
 
         const loadContent = async () => {
             clearError(container);
-            ui.list.innerHTML = '<div style="padding: 20px; text-align: center;">Loading...</div>';
+            ui.list.innerHTML = '<div class="openclaw-asset-note">Loading...</div>';
 
             const category = normalizeLibraryCategory(currentState.category);
             const res = category === "packs"
@@ -292,10 +290,10 @@ export const LibraryTab = {
             const btn = event.target.closest("button[data-cat]");
             if (!btn) return;
 
+            // The current filter is marked by aria-pressed (the segmented control draws it), not by a primary button.
             ui.filters
                 .querySelectorAll("button[data-cat]")
-                .forEach((button) => setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false));
-            setCanonicalClassWithLegacyTwin(btn, "openclaw-btn-primary", true);
+                .forEach((button) => button.setAttribute("aria-pressed", String(button === btn)));
 
             currentState.category = btn.dataset.cat || null;
             ui.newBtn.textContent = currentState.category === "packs" ? "Import" : "+ New";
@@ -314,7 +312,7 @@ export const LibraryTab = {
             const file = ui.packUpload.files[0];
             if (!file) return;
 
-            ui.list.innerHTML = '<div style="padding: 20px; text-align: center;">Importing Pack...</div>';
+            ui.list.innerHTML = '<div class="openclaw-asset-note">Importing Pack...</div>';
             const res = await openclawApi.importPack(file, false);
             if (res.ok) {
                 alert(`Imported ${res.data.pack.name} v${res.data.pack.version}`);

@@ -1243,6 +1243,128 @@
     padding: 0 8px;
 }
 
+/* Asset Library (board 09): the page keeps its filter row flush under the search field, the items are surface-2 blocks in
+   one list card, and each item's actions are equal 32 px columns (general, destructive, then the primary at the right). */
+.openclaw-library-page > .openclaw-filter-row {
+    margin-top: 0;
+}
+.openclaw-asset-list:empty {
+    display: none;
+}
+.openclaw-asset-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-asset-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.openclaw-asset-name {
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+    overflow-wrap: anywhere;
+}
+.openclaw-asset-meta {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--openclaw-text-2);
+}
+.openclaw-asset-byline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.openclaw-asset-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
+    color: var(--openclaw-text-2);
+    font-size: var(--openclaw-font-xs);
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+}
+.openclaw-asset-tag-info {
+    background: color-mix(in srgb, var(--openclaw-tone-info) var(--openclaw-tint), transparent);
+    color: var(--openclaw-tone-info-on-tint);
+}
+.openclaw-asset-actions {
+    display: grid;
+    gap: 8px;
+}
+.openclaw-asset-actions-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.openclaw-asset-actions-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.openclaw-asset-actions-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.openclaw-asset-actions > .openclaw-btn {
+    min-height: 32px;
+    min-width: 0;
+    padding: 0 8px;
+}
+.openclaw-asset-note {
+    padding: 12px 0;
+    text-align: center;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+}
+
+/* The Edit Preset dialog floats over the page inside the sidebar. IMPORTANT: the scrim is positioned against the sidebar
+   container (its nearest positioned ancestor), not fixed to the window, so it dims only the sidebar. Do not give it a
+   display value: the page script shows it with display flex and hides it with display none, and a display in this class
+   would make the closed dialog depend on specificity. The dialog is solid here; the glass material is a later pass. */
+.openclaw-dialog-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 96px 32px 16px;
+    overflow-y: auto;
+    background: var(--openclaw-scrim);
+}
+.openclaw-dialog {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 496px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--openclaw-surface-1);
+    box-shadow: var(--openclaw-shadow-modal);
+}
+.openclaw-dialog-title {
+    font-size: var(--openclaw-font-lg);
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+}
+.openclaw-dialog .openclaw-input-group {
+    gap: 6px;
+}
+
 /* Refiner (and the form cards that follow it): the card padding and gap, the card title, the source image field with its
    thumbnail inside the well, fixed-size wells, the running block and the action row. */
 .openclaw-card-form {
@@ -1306,6 +1428,10 @@
     height: 56px;
     min-height: 56px;
 }
+.openclaw-textarea-json {
+    height: 128px;
+    min-height: 128px;
+}
 /* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
 .openclaw-textarea-list {
     height: 160px;
@@ -1368,6 +1494,14 @@
 .openclaw-actions-end {
     display: flex;
     justify-content: flex-end;
+}
+.openclaw-actions-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.openclaw-actions-pair > .openclaw-btn {
+    min-width: 0;
 }
 .openclaw-markdown-box {
     box-sizing: border-box;
