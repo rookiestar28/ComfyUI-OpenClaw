@@ -52,7 +52,7 @@ export const jobMonitorTab = {
         // Header
         const header = document.createElement("div");
         header.className = "openclaw-section moltbot-section";
-        header.innerHTML = `<h4>Job Monitor</h4>`;
+        header.innerHTML = `<h2 class="openclaw-page-title">Job Monitor</h2>`;
 
         // Add Manual Job
         const addRow = document.createElement("div");

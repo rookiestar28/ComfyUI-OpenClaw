@@ -12,7 +12,7 @@ export const PacksTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--moltbot-color-border);">
-                     <div class="openclaw-section-header">Asset Packs</div>
+                     <h2 class="openclaw-page-title">Asset Packs</h2>
                      <div class="openclaw-error-box" style="display:none"></div>
                      <div class="openclaw-toolbar" style="margin-top:5px; display:flex; gap:5px; align-items:center;" id="pack-toolbar">
                         <input type="file" id="pack-import-input" accept=".zip" style="display:none">

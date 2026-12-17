@@ -9,6 +9,7 @@ export const VariantsTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
+                    <h2 class="openclaw-page-title">Variants</h2>
                     <div class="openclaw-card">
                         <div class="openclaw-section-header">Variants Configuration</div>
 

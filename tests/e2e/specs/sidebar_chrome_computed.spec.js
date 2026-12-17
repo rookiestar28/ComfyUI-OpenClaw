@@ -602,6 +602,27 @@ test.describe('Sidebar chrome, computed styles', () => {
     await expect(page.locator('#refiner-loading')).toBeHidden();
   });
 
+  const PAGE_TITLES = [
+    ['approvals', 'Approval Requests'], ['jobs', 'Job Monitor'], ['planner', 'Planner'], ['refiner', 'Refiner'], ['variants', 'Variants'],
+    ['library', 'Asset Library'], ['explorer', 'Explorer'], ['packs', 'Asset Packs'], ['model-manager', 'Model Manager'], ['png-info', 'PNG Info'],
+  ];
+  for (const theme of THEMES) {
+    test(`every page starts with one 17/22/600 page title in the ${theme} theme`, async ({ page }) => {
+      for (const [fixture, word] of PAGE_TITLES) {
+        await openBoardPage(page, { fixture, width: 560, theme });
+        const title = page.locator('.openclaw-tab-pane.active h2.openclaw-page-title, .openclaw-content h2.openclaw-page-title').first();
+        await expect(title, `${fixture} title`).toHaveText(word);
+        const style = await title.evaluate((node) => {
+          const computed = getComputedStyle(node);
+          return { size: computed.fontSize, height: node.getBoundingClientRect().height, weight: computed.fontWeight, spacing: computed.letterSpacing, margin: computed.marginTop, color: computed.color };
+        });
+        expect(style, fixture).toMatchObject({ size: '17px', weight: '600', margin: '0px' });
+        expect(style.height, `${fixture} title height`).toBeCloseTo(22, 0);
+        expect(parseFloat(style.spacing), `${fixture} tracking`).toBeCloseTo(-0.17, 1);
+      }
+    });
+  }
+
   test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {
     await openBoardPage(page, { fixture: 'settings', width: 560 });
     const header = page.locator('button.openclaw-collapsible-header').first();

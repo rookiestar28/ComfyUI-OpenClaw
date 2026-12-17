@@ -72,7 +72,7 @@ export const LibraryTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--openclaw-color-border);">
-                    <div class="openclaw-section-header">Asset Library</div>
+                    <h2 class="openclaw-page-title">Asset Library</h2>
                     <div class="openclaw-error-box" style="display:none"></div>
                     <div class="openclaw-input-group">
                         <input type="text" id="lib-search" class="openclaw-input" placeholder="Search...">

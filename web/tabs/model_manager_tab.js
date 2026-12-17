@@ -163,7 +163,7 @@ export const ModelManagerTab = {
         container.innerHTML = `
             <div class="openclaw-panel openclaw-panel">
                 <div class="openclaw-card openclaw-card" style="border-radius:0;border:none;border-bottom:1px solid var(--moltbot-color-border);">
-                    <div class="openclaw-section-header openclaw-section-header">Model Manager</div>
+                    <h2 class="openclaw-page-title">Model Manager</h2>
                     <div class="openclaw-error-box openclaw-error-box" style="display:none"></div>
                     <div class="openclaw-toolbar openclaw-toolbar" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;align-items:center;margin-top:6px;">
                         <input id="mm-query" class="openclaw-input openclaw-input" placeholder="Search id/name/tags..." />

@@ -1320,6 +1320,31 @@
     white-space: pre-wrap;
 }
 
+/* Page title: one h2 at the top of a page (17/22/600). The section header stays a section title. */
+.openclaw-page-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--openclaw-text-1);
+    overflow-wrap: anywhere;
+}
+/* The Explorer page is a full-height column: the title, then the panels' own layout in the rest of the height. */
+.openclaw-explorer-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+.openclaw-explorer-page > .openclaw-page-title {
+    padding: 16px 16px 0;
+}
+.openclaw-explorer-page > .openclaw-explorer-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .openclaw-log-viewer {
     white-space: pre-wrap;
     font-family: var(--openclaw-font-mono);

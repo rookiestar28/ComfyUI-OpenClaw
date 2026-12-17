@@ -1082,6 +1082,31 @@
     white-space: pre-wrap;
 }
 
+/* Page title: one h2 at the top of a page (17/22/600). The section header stays a section title. */
+.moltbot-page-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--moltbot-text-1);
+    overflow-wrap: anywhere;
+}
+/* The Explorer page is a full-height column: the title, then the panels' own layout in the rest of the height. */
+.moltbot-explorer-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+.moltbot-explorer-page > .moltbot-page-title {
+    padding: 16px 16px 0;
+}
+.moltbot-explorer-page > .moltbot-explorer-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .moltbot-log-viewer {
     white-space: pre-wrap;
     font-family: var(--moltbot-font-mono);

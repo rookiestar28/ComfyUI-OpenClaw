@@ -10,6 +10,7 @@ export const PlannerTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
+                    <h2 class="openclaw-page-title">Planner</h2>
                     <div class="openclaw-card">
                         <div class="openclaw-section-header">Generation Goal</div>
 

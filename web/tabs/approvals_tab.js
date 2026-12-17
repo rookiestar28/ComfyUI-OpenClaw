@@ -59,7 +59,7 @@ export const ApprovalsTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--openclaw-color-border);">
-                    <div class="openclaw-section-header">Approval Requests</div>
+                    <h2 class="openclaw-page-title">Approval Requests</h2>
                     <div class="openclaw-error-box" style="display:none"></div>
                     <div class="openclaw-toolbar openclaw-filter-row" id="apr-toolbar">
                         <div id="apr-filter-btns" class="openclaw-segmented" role="group" aria-label="Filter">

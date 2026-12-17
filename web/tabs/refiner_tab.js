@@ -12,6 +12,7 @@ export const RefinerTab = {
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
+                    <h2 class="openclaw-page-title">Refiner</h2>
                     <div class="openclaw-card openclaw-card-form">
                         <h3 class="openclaw-card-title">Source Context</h3>
 

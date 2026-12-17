@@ -14,10 +14,14 @@ export const ExplorerTab = {
     render: async (container) => {
         container.innerHTML = "";
 
+        // Page column: the page title above the two panels. The panels' own layout fills the rest of the column.
+        const page = makeEl("div", "openclaw-explorer-page openclaw-explorer-page moltbot-explorer-page");
+        const pageTitle = makeEl("h2", "openclaw-page-title openclaw-page-title moltbot-page-title", "Explorer");
+        page.appendChild(pageTitle);
+
         // Layout: Sidebar (Inventory/Snapshots) + Main (Preflight/Details)
         const layout = makeEl("div", "openclaw-explorer-layout openclaw-explorer-layout moltbot-explorer-layout");
         layout.style.display = "flex";
-        layout.style.height = "100%";
         layout.style.gap = "1rem";
 
         const leftPanel = makeEl("div", "openclaw-explorer-sidebar openclaw-explorer-sidebar moltbot-explorer-sidebar");
@@ -32,7 +36,8 @@ export const ExplorerTab = {
 
         layout.appendChild(leftPanel);
         layout.appendChild(rightPanel);
-        container.appendChild(layout);
+        page.appendChild(layout);
+        container.appendChild(page);
 
         // --- Left Panel Tabs ---
         const leftTabs = makeEl("div", "openclaw-subtabs openclaw-subtabs moltbot-subtabs");

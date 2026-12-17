@@ -176,7 +176,7 @@ export const PngInfoTab = {
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
                     <div class="openclaw-card">
-                        <div class="openclaw-section-header">PNG Info</div>
+                        <h2 class="openclaw-page-title">PNG Info</h2>
                         <div class="openclaw-error-box" style="display:none"></div>
                         <div class="openclaw-pnginfo-top">
                             <div id="pnginfo-dropzone" class="openclaw-pnginfo-dropzone" tabindex="0" role="button" aria-label="PNG Info dropzone">
