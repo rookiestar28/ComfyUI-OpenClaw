@@ -26,6 +26,11 @@ function renderApprovalItem(request) {
 
     // The layout lives in the stylesheet (one surface block per request); no inline styles. Details, Reject and Approve
     // keep this order so the primary action is at the right.
+    // CRITICAL: every request field in this template goes through `escapeHtml`, the `data-id` values included. The click
+    // handler reads the id back with `dataset.id`, which decodes the entities, so the exact stored id still reaches
+    // approve and reject. An id written raw could close the attribute and add markup or handlers to a button that
+    // approves or rejects a request; do not "simplify" the three attributes back to plain interpolation.
+    const approvalId = escapeHtml(request.approval_id);
     return `
         <div class="openclaw-list-item openclaw-approval-item">
             <div class="openclaw-approval-head">
@@ -40,10 +45,10 @@ function renderApprovalItem(request) {
                 ${renderApprovalBadge(request.status)}
             </div>
             <div class="openclaw-approval-actions">
-                <button class="openclaw-btn" data-action="details" data-id="${request.approval_id}">Details</button>
+                <button class="openclaw-btn" data-action="details" data-id="${approvalId}">Details</button>
                 ${isPending ? `
-                    <button class="openclaw-btn openclaw-btn-danger" data-action="reject" data-id="${request.approval_id}">Reject</button>
-                    <button class="openclaw-btn openclaw-btn-primary" data-action="approve" data-id="${request.approval_id}">Approve</button>
+                    <button class="openclaw-btn openclaw-btn-danger" data-action="reject" data-id="${approvalId}">Reject</button>
+                    <button class="openclaw-btn openclaw-btn-primary" data-action="approve" data-id="${approvalId}">Approve</button>
                 ` : ""}
             </div>
         </div>

@@ -33,8 +33,8 @@
     },
     "web/tabs/approvals_tab.js": {
       "dynamic_sinks": 1,
-      "reason": "Approval list template; interpolated fields go through the shared escapeHtml owner.",
-      "regression_owner": "tests/e2e/specs/approvals.spec.js"
+      "reason": "Approval list template; every request field, attribute values included, goes through the shared escapeHtml owner or a reviewed helper.",
+      "regression_owner": "tests/frontend/unit/approvals_tab_render_safety.test.js"
     },
     "web/tabs/explorer_tab.js": {
       "dynamic_sinks": 7,
