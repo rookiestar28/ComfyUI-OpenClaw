@@ -334,6 +334,11 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(more.get("font-style")).toBe("italic");
         });
 
+        it("rows keep their height in the fixed-height list: the item and more rows do not shrink", () => {
+            expect(declarationsOf(rules, `.${prefix}-inv-item`).get("flex")).toBe("none");
+            expect(declarationsOf(rules, `.${prefix}-inv-more`).get("flex")).toBe("none");
+        });
+
         it("the card note is 12/16 secondary text and the workflow well is 120 px, 72 px compact", () => {
             const note = declarationsOf(rules, `.${prefix}-card-note`);
             expect(note.get("margin")).toBe("0");

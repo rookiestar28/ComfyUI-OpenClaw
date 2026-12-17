@@ -3280,7 +3280,11 @@ ul.openclaw-snapshot-list {
 .openclaw-inv-group:first-child {
     margin-top: 0;
 }
+/* GUARD: the inventory list is a fixed-height flex column that scrolls. A flex item whose overflow is not visible has an
+   automatic minimum height of 0, so without `flex: none` every row shrinks to nothing as soon as the list holds more
+   rows than fit (the group headings keep their height and the rows vanish). Do not drop `flex: none` to "simplify". */
 .openclaw-inv-item {
+    flex: none;
     font-size: var(--openclaw-font-sm);
     line-height: 20px;
     color: var(--openclaw-text-2);
@@ -3289,6 +3293,7 @@ ul.openclaw-snapshot-list {
     text-overflow: ellipsis;
 }
 .openclaw-inv-more {
+    flex: none;
     font-size: var(--openclaw-font-xs);
     line-height: 16px;
     font-style: italic;

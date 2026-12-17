@@ -2738,7 +2738,11 @@ ul.moltbot-snapshot-list {
 .moltbot-inv-group:first-child {
     margin-top: 0;
 }
+/* GUARD: the inventory list is a fixed-height flex column that scrolls. A flex item whose overflow is not visible has an
+   automatic minimum height of 0, so without `flex: none` every row shrinks to nothing as soon as the list holds more
+   rows than fit (the group headings keep their height and the rows vanish). Do not drop `flex: none` to "simplify". */
 .moltbot-inv-item {
+    flex: none;
     font-size: var(--moltbot-font-sm);
     line-height: 20px;
     color: var(--moltbot-text-2);
@@ -2747,6 +2751,7 @@ ul.moltbot-snapshot-list {
     text-overflow: ellipsis;
 }
 .moltbot-inv-more {
+    flex: none;
     font-size: var(--moltbot-font-xs);
     line-height: 16px;
     font-style: italic;
