@@ -13,6 +13,31 @@ export class OpenClawBannerManager {
         this.onAction = typeof onAction === "function" ? onAction : this.onAction;
     }
 
+    /**
+     * Put a new banner element into the shared slot and report whether it found one.
+     *
+     * IMPORTANT: the slot is directly below the tab track and above the page content. The title bar and the track are
+     * one layer of chrome, and a banner placed after the header (the first version of this slot) renders between
+     * them and splits it. The banner is a child of the sidebar root, not of the page content, so a tab switch (which
+     * only replaces the content) leaves it where it is. Do not put it back after the header.
+     */
+    _placeBanner(bannerEl) {
+        const track = this.container.querySelector(".openclaw-tabs");
+        if (track) {
+            track.after(bannerEl);
+            return true;
+        }
+        const content = this.container.querySelector(".openclaw-content");
+        if (content) {
+            content.before(bannerEl);
+            return true;
+        }
+        const header = this.container.querySelector(".openclaw-header");
+        if (!header) return false;
+        header.after(bannerEl);
+        return true;
+    }
+
     showBanner(banner) {
         if (!this.container) return;
 
@@ -54,9 +79,7 @@ export class OpenClawBannerManager {
         let bannerEl = currentBanner;
         if (!bannerEl) {
             bannerEl = document.createElement("div");
-            const header = this.container.querySelector(".openclaw-header");
-            if (!header) return;
-            header.after(bannerEl);
+            if (!this._placeBanner(bannerEl)) return;
         }
 
         bannerEl.className = `openclaw-banner openclaw-banner-${severity}`;
