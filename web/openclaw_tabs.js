@@ -4,6 +4,7 @@
  */
 import { ErrorBoundary } from "./ErrorBoundary.js";
 import { STORAGE_KEYS, getMirroredStorageValue, setMirroredStorageValue } from "./openclaw_compat.js";
+import { createChromeHeightController } from "./openclaw_chrome_height.js";
 import { createTabTrackController } from "./openclaw_tab_track.js";
 import {
     applyLegacyClassAliases,
@@ -32,6 +33,7 @@ export class TabManager {
         this.contentEl = null;
         this.activeTabId = null;
         this.trackController = null;
+        this.chromeController = null;
     }
 
     init(tabsEl, contentEl) {
@@ -50,6 +52,13 @@ export class TabManager {
         if (this.trackController) this.trackController.dispose();
         this.trackController = createTabTrackController(tabsEl);
         this.trackController.refresh();
+
+        // CRITICAL: the capsule that holds the track is rebuilt with it, so its height controller follows the same
+        // lifecycle: the previous one is released before a new one observes the new capsule, and teardown releases it.
+        if (this.chromeController) this.chromeController.dispose();
+        const chrome = tabsEl.parentElement;
+        this.chromeController = chrome && chrome.classList.contains("openclaw-chrome") ? createChromeHeightController(chrome) : null;
+        if (this.chromeController) this.chromeController.refresh();
     }
 
     /**
@@ -72,6 +81,8 @@ export class TabManager {
     releaseTrack() {
         if (this.trackController) this.trackController.dispose();
         this.trackController = null;
+        if (this.chromeController) this.chromeController.dispose();
+        this.chromeController = null;
     }
 
     _loadTabs() {

@@ -255,13 +255,21 @@ export class OpenClawUI {
         header.appendChild(statusDot);
         header.appendChild(title);
         header.appendChild(badges);
-        root.appendChild(header);
-        root.appendChild(this.notificationCenter.buildPanel());
+
+        // The title bar and the tab track are one layer of chrome: one capsule above the page, out of the page's flow.
+        // IMPORTANT: the shared banner is inserted after the track (see the banner manager), so it lands inside the
+        // capsule as well; keep the track a direct child of the capsule.
+        const chrome = document.createElement("div");
+        chrome.className = "openclaw-chrome";
+        chrome.appendChild(header);
 
         const tabBar = document.createElement("div");
         tabBar.className = "openclaw-tabs";
         this.tabBar = tabBar;
-        root.appendChild(tabBar);
+        chrome.appendChild(tabBar);
+
+        root.appendChild(chrome);
+        root.appendChild(this.notificationCenter.buildPanel());
 
         const contentArea = document.createElement("div");
         contentArea.className = "openclaw-content";

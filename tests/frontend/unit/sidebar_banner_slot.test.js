@@ -22,8 +22,9 @@ vi.mock("../../../web/openclaw_tabs.js", () => ({
 const { OpenClawUI } = await import("../../../web/openclaw_ui.js");
 const { OpenClawBannerManager } = await import("../../../web/openclaw_banner_manager.js");
 
-// The title bar and the tab track are one layer of chrome (board 03). The shared banner slot belongs below the track and
-// above the page content; a banner that renders between the title bar and the track splits that layer.
+// The title bar and the tab track are one layer of chrome (board 03), held in one capsule above the page. The shared
+// banner slot belongs below the track, inside that capsule and last in it; a banner that renders between the title bar and
+// the track splits the layer.
 
 const BANNER = { id: "plan-ready", severity: "info", message: "Plan generated: 4 runs.", ttl_ms: 0 };
 
@@ -42,13 +43,14 @@ beforeEach(() => {
 });
 
 describe("shared banner slot", () => {
-    it("renders directly below the track and directly above the page content", () => {
+    it("renders directly below the track, last inside the capsule that holds the chrome", () => {
         const { ui, root } = mounted();
         ui.showBanner(BANNER);
         const banner = root.querySelector(".openclaw-banner");
         expect(banner).not.toBeNull();
         expect(banner.previousElementSibling).toBe(root.querySelector(".openclaw-tabs"));
-        expect(banner.nextElementSibling).toBe(root.querySelector(".openclaw-content"));
+        expect(banner.parentElement).toBe(root.querySelector(".openclaw-chrome"));
+        expect(banner.nextElementSibling).toBeNull();
         ui.unmount();
     });
 
@@ -56,17 +58,10 @@ describe("shared banner slot", () => {
         const { ui, root } = mounted();
         ui.showBanner(BANNER);
         const order = childClasses(root);
-        const between = order.slice(order.indexOf("openclaw-header") + 1, order.indexOf("openclaw-tabs"));
-        // The only thing the title bar and the track may have between them is the Alerts panel, which is hidden here.
-        expect(between).toEqual(["openclaw-notification-panel"]);
+        // The capsule holds the title bar, the track and the banner and nothing else; the Alerts panel sits beside it.
+        expect(childClasses(root.querySelector(".openclaw-chrome"))).toEqual(["openclaw-header", "openclaw-tabs", "openclaw-banner"]);
         expect(root.querySelector(".openclaw-notification-panel").hidden).toBe(true);
-        expect(order).toEqual([
-            "openclaw-header",
-            "openclaw-notification-panel",
-            "openclaw-tabs",
-            "openclaw-banner",
-            "openclaw-content",
-        ]);
+        expect(order).toEqual(["openclaw-chrome", "openclaw-notification-panel", "openclaw-content"]);
         ui.unmount();
     });
 
@@ -79,7 +74,8 @@ describe("shared banner slot", () => {
         content.replaceChildren(document.createElement("article"));
         expect(root.querySelector(".openclaw-banner")).toBe(banner);
         expect(banner.previousElementSibling).toBe(root.querySelector(".openclaw-tabs"));
-        expect(banner.nextElementSibling).toBe(content);
+        expect(banner.nextElementSibling).toBeNull();
+        expect(content.previousElementSibling).toBe(root.querySelector(".openclaw-notification-panel"));
         ui.unmount();
     });
 

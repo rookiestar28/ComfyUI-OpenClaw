@@ -250,14 +250,31 @@
     min-width: var(--moltbot-sidebar-min-width) !important;
 }
 
+/* The title bar and the tab track are one capsule floating above the page (out of the page's flow): the page scrolls under it.
+   CRITICAL: no ancestor of the page may create a stacking context (transform, opacity below 1, filter, isolation,
+   will-change, contain), or the dialog scrim could be trapped beneath the capsule. */
+.moltbot-chrome {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 10;
+    box-sizing: border-box;
+    border-radius: 16px;
+    padding: 0 8px 8px;
+    background: var(--moltbot-glass-fill);
+    -webkit-backdrop-filter: var(--moltbot-glass-filter);
+    backdrop-filter: var(--moltbot-glass-filter);
+    box-shadow: var(--moltbot-glass-shadow);
+}
+
 .moltbot-header {
     display: flex;
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    padding: 0 var(--moltbot-space-lg);
-    border-bottom: 1px solid var(--moltbot-line);
-    background: var(--moltbot-canvas);
+    padding: 0 6px;
+    background: transparent;
     box-sizing: border-box;
     min-height: 48px;
 }
@@ -387,6 +404,11 @@
     gap: 10px;
     justify-content: space-between;
 }
+
+/* A banner inside the capsule lines up with the track (the capsule's padding sets the side inset). */
+.moltbot-chrome .moltbot-banner {
+    margin: 8px 0 0;
+}
 .moltbot-banner > span {
     flex: 1;
     min-width: 0;
@@ -490,7 +512,7 @@
     grid-auto-flow: row; /* left-to-right, then top-to-bottom */
     gap: 4px;
     padding: 4px;
-    margin: 8px var(--moltbot-space-lg);
+    margin: 0;
     border-radius: 10px;
     background: var(--moltbot-nav-track);
     box-shadow: var(--moltbot-nav-track-shadow);
@@ -589,6 +611,9 @@
     flex: 1;
     overflow-y: auto;
     padding: var(--moltbot-space-lg); /* More breathing room */
+    /* The capsule floats above the page: the first content starts below it, and a focused element scrolls fully clear. */
+    padding-top: calc(var(--openclaw-chrome-height, 96px) + var(--moltbot-space-lg));
+    scroll-padding-top: calc(var(--openclaw-chrome-height, 96px) + var(--moltbot-space-lg));
     display: flex;
     flex-direction: column;
     gap: var(--moltbot-space-lg);
@@ -2173,6 +2198,8 @@ input[type="file"].moltbot-input {
     height: 100%;
     min-height: 0;
     padding: 16px;
+    /* The page root carries the clearance; the inner scroller sits below the title block and needs none. */
+    padding-top: calc(var(--openclaw-chrome-height, 96px) + var(--moltbot-space-lg));
     box-sizing: border-box;
     overflow: hidden;
 }
