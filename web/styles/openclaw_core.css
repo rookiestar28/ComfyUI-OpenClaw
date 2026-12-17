@@ -578,16 +578,28 @@
     outline-offset: 2px;
 }
 
+/* The shared banner: a tinted rounded block inside the page inset, a 16 px severity icon, the message, an optional action
+   and a 28 px dismiss icon button that is pulled into the block's padding so the row stays 16 px tall. */
 .openclaw-banner {
-    padding: var(--openclaw-space-sm) var(--openclaw-space-lg);
-    border-bottom: 1px solid var(--openclaw-color-border);
+    padding: 8px 8px 8px 12px;
+    margin: 8px 16px 0;
+    border: 0;
+    border-radius: 10px;
     font-size: var(--openclaw-font-sm);
+    line-height: 16px;
     display: flex;
-    align-items: center;
-    gap: var(--openclaw-space-md);
+    align-items: flex-start;
+    gap: 10px;
     justify-content: space-between;
 }
-.openclaw-banner > span { flex: 1; }
+.openclaw-banner > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.openclaw-banner > svg:first-child {
+    flex: none;
+}
 
 .openclaw-banner-warning {
     background: color-mix(in srgb, var(--openclaw-tone-warn) var(--openclaw-tint-banner), transparent);
@@ -608,6 +620,18 @@
     background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-ring), transparent);
     color: var(--openclaw-text-1);
+}
+.openclaw-banner-error > svg:first-child {
+    color: var(--openclaw-tone-error-on-tint);
+}
+.openclaw-banner-warning > svg:first-child {
+    color: var(--openclaw-tone-warn-on-tint);
+}
+.openclaw-banner-info > svg:first-child {
+    color: var(--openclaw-tone-info-on-tint);
+}
+.openclaw-banner-success > svg:first-child {
+    color: var(--openclaw-tone-ok-on-tint);
 }
 
 .openclaw-banner-action {
@@ -641,16 +665,28 @@
 }
 
 .openclaw-banner-close {
-    background: none;
-    border: none;
-    color: inherit;
-    opacity: 0.7;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: -6px -2px -6px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--openclaw-text-2);
+    opacity: 1;
     cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 0 4px;
 }
-.openclaw-banner-close:hover { opacity: 1; }
+.openclaw-banner-close:hover {
+    background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
+}
+.openclaw-banner-close:focus-visible {
+    outline: 2px solid var(--openclaw-accent);
+    outline-offset: 1px;
+}
 
 .openclaw-tabs {
     display: grid;
@@ -1269,6 +1305,15 @@
 .openclaw-textarea-out-short {
     height: 56px;
     min-height: 56px;
+}
+/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
+.openclaw-textarea-list {
+    height: 160px;
+    min-height: 160px;
+}
+.openclaw-textarea-list.is-filled {
+    height: 300px;
+    min-height: 300px;
 }
 /* A pair of fields in a form card is two equal columns that may shrink below their content. */
 .openclaw-card-form .openclaw-grid-2 {
@@ -2035,15 +2080,28 @@ input[type="file"].openclaw-input {
     gap: 12px;
 }
 
+/* The card error banner (form tabs): the same tinted block as the shared banner, an alert icon and the message. */
 .openclaw-error-box {
-    padding: var(--openclaw-space-md);
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
     background: color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--openclaw-tone-error) var(--openclaw-tint-ring), transparent);
-    border-radius: 9px;
+    border-radius: 10px;
+    color: var(--openclaw-text-1);
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+}
+.openclaw-error-box > svg {
+    flex: none;
     color: var(--openclaw-tone-error-on-tint);
-    display: flex;
-    flex-direction: column;
-    gap: var(--openclaw-space-sm);
+}
+.openclaw-error-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .openclaw-error-title {

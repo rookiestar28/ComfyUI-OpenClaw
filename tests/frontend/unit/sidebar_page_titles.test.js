@@ -87,13 +87,14 @@ describe("page titles", () => {
         }
     });
 
-    it("the Planner section titles are card titles; Variants keeps its section header class until its own page step", async () => {
+    it("the Planner and Variants section titles are card titles, not section headers", async () => {
         const planner = await mount(PlannerTab);
         expect([...planner.querySelectorAll(".openclaw-card-title")].map((node) => node.textContent.trim())).toEqual(["Generation Goal", "Plan Output"]);
         expect(planner.querySelector(".openclaw-section-header")).toBeNull();
         document.body.replaceChildren();
         const variants = await mount(VariantsTab);
-        expect([...variants.querySelectorAll(".openclaw-section-header")].map((node) => node.textContent.trim())).toEqual(["Variants Configuration", "Resulting List"]);
+        expect([...variants.querySelectorAll(".openclaw-card-title")].map((node) => node.textContent.trim())).toEqual(["Variants Configuration", "Resulting List"]);
+        expect(variants.querySelector(".openclaw-section-header")).toBeNull();
     });
 
     it("the title is the first child of the scroll area on the pages with one", async () => {

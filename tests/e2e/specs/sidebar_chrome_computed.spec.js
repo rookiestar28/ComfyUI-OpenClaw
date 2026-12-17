@@ -1311,4 +1311,160 @@ test.describe('Sidebar chrome, computed styles', () => {
       }
     });
   }
+
+  // Variants, board 08, and the card error banner of B08-3. The window is 1280 px wide at every sidebar width.
+  for (const width of [373, 560, 800]) {
+    for (const theme of THEMES) {
+      test(`Variants at ${width}px (${theme}): two form cards, fixed monospace wells, equal Strategy and Count, card error banner`, async ({ page }) => {
+        await openBoardPage(page, { fixture: 'variants', width, theme });
+        await page.locator('#var-base-params').fill('{"width": 1024, "height": 1024, "seed": 0');
+        await page.locator('#var-run-btn').click();
+        const data = await page.evaluate(() => {
+          const rect = (element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const style = (element) => getComputedStyle(element);
+          const cards = [...document.querySelectorAll('.openclaw-card-form')];
+          const card = cards[0];
+          const cardStyle = style(card);
+          const title = card.querySelector('.openclaw-card-title');
+          const box = card.querySelector('.openclaw-error-box');
+          const boxStyle = style(box);
+          const icon = box.querySelector('svg');
+          const text = box.querySelector('.openclaw-error-text');
+          const base = document.querySelector('#var-base-params');
+          const baseStyle = style(base);
+          const strategy = document.querySelector('#var-strategy');
+          const count = document.querySelector('#var-seed-count');
+          const run = document.querySelector('#var-run-btn');
+          const output = document.querySelector('#var-output');
+          const outputStyle = style(output);
+          return {
+            media: window.matchMedia('(max-width: 820px)').matches,
+            cardCount: cards.length,
+            card: { padding: cardStyle.paddingTop, gap: cardStyle.rowGap, contentRight: rect(card).right - parseFloat(cardStyle.paddingRight) },
+            title: { size: style(title).fontSize, weight: style(title).fontWeight, border: style(title).borderBottomWidth, text: title.textContent },
+            box: { role: box.getAttribute('role'), display: boxStyle.display, radius: boxStyle.borderTopLeftRadius, padding: boxStyle.padding, background: boxStyle.backgroundColor, shadow: boxStyle.boxShadow, top: rect(box).top, bottom: rect(box).bottom, text: text.textContent, iconSize: [rect(icon).width, rect(icon).height], iconColor: style(icon).color, iconLeft: rect(icon).left - rect(box).left, textLeft: rect(text).left - rect(icon).right },
+            titleBottom: rect(title).bottom,
+            baseTop: rect(base).top,
+            base: { height: rect(base).height, resize: baseStyle.resize, family: baseStyle.fontFamily, size: baseStyle.fontSize, line: baseStyle.lineHeight, radius: baseStyle.borderTopLeftRadius },
+            pair: { strategy: rect(strategy), count: rect(count), strategyHeight: rect(strategy).height, countHeight: rect(count).height },
+            run: { rect: rect(run), face: style(run).backgroundImage },
+            output: { height: rect(output).height, resize: outputStyle.resize, family: outputStyle.fontFamily, readOnly: output.readOnly, label: output.getAttribute('aria-label'), overflowY: outputStyle.overflowY },
+          };
+        });
+        expect(data.media).toBe(false);
+        expect(data.cardCount).toBe(2);
+        expect(data.card).toMatchObject({ padding: '16px', gap: '12px' });
+        expect(Math.abs(data.run.rect.right - data.card.contentRight)).toBeLessThanOrEqual(1);
+        expect(data.title).toEqual({ size: '14px', weight: '600', border: '0px', text: 'Variants Configuration' });
+        expect(data.box.role).toBe('alert');
+        expect(data.box.display).toBe('flex');
+        expect(data.box.radius).toBe('10px');
+        expect(data.box.padding).toBe('10px 12px');
+        expect(data.box.background).toMatch(/^rgba\(/);
+        expect(data.box.shadow).toMatch(/inset/);
+        expect(data.box.text.startsWith('Base parameters must be valid JSON')).toBe(true);
+        expect(data.box.iconSize).toEqual([16, 16]);
+        expect(data.box.iconLeft).toBeCloseTo(12, 0);
+        expect(data.box.textLeft).toBeCloseTo(10, 0);
+        // The banner sits in the card directly under the section title, and the Base Parameters well follows it.
+        expect(data.box.top - data.titleBottom).toBeCloseTo(12, 0);
+        expect(data.baseTop - data.box.bottom).toBeGreaterThan(11);
+        expect(data.base.resize).toBe('none');
+        expect(data.base.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+        expect(data.base.size).toBe('12px');
+        expect(data.base.radius).toBe('7px');
+        expect(data.base.height).toBeCloseTo(92, 0);
+        // Strategy and Count are two equal columns of one row, both 32 px.
+        expect(Math.abs(data.pair.strategy.width - data.pair.count.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(data.pair.strategy.top - data.pair.count.top)).toBeLessThanOrEqual(1);
+        expect(data.pair.count.left - data.pair.strategy.right).toBeCloseTo(12, 0);
+        expect(data.pair.strategyHeight).toBeCloseTo(32, 0);
+        expect(data.pair.countHeight).toBeCloseTo(32, 0);
+        expect(data.run.rect.height).toBeCloseTo(32, 0);
+        expect(data.run.face).toMatch(/gradient/);
+        // The output well is empty, read-only, fixed at 160 px and not resizable.
+        expect(data.output).toMatchObject({ readOnly: true, label: 'Output (List of Params)', resize: 'none' });
+        expect(data.output.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+        expect(data.output.height).toBeCloseTo(160, 0);
+        await page.locator('#var-base-params').fill('{"width": 1024, "height": 1024, "seed": 0}');
+        await page.locator('#var-run-btn').click();
+        await expect(page.locator('#var-output')).toHaveValue(/"seed": 1/);
+        await expect(page.locator('.openclaw-error-box')).toBeHidden();
+        const filled = await page.evaluate(() => {
+          const output = document.querySelector('#var-output');
+          const box = output.getBoundingClientRect();
+          return { height: box.height, scrolls: output.scrollHeight > output.clientHeight, overflowY: getComputedStyle(output).overflowY };
+        });
+        expect(filled.height).toBeCloseTo(300, 0);
+        expect(filled.scrolls).toBe(true);
+        expect(['auto', 'scroll']).toContain(filled.overflowY);
+      });
+    }
+  }
+
+  // The shared banner (board 01) as the Parameter Lab shows it for a host queue it cannot observe (B13-8): the slot is
+  // above the page title, red, role alert, a 16 px icon, the message and a 28 px dismiss icon button.
+  for (const theme of THEMES) {
+    test(`shared banner (${theme}): host queue banner above the title is red, role alert, icon, message and a 28px dismiss button`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'parameter-lab-queue', width: 560, theme });
+      await buildParameterLabPlan(page);
+      await page.locator('#lab-run-all').click();
+      const banner = page.locator('.openclaw-banner');
+      await expect(banner).toContainText("This ComfyUI frontend's queue cannot be observed; Parameter Lab runs are disabled.");
+      const data = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const style = (element) => getComputedStyle(element);
+        const banner = document.querySelector('.openclaw-banner');
+        const bannerStyle = style(banner);
+        const icon = banner.querySelector('svg');
+        const message = banner.querySelector('span');
+        const close = banner.querySelector('.openclaw-banner-close');
+        const closeStyle = style(close);
+        const track = document.querySelector('.openclaw-tabs');
+        const title = document.querySelector('h2.openclaw-page-title');
+        return {
+          role: banner.getAttribute('role'),
+          radius: bannerStyle.borderTopLeftRadius,
+          padding: bannerStyle.padding,
+          background: bannerStyle.backgroundColor,
+          shadow: bannerStyle.boxShadow,
+          fontSize: bannerStyle.fontSize,
+          iconSize: [rect(icon).width, rect(icon).height],
+          iconColor: style(icon).color,
+          messageColor: style(message).color,
+          close: { width: rect(close).width, height: rect(close).height, label: close.getAttribute('aria-label'), radius: closeStyle.borderTopLeftRadius, background: closeStyle.backgroundColor, glyph: close.textContent },
+          closeInside: rect(close).right <= rect(banner).right && rect(close).left >= rect(banner).left,
+          belowTrack: rect(banner).top - rect(track).bottom,
+          aboveTitle: title ? rect(title).top - rect(banner).bottom : null,
+          bannerWidth: rect(banner).width,
+          parentWidth: rect(banner.parentElement).width,
+          messageRight: rect(message).right,
+          closeLeft: rect(close).left,
+        };
+      });
+      expect(data.role).toBe('alert');
+      expect(data.radius).toBe('10px');
+      expect(data.padding).toBe('8px 8px 8px 12px');
+      expect(data.background).toMatch(/^rgba\(/);
+      expect(data.shadow).toMatch(/inset/);
+      expect(data.fontSize).toBe('12px');
+      expect(data.iconSize).toEqual([16, 16]);
+      expect(data.iconColor).not.toBe(data.messageColor);
+      expect(data.close).toMatchObject({ width: 28, height: 28, label: 'Dismiss', radius: '7px', glyph: '' });
+      expect(data.close.background).toBe('rgba(0, 0, 0, 0)');
+      expect(data.closeInside).toBe(true);
+      expect(data.belowTrack).toBeGreaterThanOrEqual(0);
+      expect(data.belowTrack).toBeLessThanOrEqual(10);
+      if (data.aboveTitle !== null) expect(data.aboveTitle).toBeGreaterThan(0);
+      expect(data.messageRight).toBeLessThanOrEqual(data.closeLeft);
+      await page.locator('.openclaw-banner-close').click();
+      await expect(banner).toHaveCount(0);
+    });
+  }
 });

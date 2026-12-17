@@ -1,4 +1,12 @@
+import { createAlertIcon, createCheckCircleIcon, createCloseIcon, createInfoIcon } from "./openclaw_icons.js";
 import { openclawNotifications } from "./openclaw_notifications.js";
+
+const SEVERITY_ICONS = {
+    error: createAlertIcon,
+    warning: createAlertIcon,
+    success: createCheckCircleIcon,
+    info: createInfoIcon,
+};
 
 export class OpenClawBannerManager {
     constructor({ notifications = openclawNotifications, onAction = null } = {}) {
@@ -86,6 +94,10 @@ export class OpenClawBannerManager {
         bannerEl.dataset.id = id;
         bannerEl.dataset.severity = severity;
         bannerEl.innerHTML = "";
+        // Error and warning interrupt (role alert); success and info only report (role status).
+        bannerEl.setAttribute("role", severity === "error" || severity === "warning" ? "alert" : "status");
+
+        bannerEl.appendChild((SEVERITY_ICONS[severity] || createInfoIcon)(16));
 
         const messageNode = document.createElement("span");
         messageNode.textContent = message;
@@ -103,8 +115,10 @@ export class OpenClawBannerManager {
 
         if (dismissible) {
             const close = document.createElement("button");
+            close.type = "button";
             close.className = "openclaw-banner-close";
-            close.textContent = "\u00D7";
+            close.setAttribute("aria-label", "Dismiss");
+            close.appendChild(createCloseIcon(14));
             close.addEventListener("click", () => {
                 bannerEl.remove();
                 if (this.timer) {

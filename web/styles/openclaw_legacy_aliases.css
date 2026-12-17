@@ -361,16 +361,28 @@
     outline-offset: 2px;
 }
 
+/* The shared banner: a tinted rounded block inside the page inset, a 16 px severity icon, the message, an optional action
+   and a 28 px dismiss icon button that is pulled into the block's padding so the row stays 16 px tall. */
 .moltbot-banner {
-    padding: var(--moltbot-space-sm) var(--moltbot-space-lg);
-    border-bottom: 1px solid var(--moltbot-color-border);
+    padding: 8px 8px 8px 12px;
+    margin: 8px 16px 0;
+    border: 0;
+    border-radius: 10px;
     font-size: var(--moltbot-font-sm);
+    line-height: 16px;
     display: flex;
-    align-items: center;
-    gap: var(--moltbot-space-md);
+    align-items: flex-start;
+    gap: 10px;
     justify-content: space-between;
 }
-.moltbot-banner > span { flex: 1; }
+.moltbot-banner > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.moltbot-banner > svg:first-child {
+    flex: none;
+}
 
 .moltbot-banner-warning {
     background: color-mix(in srgb, var(--moltbot-tone-warn) var(--moltbot-tint-banner), transparent);
@@ -391,6 +403,18 @@
     background: color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-ring), transparent);
     color: var(--moltbot-text-1);
+}
+.moltbot-banner-error > svg:first-child {
+    color: var(--moltbot-tone-error-on-tint);
+}
+.moltbot-banner-warning > svg:first-child {
+    color: var(--moltbot-tone-warn-on-tint);
+}
+.moltbot-banner-info > svg:first-child {
+    color: var(--moltbot-tone-info-on-tint);
+}
+.moltbot-banner-success > svg:first-child {
+    color: var(--moltbot-tone-ok-on-tint);
 }
 
 .moltbot-banner-action {
@@ -424,16 +448,28 @@
 }
 
 .moltbot-banner-close {
-    background: none;
-    border: none;
-    color: inherit;
-    opacity: 0.7;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: -6px -2px -6px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--moltbot-text-2);
+    opacity: 1;
     cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 0 4px;
 }
-.moltbot-banner-close:hover { opacity: 1; }
+.moltbot-banner-close:hover {
+    background: color-mix(in srgb, var(--moltbot-text-1) var(--moltbot-tint-neutral), transparent);
+}
+.moltbot-banner-close:focus-visible {
+    outline: 2px solid var(--moltbot-accent);
+    outline-offset: 1px;
+}
 
 .moltbot-tabs {
     display: grid;
@@ -1032,6 +1068,15 @@
     height: 56px;
     min-height: 56px;
 }
+/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
+.moltbot-textarea-list {
+    height: 160px;
+    min-height: 160px;
+}
+.moltbot-textarea-list.is-filled {
+    height: 300px;
+    min-height: 300px;
+}
 /* A pair of fields in a form card is two equal columns that may shrink below their content. */
 .moltbot-card-form .moltbot-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1564,15 +1609,28 @@ input[type="file"].moltbot-input {
     background: var(--moltbot-surface-2);
 }
 
+/* The card error banner (form tabs): the same tinted block as the shared banner, an alert icon and the message. */
 .moltbot-error-box {
-    padding: var(--moltbot-space-md);
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
     background: color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-banner), transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moltbot-tone-error) var(--moltbot-tint-ring), transparent);
-    border-radius: 9px;
+    border-radius: 10px;
+    color: var(--moltbot-text-1);
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+}
+.moltbot-error-box > svg {
+    flex: none;
     color: var(--moltbot-tone-error-on-tint);
-    display: flex;
-    flex-direction: column;
-    gap: var(--moltbot-space-sm);
+}
+.moltbot-error-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .moltbot-error-title {

@@ -105,6 +105,30 @@ export function createUploadIcon(size = 28) {
     return icon;
 }
 
+const BANNER_ICON_ATTRIBUTES = { "aria-hidden": "true", focusable: "false", "stroke-width": "1.8" };
+
+/** Decorative 16 px severity icons for banners and error boxes; the message beside one carries the meaning. */
+export function createAlertIcon(size = 16) {
+    const icon = iconRoot(size, BANNER_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("circle", { cx: "12", cy: "12", r: "9" }));
+    icon.appendChild(svgElement("path", { d: "M12 8v5M12 16h.01" }));
+    return icon;
+}
+
+export function createCheckCircleIcon(size = 16) {
+    const icon = iconRoot(size, BANNER_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("circle", { cx: "12", cy: "12", r: "9" }));
+    icon.appendChild(svgElement("path", { d: "m8.5 12.5 2.5 2.5 4.5-5" }));
+    return icon;
+}
+
+export function createInfoIcon(size = 16) {
+    const icon = iconRoot(size, BANNER_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("circle", { cx: "12", cy: "12", r: "9" }));
+    icon.appendChild(svgElement("path", { d: "M12 11v5M12 8h.01" }));
+    return icon;
+}
+
 /** A decorative clockwise arrow for refresh buttons; the button that holds it carries the label. */
 export function createRefreshIcon(size = 14) {
     const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false" });

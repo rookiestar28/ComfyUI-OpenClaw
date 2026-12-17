@@ -4,6 +4,7 @@
  */
 import { openclawNotifications } from "./openclaw_notifications.js";
 import { applyOpenClawTheme } from "./openclaw_theme.js";
+import { createAlertIcon } from "./openclaw_icons.js";
 
 /**
  * Simple DOM factory helper.
@@ -280,8 +281,15 @@ export function showError(container, message) {
         }
     }
 
-    errorBox.textContent = message;
-    errorBox.style.display = "block";
+    // The box is the card error banner: an alert icon and the message in its own span. The message goes in as text, never
+    // as markup, and a second message replaces the first instead of stacking another icon.
+    const text = document.createElement("span");
+    text.className = "openclaw-error-text";
+    text.textContent = message;
+    errorBox.replaceChildren(createAlertIcon(16), text);
+    errorBox.setAttribute("role", "alert");
+    // IMPORTANT: "flex", not "block": the box is a row (icon, text) in the sheet, and an inline block would stack them.
+    errorBox.style.display = "flex";
 
     // Auto-scroll to error
     errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -294,7 +302,7 @@ export function clearError(container) {
     const errorBox = container.querySelector('.openclaw-error-box');
     if (errorBox) {
         errorBox.style.display = "none";
-        errorBox.textContent = "";
+        errorBox.replaceChildren();
     }
 }
 
