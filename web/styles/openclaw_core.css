@@ -212,6 +212,7 @@
 /* Layout Primitives */
 
 .openclaw-sidebar-container {
+    position: relative; /* positioned ancestor of the Alerts popover */
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -358,10 +359,24 @@
     text-align: center;
 }
 
+/* IMPORTANT: the Alerts panel is a popover over the page content, never a block in the flow. A flow panel pushes the
+   tab track's followers down by its own height every time it opens. The top comes from the notification centre, which
+   measures the track (its height changes with the adaptive rows); do not give the panel a display value, because that
+   would override the hidden attribute and leave the closed panel on screen. */
 .openclaw-notification-panel {
-    border-bottom: 1px solid var(--openclaw-line);
+    position: absolute;
+    top: var(--openclaw-popover-top, 120px);
+    right: 16px;
+    width: min(364px, calc(100% - 32px));
+    box-sizing: border-box;
+    z-index: 20;
+    max-height: min(420px, calc(100% - 120px));
+    overflow-y: auto;
+    border: 1px solid var(--openclaw-line);
+    border-radius: 14px;
     background: var(--openclaw-surface-1);
-    padding: var(--openclaw-space-md) var(--openclaw-space-lg);
+    box-shadow: var(--openclaw-shadow-modal);
+    padding: 14px 16px;
 }
 
 .openclaw-notification-panel-header {
@@ -373,7 +388,8 @@
 }
 
 .openclaw-notification-panel-title {
-    font-weight: 700;
+    font-size: var(--openclaw-font-lg);
+    font-weight: 600;
 }
 
 .openclaw-notification-panel-subtitle {
@@ -415,32 +431,39 @@
     display: flex;
     flex-direction: column;
     gap: var(--openclaw-space-sm);
-    max-height: 260px;
-    overflow-y: auto;
 }
 
 .openclaw-notification-item {
     border: 0;
-    border-left: 4px solid var(--openclaw-line-strong);
-    border-radius: 9px;
+    border-radius: 10px;
     background: var(--openclaw-surface-2);
-    padding: var(--openclaw-space-md);
+    padding: 10px;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.openclaw-notification-error {
- border-left-color: var(--openclaw-tone-error);
+/* The severity is an 8 px dot before the source line (board 03), in the tone of the item. */
+.openclaw-notification-source::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--openclaw-line-strong);
 }
-.openclaw-notification-warning {
- border-left-color: var(--openclaw-tone-warn);
+.openclaw-notification-error .openclaw-notification-source::before {
+    background: var(--openclaw-tone-error);
 }
-.openclaw-notification-success {
- border-left-color: var(--openclaw-tone-ok);
+.openclaw-notification-warning .openclaw-notification-source::before {
+    background: var(--openclaw-tone-warn);
 }
-.openclaw-notification-info {
- border-left-color: var(--openclaw-tone-info);
+.openclaw-notification-success .openclaw-notification-source::before {
+    background: var(--openclaw-tone-ok);
+}
+.openclaw-notification-info .openclaw-notification-source::before {
+    background: var(--openclaw-tone-info);
 }
 
 .openclaw-notification-meta,
@@ -451,7 +474,17 @@
     gap: var(--openclaw-space-sm);
 }
 
-.openclaw-notification-source,
+/* The footer holds the state text and the action row; a narrow popover puts the row on its own line. */
+.openclaw-notification-footer {
+    flex-wrap: wrap;
+}
+
+.openclaw-notification-source {
+    font-size: var(--openclaw-font-sm);
+    font-weight: 500;
+    color: var(--openclaw-text-1);
+}
+
 .openclaw-notification-time,
 .openclaw-notification-severity,
 .openclaw-notification-count {
@@ -460,15 +493,22 @@
 }
 
 .openclaw-notification-message {
-    font-size: var(--openclaw-font-sm);
+    font-size: var(--openclaw-font-xs);
     line-height: 1.4;
 }
 
+/* Button-row rule: the two or three actions of an item share one full-width row equally. */
 .openclaw-notification-actions {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1 1 100%;
+}
+
+.openclaw-notification-actions .openclaw-btn {
+    min-height: 32px;
 }
 
 .openclaw-notification-empty {

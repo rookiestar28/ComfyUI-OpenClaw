@@ -196,6 +196,57 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light'], [800, 'dark']]) {
+    test(`the Alerts popover floats under the track at ${width}px (${theme}) without moving the content`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'alerts', width, theme });
+      const measure = () => page.evaluate(() => {
+        const rectOf = (selector) => {
+          const element = document.querySelector(selector);
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+        };
+        const panel = document.querySelector('#openclaw-notification-panel');
+        const item = panel.querySelector('.openclaw-notification-item');
+        const itemDot = item ? getComputedStyle(item.querySelector('.openclaw-notification-source'), '::before') : null;
+        return {
+          hidden: panel.hidden,
+          position: getComputedStyle(panel).position,
+          panel: rectOf('#openclaw-notification-panel'),
+          track: rectOf('.openclaw-tabs'),
+          content: rectOf('.openclaw-content'),
+          root: rectOf('.openclaw-sidebar-container'),
+          radius: getComputedStyle(panel).borderTopLeftRadius,
+          items: panel.querySelectorAll('.openclaw-notification-item').length,
+          itemRadius: item ? getComputedStyle(item).borderTopLeftRadius : null,
+          dot: itemDot ? [itemDot.width, itemDot.height] : null,
+          actionHeights: item ? [...item.querySelectorAll('.openclaw-notification-actions button')].map((button) => button.getBoundingClientRect().height) : [],
+        };
+      });
+      const closed = await measure();
+      expect(closed.hidden).toBe(true);
+      await page.getByRole('button', { name: /^Alerts/ }).click();
+      const open = await measure();
+      expect(open.hidden).toBe(false);
+      expect(open.position).toBe('absolute');
+      // The content keeps its place: the popover is not a block in the flow.
+      expect(open.content.top).toBeCloseTo(closed.content.top, 1);
+      expect(open.content.height).toBeCloseTo(closed.content.height, 1);
+      // It hangs under the track (not over the keys) and stays inside the sidebar.
+      expect(open.panel.top).toBeGreaterThanOrEqual(open.track.bottom - 1);
+      expect(open.panel.left).toBeGreaterThanOrEqual(open.root.left);
+      expect(open.panel.right).toBeLessThanOrEqual(open.root.right + 0.5);
+      expect(open.panel.width).toBeLessThanOrEqual(364.5);
+      expect(open.radius).toBe('14px');
+      expect(open.items).toBe(2);
+      expect(open.itemRadius).toBe('10px');
+      expect(open.dot).toEqual(['8px', '8px']);
+      for (const height of open.actionHeights) expect(height).toBeGreaterThanOrEqual(31.5);
+      // Closing returns to the first state.
+      await page.getByRole('button', { name: /^Alerts/ }).click();
+      expect((await measure()).hidden).toBe(true);
+    });
+  }
+
   test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {
     await openBoardPage(page, { fixture: 'settings', width: 560 });
     const header = page.locator('button.openclaw-collapsible-header').first();

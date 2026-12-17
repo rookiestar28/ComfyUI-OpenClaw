@@ -13,6 +13,10 @@ function formatNotificationTime(value) {
     }
 }
 
+// The popover hangs under the tab track: its top is the track's bottom edge plus the track's own 8 px bottom margin.
+const POPOVER_TOP_PROPERTY = "--openclaw-popover-top";
+const POPOVER_GAP = 8;
+
 export class OpenClawNotificationCenter {
     constructor({ notifications = openclawNotifications, onAction = null } = {}) {
         this.notifications = notifications;
@@ -20,6 +24,7 @@ export class OpenClawNotificationCenter {
         this.nodes = null;
         this.notificationsOpen = false;
         this.snapshot = [];
+        this.trackObserver = null;
         this.unsubscribe = this.notifications.subscribe((entries) => {
             this.snapshot = Array.isArray(entries) ? entries : [];
             this.render();
@@ -106,6 +111,40 @@ export class OpenClawNotificationCenter {
         this.render();
     }
 
+    /**
+     * Put the popover's top under the tab track.
+     *
+     * IMPORTANT: the track's height changes with the adaptive column count, so a fixed top would overlap the track at
+     * one width and leave a gap at another. The value is a custom property on the panel (the stylesheet owns the rest
+     * of the placement) and is rewritten only when it changes.
+     */
+    _anchorPanel() {
+        const panel = this.nodes?.panel;
+        const track = panel?.parentElement?.querySelector(".openclaw-tabs");
+        if (!track) return;
+        const top = `${track.offsetTop + track.offsetHeight + POPOVER_GAP}px`;
+        if (panel.style.getPropertyValue(POPOVER_TOP_PROPERTY) !== top) {
+            panel.style.setProperty(POPOVER_TOP_PROPERTY, top);
+        }
+    }
+
+    /** Re-anchor while the panel is open: a width change re-flows the track, and its height with it. */
+    _watchTrack(open) {
+        if (!open) {
+            if (this.trackObserver) this.trackObserver.disconnect();
+            this.trackObserver = null;
+            return;
+        }
+        if (this.trackObserver || typeof globalThis.ResizeObserver !== "function") return;
+        const panel = this.nodes?.panel;
+        const root = panel?.parentElement;
+        if (!root) return;
+        this.trackObserver = new globalThis.ResizeObserver(() => this._anchorPanel());
+        this.trackObserver.observe(root);
+        const track = root.querySelector(".openclaw-tabs");
+        if (track) this.trackObserver.observe(track);
+    }
+
     render() {
         const badge = this.nodes?.badge;
         const panel = this.nodes?.panel;
@@ -117,6 +156,8 @@ export class OpenClawNotificationCenter {
         badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
         badge.hidden = unreadCount <= 0;
         panel.hidden = !this.notificationsOpen;
+        if (this.notificationsOpen) this._anchorPanel();
+        this._watchTrack(this.notificationsOpen);
 
         if (activeEntries.length === 0) {
             list.innerHTML = '<div class="openclaw-notification-empty">No active operator notifications.</div>';
@@ -162,6 +203,7 @@ export class OpenClawNotificationCenter {
     }
 
     dispose() {
+        this._watchTrack(false);
         if (typeof this.unsubscribe === "function") {
             this.unsubscribe();
             this.unsubscribe = null;
