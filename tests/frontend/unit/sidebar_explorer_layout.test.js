@@ -61,8 +61,8 @@ beforeEach(() => {
     for (const mock of [getInventory, runPreflight, listCheckpoints]) mock.mockReset();
     getInventory.mockResolvedValue({ ok: true, data: INVENTORY });
     runPreflight.mockResolvedValue({ ok: true, data: REPORT_BAD });
-    // The snapshot list itself is not drawn (a recorded defect outside this step: its success path calls a renderer that
-    // does not exist), so these tests answer "not ok" and only look at the switch.
+    // These tests only look at the view switch; the snapshot list has its own tests (explorer_snapshots.test.js), so the
+    // list request is answered "not ok" here.
     listCheckpoints.mockResolvedValue({ ok: false, error: "unused" });
 });
 

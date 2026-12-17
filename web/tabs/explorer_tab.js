@@ -1,6 +1,8 @@
 
 import { openclawApi } from "../openclaw_api.js";
-import { makeEl, showToast, parseJsonOrThrow } from "../openclaw_utils.js";
+import { createAlertIcon } from "../openclaw_icons.js";
+import { buildLegacyAliasClassTokens, makeEl, showToast, parseJsonOrThrow } from "../openclaw_utils.js";
+import { formatSnapshotTime, readSnapshotList } from "./explorer_tab_state.js";
 
 /**
  * F28: Explorer Tab
@@ -76,11 +78,6 @@ export const ExplorerTab = {
         invContent.appendChild(searchInput);
         invContent.appendChild(invStatus);
         invContent.appendChild(invList);
-
-        // --- Snapshots Content ---
-        const snapList = makeEl("div", "openclaw-snapshot-list");
-
-        snapsContent.appendChild(snapList);
 
         // --- Preflight Diagnostics card ---
         const preflightCard = makeEl("div", "openclaw-card openclaw-card-form");
@@ -186,13 +183,60 @@ export const ExplorerTab = {
             invStatus.textContent = bits.join(" ");
         }
 
+        // Snapshots view: one state at a time (the list, "No snapshots saved.", "Loading..." or the error banner).
+        // Everything the server sends (names, descriptions, the error) is drawn as text, never as markup.
+        const withLegacyTwin = (tag, classes, text = "") => makeEl(tag, buildLegacyAliasClassTokens(classes), text);
+
+        // CRITICAL: every state REPLACES the view's only child; nothing is appended to a previous state. An appending
+        // renderer draws every snapshot twice after a second press of the Snapshots key (or after Save Snapshot reloads the
+        // list) and leaves "Loading..." or an old error beside the list. The view is never left with two states.
+        function showSnapshotsState(node) {
+            snapsContent.replaceChildren(node);
+        }
+
+        function drawSnapshotsNote(text) {
+            showSnapshotsState(withLegacyTwin("div", "openclaw-snapshot-list openclaw-snapshot-note", text));
+        }
+
+        function drawSnapshotsError(error) {
+            const detail = typeof error === "string" && error !== "" ? error : "Unknown error";
+            const banner = withLegacyTwin("div", "openclaw-error-box");
+            banner.setAttribute("role", "alert");
+            banner.append(createAlertIcon(16), makeEl("span", "openclaw-error-text", `Failed to load snapshots: ${detail}`));
+            showSnapshotsState(banner);
+        }
+
+        function buildSnapshotItem(snapshot) {
+            const item = withLegacyTwin("li", "openclaw-snapshot-item");
+            const head = withLegacyTwin("div", "openclaw-snapshot-head");
+            const name = typeof snapshot.name === "string" && snapshot.name.trim() !== "" ? snapshot.name : "Untitled Snapshot";
+            head.appendChild(withLegacyTwin("span", "openclaw-snapshot-name", name));
+            const when = formatSnapshotTime(snapshot.timestamp);
+            if (when) head.appendChild(withLegacyTwin("time", "openclaw-snapshot-time", when));
+            item.appendChild(head);
+            if (typeof snapshot.description === "string" && snapshot.description.trim() !== "") {
+                item.appendChild(withLegacyTwin("p", "openclaw-snapshot-desc", snapshot.description));
+            }
+            return item;
+        }
+
+        function renderSnapshots(snapshots) {
+            if (snapshots.length === 0) {
+                drawSnapshotsNote("No snapshots saved.");
+                return;
+            }
+            const list = withLegacyTwin("ul", "openclaw-snapshot-list");
+            for (const snapshot of snapshots) list.appendChild(buildSnapshotItem(snapshot));
+            showSnapshotsState(list);
+        }
+
         async function loadSnapshots() {
-            snapList.innerHTML = "Loading...";
+            drawSnapshotsNote("Loading...");
             const res = await openclawApi.listCheckpoints();
             if (res.ok) {
-                renderSnapshots(res.data.checkpoints || []);
+                renderSnapshots(readSnapshotList(res.data));
             } else {
-                snapList.innerHTML = `<div class="error">Failed to load snapshots: ${res.error}</div>`;
+                drawSnapshotsError(res.error);
             }
         }
 

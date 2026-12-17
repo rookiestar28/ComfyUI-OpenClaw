@@ -3170,10 +3170,77 @@ input[type="file"].openclaw-input {
     box-shadow: inset 4px 0 0 var(--openclaw-tone-warn), var(--openclaw-shadow-modal);
 }
 
+/* Explorer Snapshots view (board 16): the Inventory well recipe (a fixed 232 px, scrolling inside), holding either the list
+   (a ul of items, newest first), one centred note ("No snapshots saved." or "Loading...") or, in its place, the card error
+   banner. The items are read-only: no hover face and no pointer cursor. */
 .openclaw-snapshot-list {
+    box-sizing: border-box;
+    height: 232px;
+    border-radius: 9px;
     background: var(--openclaw-well);
-    border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
+    overflow-y: auto;
+}
+ul.openclaw-snapshot-list {
+    margin: 0;
+    padding: 2px 12px;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+}
+.openclaw-snapshot-note {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+}
+.openclaw-snapshot-item {
+    flex: none;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.openclaw-snapshot-item + .openclaw-snapshot-item {
+    border-top: 1px solid var(--openclaw-line);
+}
+.openclaw-snapshot-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.openclaw-snapshot-name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.openclaw-snapshot-time {
+    flex: none;
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.openclaw-snapshot-desc {
+    margin: 0;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
 
 /* Explorer (board 10): the Inventory card holds the view switch, the search field, the status line and a fixed-height list

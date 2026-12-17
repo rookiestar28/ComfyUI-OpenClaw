@@ -2628,10 +2628,77 @@ input[type="file"].moltbot-input {
     box-shadow: inset 4px 0 0 var(--moltbot-tone-warn), var(--moltbot-shadow-modal);
 }
 
+/* Explorer Snapshots view (board 16): the Inventory well recipe (a fixed 232 px, scrolling inside), holding either the list
+   (a ul of items, newest first), one centred note ("No snapshots saved." or "Loading...") or, in its place, the card error
+   banner. The items are read-only: no hover face and no pointer cursor. */
 .moltbot-snapshot-list {
+    box-sizing: border-box;
+    height: 232px;
+    border-radius: 9px;
     background: var(--moltbot-well);
-    border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
+    overflow-y: auto;
+}
+ul.moltbot-snapshot-list {
+    margin: 0;
+    padding: 2px 12px;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+}
+.moltbot-snapshot-note {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+}
+.moltbot-snapshot-item {
+    flex: none;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.moltbot-snapshot-item + .moltbot-snapshot-item {
+    border-top: 1px solid var(--moltbot-line);
+}
+.moltbot-snapshot-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.moltbot-snapshot-name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.moltbot-snapshot-time {
+    flex: none;
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.moltbot-snapshot-desc {
+    margin: 0;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
 }
 
 /* Explorer (board 10): the Inventory card holds the view switch, the search field, the status line and a fixed-height list

@@ -37,8 +37,8 @@
       "regression_owner": "tests/frontend/unit/approvals_tab_render_safety.test.js"
     },
     "web/tabs/explorer_tab.js": {
-      "dynamic_sinks": 7,
-      "reason": "Inventory and diagnostics rendering; out of S104 scope and not escaped. Highest-priority follow-up.",
+      "dynamic_sinks": 6,
+      "reason": "Inventory and diagnostics rendering still builds some markup from API strings and is not escaped; the snapshot list and its error are text-only.",
       "regression_owner": "tests/e2e/specs/ui_harness.spec.js"
     },
     "web/tabs/library_tab.js": {
