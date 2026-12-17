@@ -102,7 +102,7 @@ export function renderSettingsSecrets({ scroll, configRes, api, session, contain
         secretsBtnRow.appendChild(secretsStatusBtn);
 
         const secretsSaveBtn = document.createElement("button");
-        secretsSaveBtn.className = "openclaw-btn openclaw-btn moltbot-btn";
+        secretsSaveBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-primary openclaw-btn-primary moltbot-btn-primary";
         secretsSaveBtn.textContent = "Save Key";
         secretsSaveBtn.onclick = async () => {
             const token = getAdminToken();

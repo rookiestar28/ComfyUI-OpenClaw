@@ -266,7 +266,7 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
 
         // Save button
         const saveBtn = document.createElement("button");
-        saveBtn.className = "openclaw-btn openclaw-btn moltbot-btn";
+        saveBtn.className = "openclaw-btn openclaw-btn moltbot-btn openclaw-btn-primary openclaw-btn-primary moltbot-btn-primary";
         saveBtn.textContent = "Save";
         saveBtn.onclick = async () => {
             const token = (tokenInput.value || session.getAdminToken() || "").trim();
