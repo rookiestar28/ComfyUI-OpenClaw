@@ -363,6 +363,8 @@ test.describe('Legacy host floating panel', () => {
     });
     expect(ring).toMatchObject({ style: 'solid', width: '2px', offset: '2px' });
     expect(ring.color).toBe(await tokenValue(page, 'accent', 'color'));
+    // At keyboard focus the glyph is drawn in text 1, as on hover (board 14), not in the resting text 2.
+    expect(await close.evaluate((node) => getComputedStyle(node).color)).toBe(await tokenValue(page, 'text-1', 'color'));
 
     await page.keyboard.press('Enter');
     await expect(panelOf(page)).toBeHidden();
