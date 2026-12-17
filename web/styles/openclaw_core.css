@@ -2280,6 +2280,13 @@ input[type="file"].openclaw-input {
     padding: 16px;
     gap: 12px;
 }
+/* GUARD: the summary card (`#pnginfo-summary-card`) is in the page template too, so it carries `moltbot-card` and the
+   one-class rule above lost to it (12 px padding, 8 px gap). The doubled selector outranks the twin, as for the Preview
+   card; do not merge it into the single-class rule. The cards the script fills it with are created later, without twins. */
+.openclaw-card.openclaw-pnginfo-card {
+    padding: 16px;
+    gap: 12px;
+}
 .openclaw-pnginfo-top {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2487,6 +2494,13 @@ input[type="file"].openclaw-input {
 
 /* The Prompt and Negative prompt cards stack in one column, as the board draws them. */
 .openclaw-pnginfo-prompts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+/* GUARD: the prompts grid is in the page template and carries `openclaw-grid-2`, so it also carries `moltbot-grid-2`
+   (two equal columns) after mount. That legacy rule ties with the one-class rule above and, loaded second, put the Prompt
+   and Negative prompt cards side by side. The doubled selector outranks it; do not merge it back. */
+.openclaw-grid-2.openclaw-pnginfo-prompts {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
@@ -2891,7 +2905,12 @@ input[type="file"].openclaw-input {
     display: flex;
     justify-content: flex-end;
 }
+/* GUARD: `gap` only spaces the children of a flex or grid box, and the shared button is not one (it is an inline-block
+   with a text-align centre), so the 6 px between the icon and the label did nothing and the two touched. Keep the
+   `display: inline-flex` that makes the gap work; do not remove it as a "redundant" display value. */
 .openclaw-lab-config-toolbar > .openclaw-btn {
+    display: inline-flex;
+    align-items: center;
     min-height: 32px;
     gap: 6px;
     color: var(--openclaw-accent-ink-raised);

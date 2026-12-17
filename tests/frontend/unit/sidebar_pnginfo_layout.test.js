@@ -251,6 +251,16 @@ describe("PNG Info rules (core sheet)", () => {
         expect(declarationsOf(".openclaw-pnginfo-pre-prompt").get("min-height")).toBe("0");
     });
 
+    it("the page template's prompts grid and summary card outrank the legacy twin rules that tie with a one-class rule", () => {
+        // Both elements are in the page template, so they carry the legacy twins (moltbot-grid-2, moltbot-card) at mount.
+        const prompts = declarationsOf(".openclaw-grid-2.openclaw-pnginfo-prompts");
+        expect(prompts.get("grid-template-columns")).toBe("minmax(0, 1fr)");
+        expect(prompts.get("gap")).toBe("12px");
+        const summary = declarationsOf(".openclaw-card.openclaw-pnginfo-card");
+        expect(summary.get("padding")).toBe("16px");
+        expect(summary.get("gap")).toBe("12px");
+    });
+
     it("the Parameters grid is a 120 px key column and a value column with plain rows", () => {
         const grid = declarationsOf(".openclaw-pnginfo-grid");
         expect(grid.get("grid-template-columns")).toBe("120px minmax(0, 1fr)");

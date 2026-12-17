@@ -211,6 +211,13 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(button.get("color")).toBe(token("accent-ink-raised"));
         });
 
+        it("Refresh Options is an inline flex box so its 6 px gap separates the icon from the label", () => {
+            const button = declarationsOf(rules, `.${prefix}-lab-config-toolbar > .${prefix}-btn`);
+            expect(button.get("display")).toBe("inline-flex");
+            expect(button.get("align-items")).toBe("center");
+            expect(button.get("gap")).toBe("6px");
+        });
+
         it("the Values group stacks its label, a two-column control pair and the chips", () => {
             const group = declarationsOf(rules, `.${prefix}-lab-dim-row .dynamic-values`);
             expect(group.get("display")).toBe("flex");
