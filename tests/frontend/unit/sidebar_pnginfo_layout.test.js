@@ -115,8 +115,9 @@ describe("PNG Info markup", () => {
             const header = card.firstElementChild;
             expect(header.classList.contains("openclaw-pnginfo-card-header")).toBe(true);
             expect(header.lastElementChild.textContent).toBe("Copy");
-            // Board 03 :85/:89: Copy is the 32 px secondary button, not the small one.
-            expect(header.lastElementChild.classList.contains("openclaw-btn-sm")).toBe(false);
+            // Board 03 (Shell.dc.html): its only .btn rule is `height:28px; padding:0 10px` (:15) and the Copy buttons at :85/:89
+            // use that class with only a colour inline, so Copy is the 28 px small button. Only Choose Image is 32 (inline, :72).
+            expect(header.lastElementChild.classList.contains("openclaw-btn-sm")).toBe(true);
             expect(header.lastElementChild.classList.contains("openclaw-btn")).toBe(true);
             expect(header.querySelector(".openclaw-section-header[style]")).toBeNull();
         }

@@ -117,8 +117,10 @@ function formatPngInfoError(errorLike) {
 
 function renderPromptBlock(title, value, actionId) {
     const body = escapeHtml(value || "");
+    // GUARD: Copy is the 28 px small button (board 03 draws it with its one .btn rule, height 28). Dropping -sm makes it 32 px,
+    // the Model Manager button size, and the PNG Info Copy buttons stop matching the board.
     const copyButton = value
-        ? `<button type="button" class="openclaw-btn" data-action="${actionId}">Copy</button>`
+        ? `<button type="button" class="openclaw-btn openclaw-btn-sm" data-action="${actionId}">Copy</button>`
         : "";
     const emptyState = value ? "" : '<div class="openclaw-empty-state">No value detected.</div>';
     return `
