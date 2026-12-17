@@ -574,6 +574,53 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(data.container.right - data.card.right).toBeCloseTo(16, 0);
   });
 
+  test('Sized wells keep their own minimum height over the base textarea rule (board 07, Planner negative 56 px)', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'planner', width: 560, theme: 'dark' });
+    await page.locator('#planner-out-neg').waitFor({ state: 'attached' });
+    const data = await page.evaluate(() => {
+      // The output cards stay hidden until a plan exists; show them so the wells have a box to measure.
+      document.querySelector('#planner-results').style.display = 'block';
+      const read = (selector) => {
+        const element = document.querySelector(selector);
+        const style = getComputedStyle(element);
+        return { min: style.minHeight, height: element.getBoundingClientRect().height };
+      };
+      return { short: read('#planner-out-neg'), long: read('#planner-out-pos') };
+    });
+    expect(data.short.min).toBe('56px');
+    expect(data.short.height).toBeCloseTo(56, 0);
+    expect(data.long.min).toBe('92px');
+  });
+
+  for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
+    test(`Refiner wells follow the board type at ${width}px (${theme}): goal well in the page font at 12/16, mono wells 12/18, fixed, preview in the secondary ink`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'refiner', width, theme });
+      await page.locator('#refiner-issue').waitFor({ state: 'attached' });
+      const data = await page.evaluate(() => {
+        const read = (selector) => {
+          const style = getComputedStyle(document.querySelector(selector));
+          return { font: style.fontFamily, line: style.lineHeight, resize: style.resize, minHeight: style.minHeight, color: style.color };
+        };
+        const rationale = document.querySelector('.openclaw-markdown-box');
+        return {
+          goal: read('#refiner-issue'),
+          mono: read('#refiner-orig-pos'),
+          preview: read('#refiner-stream-preview'),
+          label: getComputedStyle(document.querySelector('.openclaw-label')).color,
+          rationaleShadow: rationale ? getComputedStyle(rationale).boxShadow : null,
+        };
+      });
+      expect(data.goal.font).not.toBe(data.mono.font);
+      expect(data.goal.line).toBe('16px');
+      expect(data.mono.line).toBe('18px');
+      expect(data.goal.resize).toBe('none');
+      expect(data.mono.resize).toBe('none');
+      expect(data.preview.minHeight).toBe('72px');
+      expect(data.preview.color).not.toBe(data.mono.color);
+      if (data.rationaleShadow) expect(data.rationaleShadow).toContain('1px');
+    });
+  }
+
   for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light']]) {
     test(`Refiner reads as board 07 at ${width}px (${theme}): form cards, one source field with the thumbnail inside, fixed wells, lone primary at the right`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'refiner', width, theme });

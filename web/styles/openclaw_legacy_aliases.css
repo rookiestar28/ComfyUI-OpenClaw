@@ -1374,50 +1374,6 @@
 .moltbot-file-field > input[type="file"].moltbot-input {
     padding-right: 56px;
 }
-.moltbot-textarea-fixed {
-    resize: none;
-}
-.moltbot-textarea-text {
-    font-family: inherit;
-}
-.moltbot-stream-preview {
-    min-height: 72px;
-}
-/* Sized read-only and input wells of the Planner: the requirements field and the three outputs keep a fixed height and
-   scroll inside it instead of resizing. */
-.moltbot-textarea-field {
-    height: 96px;
-    min-height: 96px;
-}
-.moltbot-textarea-out {
-    height: 92px;
-    min-height: 92px;
-}
-.moltbot-textarea-out-short {
-    height: 56px;
-    min-height: 56px;
-}
-.moltbot-textarea-json {
-    height: 128px;
-    min-height: 128px;
-}
-.moltbot-textarea-workflow {
-    height: 120px;
-    min-height: 120px;
-}
-.moltbot-textarea-workflow.is-compact {
-    height: 72px;
-    min-height: 72px;
-}
-/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
-.moltbot-textarea-list {
-    height: 160px;
-    min-height: 160px;
-}
-.moltbot-textarea-list.is-filled {
-    height: 300px;
-    min-height: 300px;
-}
 /* A pair of fields in a form card is two equal columns that may shrink below their content. */
 .moltbot-card-form .moltbot-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1485,7 +1441,7 @@
     padding: 8px 10px;
     border-radius: 7px;
     background: var(--moltbot-well);
-    box-shadow: var(--moltbot-shadow-field);
+    box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
     color: var(--moltbot-text-1);
     font-size: var(--moltbot-font-sm);
     font-weight: 400;
@@ -1627,12 +1583,64 @@ select.moltbot-input:disabled {
     resize: vertical;
     padding: 8px 10px;
     min-height: 60px;
+    line-height: 18px;
 }
 
 .moltbot-textarea-sm { min-height: 80px; }
 .moltbot-textarea-md { min-height: 150px; }
 .moltbot-textarea-lg { min-height: 250px; }
 .moltbot-textarea-xl { min-height: 400px; }
+
+/* Textarea modifiers. IMPORTANT: they sit AFTER the base .moltbot-textarea rule on purpose. Both have the same specificity, so a
+   modifier placed before it loses the font, resize and min-height it sets (the goal well then renders in monospace, a 56 px
+   well renders 60 px). The sized wells below follow the same rule. sidebar_textarea_cascade.test.js pins this order. The
+   monospace wells are 12/18; a well in the page font is 12/16 (board wells). */
+.moltbot-textarea-fixed {
+    resize: none;
+}
+.moltbot-textarea-text {
+    font-family: inherit;
+    line-height: 16px;
+}
+.moltbot-stream-preview {
+    min-height: 72px;
+    color: var(--moltbot-text-2);
+}
+/* Sized read-only and input wells of the Planner: the requirements field and the three outputs keep a fixed height and
+   scroll inside it instead of resizing. */
+.moltbot-textarea-field {
+    height: 96px;
+    min-height: 96px;
+}
+.moltbot-textarea-out {
+    height: 92px;
+    min-height: 92px;
+}
+.moltbot-textarea-out-short {
+    height: 56px;
+    min-height: 56px;
+}
+.moltbot-textarea-json {
+    height: 128px;
+    min-height: 128px;
+}
+.moltbot-textarea-workflow {
+    height: 120px;
+    min-height: 120px;
+}
+.moltbot-textarea-workflow.is-compact {
+    height: 72px;
+    min-height: 72px;
+}
+/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
+.moltbot-textarea-list {
+    height: 160px;
+    min-height: 160px;
+}
+.moltbot-textarea-list.is-filled {
+    height: 300px;
+    min-height: 300px;
+}
 
 /* The native file button of a file input: the secondary button face, inside a 52 px well (board 07). */
 input[type="file"].moltbot-input {

@@ -172,6 +172,15 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(declarationsOf(rules, `.${prefix}-stream-preview`).get("min-height")).toBe("72px");
         });
 
+        it("a monospace well is set at 12/18 and a regular-type well at 12/16 (board wells: 12/18 mono, fields 12/16)", () => {
+            expect(declarationsOf(rules, `.${prefix}-textarea`).get("line-height")).toBe("18px");
+            expect(declarationsOf(rules, `.${prefix}-textarea-text`).get("line-height")).toBe("16px");
+        });
+
+        it("the live preview text is in the secondary ink", () => {
+            expect(declarationsOf(rules, `.${prefix}-stream-preview`).get("color")).toBe(token("text-2"));
+        });
+
         it("the progress block is a surface-2 block with radius 10, padding 12 and 10 px between its parts", () => {
             const block = declarationsOf(rules, `.${prefix}-progress-block`);
             expect(block.get("padding")).toBe("12px");
@@ -211,7 +220,7 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(actions.get("justify-content")).toBe("flex-end");
             const box = declarationsOf(rules, `.${prefix}-markdown-box`);
             expect(box.get("background")).toBe(token("well"));
-            expect(box.get("box-shadow")).toBe(token("shadow-field"));
+            expect(box.get("box-shadow")).toBe(`inset 0 0 0 1px ${token("line-strong")}`);
             expect(box.get("border-radius")).toBe("7px");
             expect(box.get("padding")).toBe("8px 10px");
             expect(box.get("font-size")).toBe(token("font-sm"));

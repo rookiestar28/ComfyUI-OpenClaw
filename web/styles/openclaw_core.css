@@ -1612,50 +1612,6 @@
 .openclaw-file-field > input[type="file"].openclaw-input {
     padding-right: 56px;
 }
-.openclaw-textarea-fixed {
-    resize: none;
-}
-.openclaw-textarea-text {
-    font-family: inherit;
-}
-.openclaw-stream-preview {
-    min-height: 72px;
-}
-/* Sized read-only and input wells of the Planner: the requirements field and the three outputs keep a fixed height and
-   scroll inside it instead of resizing. */
-.openclaw-textarea-field {
-    height: 96px;
-    min-height: 96px;
-}
-.openclaw-textarea-out {
-    height: 92px;
-    min-height: 92px;
-}
-.openclaw-textarea-out-short {
-    height: 56px;
-    min-height: 56px;
-}
-.openclaw-textarea-json {
-    height: 128px;
-    min-height: 128px;
-}
-.openclaw-textarea-workflow {
-    height: 120px;
-    min-height: 120px;
-}
-.openclaw-textarea-workflow.is-compact {
-    height: 72px;
-    min-height: 72px;
-}
-/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
-.openclaw-textarea-list {
-    height: 160px;
-    min-height: 160px;
-}
-.openclaw-textarea-list.is-filled {
-    height: 300px;
-    min-height: 300px;
-}
 /* A pair of fields in a form card is two equal columns that may shrink below their content. */
 .openclaw-card-form .openclaw-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1723,7 +1679,7 @@
     padding: 8px 10px;
     border-radius: 7px;
     background: var(--openclaw-well);
-    box-shadow: var(--openclaw-shadow-field);
+    box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
     color: var(--openclaw-text-1);
     font-size: var(--openclaw-font-sm);
     font-weight: 400;
@@ -1865,12 +1821,64 @@ select.openclaw-input:disabled {
     resize: vertical;
     padding: 8px 10px;
     min-height: 60px;
+    line-height: 18px;
 }
 
 .openclaw-textarea-sm { min-height: 80px; }
 .openclaw-textarea-md { min-height: 150px; }
 .openclaw-textarea-lg { min-height: 250px; }
 .openclaw-textarea-xl { min-height: 400px; }
+
+/* Textarea modifiers. IMPORTANT: they sit AFTER the base .openclaw-textarea rule on purpose. Both have the same specificity, so a
+   modifier placed before it loses the font, resize and min-height it sets (the goal well then renders in monospace, a 56 px
+   well renders 60 px). The sized wells below follow the same rule. sidebar_textarea_cascade.test.js pins this order. The
+   monospace wells are 12/18; a well in the page font is 12/16 (board wells). */
+.openclaw-textarea-fixed {
+    resize: none;
+}
+.openclaw-textarea-text {
+    font-family: inherit;
+    line-height: 16px;
+}
+.openclaw-stream-preview {
+    min-height: 72px;
+    color: var(--openclaw-text-2);
+}
+/* Sized read-only and input wells of the Planner: the requirements field and the three outputs keep a fixed height and
+   scroll inside it instead of resizing. */
+.openclaw-textarea-field {
+    height: 96px;
+    min-height: 96px;
+}
+.openclaw-textarea-out {
+    height: 92px;
+    min-height: 92px;
+}
+.openclaw-textarea-out-short {
+    height: 56px;
+    min-height: 56px;
+}
+.openclaw-textarea-json {
+    height: 128px;
+    min-height: 128px;
+}
+.openclaw-textarea-workflow {
+    height: 120px;
+    min-height: 120px;
+}
+.openclaw-textarea-workflow.is-compact {
+    height: 72px;
+    min-height: 72px;
+}
+/* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
+.openclaw-textarea-list {
+    height: 160px;
+    min-height: 160px;
+}
+.openclaw-textarea-list.is-filled {
+    height: 300px;
+    min-height: 300px;
+}
 
 /* The native file button of a file input: the secondary button face, inside a 52 px well (board 07). */
 input[type="file"].openclaw-input {
