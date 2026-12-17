@@ -101,6 +101,9 @@ export const jobMonitorTab = {
             }
             textPreviewControllers.clear();
             listContainer.innerHTML = "";
+            // The jobs sit in one surface card inset from the page edge; the empty note stays plain text outside it.
+            setCanonicalClassWithLegacyTwin(listContainer, "openclaw-job-list", true);
+            setCanonicalClassWithLegacyTwin(listContainer, "openclaw-list-card", currentJobs.length > 0);
 
             if (currentJobs.length === 0) {
                 listContainer.innerHTML = "<div style='opacity: 0.5; padding: 8px;'>No jobs tracked.</div>";

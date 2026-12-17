@@ -3,7 +3,6 @@ import {
     showError,
     clearError,
     normalizeLegacyClassNames,
-    setCanonicalClassWithLegacyTwin,
 } from "../openclaw_utils.js";
 import { escapeHtml } from "../openclaw_text_safety.js";
 import { renderApprovalBadge } from "./approvals_badge.js";
@@ -25,32 +24,27 @@ function renderInputsSummary(inputs) {
 function renderApprovalItem(request) {
     const isPending = request.status === "pending";
 
+    // The layout lives in the stylesheet (one surface block per request); no inline styles. Details, Reject and Approve
+    // keep this order so the primary action is at the right.
     return `
-        <div class="openclaw-list-item" style="padding: 10px; border-bottom: 1px solid var(--openclaw-color-border); margin-bottom: 4px; border-left: 3px solid var(--openclaw-color-border);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
-                <div>
-                    <div style="font-weight: bold; font-size: var(--openclaw-font-md); color: var(--openclaw-color-fg);">
-                        ${escapeHtml(request.template_id)}
-                        <span style="font-size: var(--openclaw-font-xs); font-weight: normal; color: var(--openclaw-color-fg-muted); margin-left:8px;">${escapeHtml(request.approval_id)}</span>
-                    </div>
-                    <div style="font-size: var(--openclaw-font-sm); color: var(--openclaw-color-fg-muted); margin-top: 4px;">
-                        Inputs: <span style="color: var(--openclaw-text-2);">${renderInputsSummary(request.inputs)}</span>
-                    </div>
-                    <div style="font-size: var(--openclaw-font-xs); color: var(--openclaw-text-3); margin-top: 4px;">
+        <div class="openclaw-list-item openclaw-approval-item">
+            <div class="openclaw-approval-head">
+                <div class="openclaw-approval-info">
+                    <div class="openclaw-approval-title">${escapeHtml(request.template_id)}<span class="openclaw-approval-id">${escapeHtml(request.approval_id)}</span></div>
+                    <div class="openclaw-approval-line">Inputs: ${renderInputsSummary(request.inputs)}</div>
+                    <div class="openclaw-approval-meta">
                         Requested: ${new Date(request.requested_at).toLocaleString()}
                         ${request.source ? `via ${escapeHtml(request.source)}` : ""}
                     </div>
                 </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-                    ${renderApprovalBadge(request.status)}
-                    <div style="display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; justify-content: flex-end;">
-                        <button class="openclaw-btn openclaw-btn-sm" data-action="details" data-id="${request.approval_id}">Details</button>
-                        ${isPending ? `
-                            <button class="openclaw-btn openclaw-btn-sm openclaw-btn-primary" data-action="approve" data-id="${request.approval_id}">Approve</button>
-                            <button class="openclaw-btn openclaw-btn-sm openclaw-btn-danger" data-action="reject" data-id="${request.approval_id}">Reject</button>
-                        ` : ""}
-                    </div>
-                </div>
+                ${renderApprovalBadge(request.status)}
+            </div>
+            <div class="openclaw-approval-actions">
+                <button class="openclaw-btn" data-action="details" data-id="${request.approval_id}">Details</button>
+                ${isPending ? `
+                    <button class="openclaw-btn openclaw-btn-danger" data-action="reject" data-id="${request.approval_id}">Reject</button>
+                    <button class="openclaw-btn openclaw-btn-primary" data-action="approve" data-id="${request.approval_id}">Approve</button>
+                ` : ""}
             </div>
         </div>
     `;
@@ -67,18 +61,18 @@ export const ApprovalsTab = {
                 <div class="openclaw-card" style="border-radius:0; border:none; border-bottom:1px solid var(--openclaw-color-border);">
                     <div class="openclaw-section-header">Approval Requests</div>
                     <div class="openclaw-error-box" style="display:none"></div>
-                    <div class="openclaw-toolbar" style="margin-top:5px; display:flex; gap:5px; align-items:center;" id="apr-toolbar">
-                        <div id="apr-filter-btns" style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="openclaw-btn openclaw-btn-primary" data-status="pending">Pending</button>
-                            <button class="openclaw-btn" data-status="approved">Approved</button>
-                            <button class="openclaw-btn" data-status="rejected">Rejected</button>
-                            <button class="openclaw-btn" data-status="">All</button>
+                    <div class="openclaw-toolbar openclaw-filter-row" id="apr-toolbar">
+                        <div id="apr-filter-btns" class="openclaw-segmented" role="group" aria-label="Filter">
+                            <button class="openclaw-segment" data-status="pending" aria-pressed="true">Pending</button>
+                            <button class="openclaw-segment" data-status="approved" aria-pressed="false">Approved</button>
+                            <button class="openclaw-segment" data-status="rejected" aria-pressed="false">Rejected</button>
+                            <button class="openclaw-segment" data-status="" aria-pressed="false">All</button>
                         </div>
-                        <button class="openclaw-btn openclaw-btn-sm" id="apr-refresh-btn" style="margin-left: auto;">Refresh</button>
+                        <button class="openclaw-btn" id="apr-refresh-btn">Refresh</button>
                     </div>
                 </div>
 
-                <div id="apr-list" class="openclaw-scroll-area" style="padding:0;">
+                <div id="apr-list" class="openclaw-scroll-area">
                     <div class="openclaw-empty-state">Loading...</div>
                 </div>
             </div>
@@ -122,7 +116,7 @@ export const ApprovalsTab = {
                 ui.list.innerHTML = '<div class="openclaw-empty-state">No requests found.</div>';
                 return;
             }
-            ui.list.innerHTML = currentState.approvals.map(renderApprovalItem).join("");
+            ui.list.innerHTML = `<div class="openclaw-list-card">${currentState.approvals.map(renderApprovalItem).join("")}</div>`;
             normalizeLegacyClassNames(ui.list);
         };
 
@@ -206,10 +200,10 @@ export const ApprovalsTab = {
             const btn = event.target.closest("button[data-status]");
             if (!btn || btn.parentElement !== ui.filters) return;
 
+            // The selected segment is the one with aria-pressed="true"; the stylesheet draws the ring and weight from it.
             ui.filters
                 .querySelectorAll("button[data-status]")
-                .forEach((button) => setCanonicalClassWithLegacyTwin(button, "openclaw-btn-primary", false));
-            setCanonicalClassWithLegacyTwin(btn, "openclaw-btn-primary", true);
+                .forEach((button) => button.setAttribute("aria-pressed", button === btn ? "true" : "false"));
             currentState.status = btn.dataset.status;
             loadApprovals();
         });

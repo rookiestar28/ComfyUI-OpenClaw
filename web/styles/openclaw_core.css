@@ -99,6 +99,14 @@
     --openclaw-nav-face-selected: linear-gradient(#52545d 0%, #43454c 55%, #3a3c43 100%);
     --openclaw-nav-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.65), 0 3px 6px rgba(0,0,0,.6), 0 6px 12px rgba(0,0,0,.3);
 
+    /* Generic segmented key (list filters); the navigation keys have their own family */
+    --openclaw-seg-track: #0c0d0f;
+    --openclaw-seg-track-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.06);
+    --openclaw-seg-face: linear-gradient(#26272b, #1e1f22);
+    --openclaw-seg-face-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(0,0,0,.4);
+    --openclaw-seg-face-selected: linear-gradient(#52545d, #3c3e45);
+    --openclaw-seg-face-selected-shadow: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.5);
+
     /* Older names, now derived from the tokens */
     --openclaw-color-bg: var(--openclaw-canvas);
     --openclaw-color-bg-light: var(--openclaw-control);
@@ -196,6 +204,14 @@
     --openclaw-nav-shadow-pressed: inset 0 2px 4px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.16);
     --openclaw-nav-face-selected: linear-gradient(#ffffff 0%, #f1f2f5 100%);
     --openclaw-nav-shadow-selected: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.18), 0 3px 6px rgba(0,0,0,.2), 0 6px 12px rgba(0,0,0,.08);
+
+    /* Generic segmented key (list filters); the navigation keys have their own family */
+    --openclaw-seg-track: #dfe1e7;
+    --openclaw-seg-track-shadow: inset 0 1px 3px rgba(0,0,0,.18), 0 1px 0 #fff;
+    --openclaw-seg-face: linear-gradient(#ffffff, #f1f2f5);
+    --openclaw-seg-face-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.14);
+    --openclaw-seg-face-selected: linear-gradient(#ffffff, #e6e8ed);
+    --openclaw-seg-face-selected-shadow: inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.18), 0 2px 4px rgba(0,0,0,.14);
 
     /* Derived names are redeclared so they resolve against the light tokens */
     --openclaw-color-bg: var(--openclaw-canvas);
@@ -1062,6 +1078,133 @@
 }
 .openclaw-job-output-text-file {
     grid-column: 1 / -1;
+}
+
+/* Approvals and Jobs lists. The filter is a segmented control in a recessed track: the selected segment is marked by
+   aria-pressed (ring and weight), not by a green primary button. Segments use the generic seg-* tokens; the navigation
+   keys have their own family. Items are surface-2 blocks inside one surface-1 card. */
+.openclaw-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+}
+.openclaw-filter-row > .openclaw-btn {
+    flex: none;
+    min-height: 32px;
+}
+.openclaw-segmented {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--openclaw-seg-track);
+    box-shadow: var(--openclaw-seg-track-shadow);
+}
+.openclaw-segment {
+    box-sizing: border-box;
+    height: 32px;
+    min-width: 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--openclaw-text-2);
+    background: var(--openclaw-seg-face);
+    box-shadow: var(--openclaw-seg-face-shadow);
+    font-family: inherit;
+    font-size: var(--openclaw-font-sm);
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+}
+.openclaw-segment[aria-pressed="true"] {
+    color: var(--openclaw-text-1);
+    font-weight: 600;
+    background: var(--openclaw-seg-face-selected);
+    box-shadow: var(--openclaw-seg-face-selected-shadow);
+}
+.openclaw-segment:active:not(:disabled):not([aria-pressed="true"]) {
+    box-shadow: var(--openclaw-seg-track-shadow);
+}
+.openclaw-segment:focus-visible {
+    outline: 2px solid var(--openclaw-accent);
+    outline-offset: 1px;
+}
+.openclaw-list-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--openclaw-surface-1);
+}
+.openclaw-list-card > .openclaw-job-row {
+    margin-bottom: 0;
+}
+.openclaw-job-list {
+    margin: 0 16px 16px;
+}
+.openclaw-approval-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-approval-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.openclaw-approval-head > .openclaw-badge {
+    flex: none;
+}
+.openclaw-approval-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.openclaw-approval-title {
+    font-size: var(--openclaw-font-md);
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--openclaw-text-1);
+    overflow-wrap: anywhere;
+}
+.openclaw-approval-id {
+    margin-left: 6px;
+    font-size: var(--openclaw-font-xs);
+    font-weight: 400;
+    color: var(--openclaw-text-2);
+}
+.openclaw-approval-line,
+.openclaw-approval-meta {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    overflow-wrap: anywhere;
+}
+.openclaw-approval-line {
+    color: var(--openclaw-text-2);
+}
+.openclaw-approval-meta {
+    color: var(--openclaw-text-3);
+}
+.openclaw-approval-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.openclaw-approval-actions > .openclaw-btn {
+    min-height: 32px;
+    padding: 0 8px;
 }
 
 .openclaw-log-viewer {

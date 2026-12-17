@@ -258,11 +258,11 @@ test.describe('Approvals surfaces', () => {
         .poll(async () => {
           const fills = await readFilterFills(page, '#apr-filter-btns button[data-status]', 'status');
           const fill = fills.find(([status]) => status === 'approved')[1];
-          const neutral = await tokenFace(page, 'face-neutral');
-          return fill === neutral ? 'neutral face' : `${fill} != ${neutral}`;
+          const segment = await tokenFace(page, 'seg-face');
+          return fill === segment ? 'segment face' : `${fill} != ${segment}`;
         })
-        .toBe('neutral face');
-      plainFaces[setName] = await tokenFace(page, 'face-neutral');
+        .toBe('segment face');
+      plainFaces[setName] = await tokenFace(page, 'seg-face');
       await style.evaluate((node) => node.remove());
     }
     expect(plainFaces.dark).not.toBe(plainFaces.light);
@@ -280,20 +280,28 @@ test.describe('Approvals surfaces', () => {
 
       const selector = '#apr-filter-btns button[data-status]';
       const statuses = ['pending', 'approved', 'rejected', ''];
-      const plain = await tokenFace(page, 'face-neutral');
-      const primary = await tokenFace(page, 'face-primary');
+      const plain = await tokenFace(page, 'seg-face');
+      const primary = await tokenFace(page, 'seg-face-selected');
+      const buttonFace = await tokenFace(page, 'face-neutral');
       await page.mouse.move(0, 0);
 
-      // Before any click the default filter (Pending) must already carry the primary face while the others carry the
-      // neutral face: this also proves that the product sheet and the host colours are applied. The two faces must
-      // differ, or "exactly one is active" could pass vacuously.
+      // The selected filter is marked by aria-pressed and carries the selected segment face (not a green primary):
+      // before any click the default filter (Pending) must already carry it while the others carry the plain segment
+      // face. This also proves that the product sheet and the host colours are applied. The two faces must differ, or
+      // "exactly one is active" could pass vacuously.
       expect(primary).not.toBe(plain);
+      expect(await tokenFace(page, 'face-primary')).not.toBe(primary);
+      await expect(page.locator('#apr-filter-btns')).toHaveAttribute('role', 'group');
+      await expect(page.locator('#apr-filter-btns')).toHaveAttribute('aria-label', 'Filter');
       await expect
         .poll(async () => (await readFilterFills(page, selector, 'status'))[0][1])
         .toBe(primary);
 
       const expectOnlyActive = async (active) => {
         await page.mouse.move(0, 0);
+        await expect
+          .poll(async () => page.locator(selector).evaluateAll((buttons) => buttons.map((button) => [button.dataset.status, button.getAttribute('aria-pressed')])), { timeout: 5000 })
+          .toEqual(statuses.map((status) => [status, status === active ? 'true' : 'false']));
         await expect
           .poll(async () => readFilterFills(page, selector, 'status'), { timeout: 5000 })
           .toEqual(statuses.map((status) => [status, status === active ? primary : plain]));
@@ -314,9 +322,10 @@ test.describe('Approvals surfaces', () => {
         await listRequest;
         await expectOnlyActive(status);
 
-        // A control outside the filter group keeps the plain fill throughout.
+        // A control outside the filter group keeps the ordinary button face throughout, which is not the segment face.
         const refreshFill = await faceOf(page.locator('#apr-refresh-btn'));
-        expect(refreshFill).toBe(plain);
+        expect(refreshFill).toBe(buttonFace);
+        expect(refreshFill).not.toBe(plain);
       }
     });
   }

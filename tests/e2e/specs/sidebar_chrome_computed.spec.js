@@ -349,6 +349,121 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light'], [800, 'dark']]) {
+    test(`Approvals reads as board 06 at ${width}px (${theme}): segmented filter, item blocks, equal action thirds`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'approvals', width, theme });
+      await page.locator('.openclaw-approval-item').first().waitFor({ state: 'attached' });
+      const data = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const face = (element) => { const style = getComputedStyle(element); return `${style.backgroundImage} | ${style.backgroundColor}`; };
+        const track = document.querySelector('#apr-filter-btns');
+        const segments = [...track.querySelectorAll('button[data-status]')];
+        const refresh = document.querySelector('#apr-refresh-btn');
+        const list = document.querySelector('#apr-list');
+        const card = list.querySelector('.openclaw-list-card');
+        const items = [...card.querySelectorAll('.openclaw-approval-item')].map((item) => {
+          const buttons = [...item.querySelectorAll('.openclaw-approval-actions button')];
+          const badge = item.querySelector('.openclaw-badge');
+          return {
+            rect: rect(item),
+            background: getComputedStyle(item).backgroundColor,
+            radius: getComputedStyle(item).borderTopLeftRadius,
+            padding: getComputedStyle(item).paddingTop,
+            buttons: buttons.map((button) => ({ text: button.textContent.trim(), ...rect(button) })),
+            badge: rect(badge),
+            title: { size: getComputedStyle(item.querySelector('.openclaw-approval-title')).fontSize, weight: getComputedStyle(item.querySelector('.openclaw-approval-title')).fontWeight },
+          };
+        });
+        const pageScroll = document.querySelector('.openclaw-tab-pane.active') || list;
+        return {
+          track: { rect: rect(track), padding: getComputedStyle(track).paddingTop, radius: getComputedStyle(track).borderTopLeftRadius },
+          segments: segments.map((segment) => ({
+            height: segment.getBoundingClientRect().height,
+            width: segment.getBoundingClientRect().width,
+            pressed: segment.getAttribute('aria-pressed'),
+            weight: getComputedStyle(segment).fontWeight,
+            face: face(segment),
+          })),
+          refresh: { rect: rect(refresh), face: face(refresh) },
+          card: { rect: rect(card), radius: getComputedStyle(card).borderTopLeftRadius, padding: getComputedStyle(card).paddingTop, background: getComputedStyle(card).backgroundColor },
+          items,
+          overflow: pageScroll.scrollWidth - pageScroll.clientWidth,
+        };
+      });
+      // Filter row: four equal 32px segments in a 10px-radius track with 3px padding; Refresh is 32px, ordinary, at the right.
+      expect(data.track.radius).toBe('10px');
+      expect(data.track.padding).toBe('3px');
+      expect(data.segments).toHaveLength(4);
+      for (const segment of data.segments) {
+        expect(segment.height).toBeCloseTo(32, 0);
+        expect(Math.abs(segment.width - data.segments[0].width)).toBeLessThanOrEqual(1);
+      }
+      expect(data.segments.map((segment) => segment.pressed)).toEqual(['true', 'false', 'false', 'false']);
+      expect(data.segments[0].weight).toBe('600');
+      expect(data.segments[1].weight).toBe('500');
+      expect(data.segments[0].face).not.toBe(data.segments[1].face);
+      expect(new Set(data.segments.slice(1).map((segment) => segment.face)).size).toBe(1);
+      expect(data.refresh.rect.height).toBeCloseTo(32, 0);
+      expect(data.refresh.rect.left).toBeGreaterThan(data.track.rect.right);
+      expect(data.refresh.face).not.toBe(data.segments[1].face);
+      expect(Math.abs((data.refresh.rect.top + data.refresh.rect.bottom) / 2 - (data.track.rect.top + data.track.rect.bottom) / 2)).toBeLessThanOrEqual(1);
+      // The list card (surface 1, radius 12, padding 16) holds two surface-2 blocks (radius 10, padding 12).
+      expect(data.card.radius).toBe('12px');
+      expect(data.card.padding).toBe('16px');
+      expect(data.items).toHaveLength(2);
+      for (const item of data.items) {
+        expect(item.radius).toBe('10px');
+        expect(item.padding).toBe('12px');
+        expect(item.background).not.toBe(data.card.background);
+        expect(item.title).toEqual({ size: '13px', weight: '600' });
+        expect(item.rect.left - data.card.rect.left).toBeCloseTo(16, 0);
+        expect(data.card.rect.right - item.rect.right).toBeCloseTo(16, 0);
+        // Details, Reject, Approve in equal thirds of 32px, the primary at the right edge of the block content.
+        expect(item.buttons.map((button) => button.text)).toEqual(['Details', 'Reject', 'Approve']);
+        for (const button of item.buttons) {
+          expect(button.height).toBeCloseTo(32, 0);
+          expect(Math.abs(button.width - item.buttons[0].width)).toBeLessThanOrEqual(1);
+        }
+        expect(item.buttons[0].right).toBeLessThanOrEqual(item.buttons[1].left + 0.5);
+        expect(item.buttons[1].right).toBeLessThanOrEqual(item.buttons[2].left + 0.5);
+        expect(item.buttons[2].right).toBeCloseTo(item.rect.right - 12, 0);
+        // The status chip sits at the top right of the block.
+        expect(item.badge.right).toBeCloseTo(item.rect.right - 12, 0);
+        expect(item.badge.top).toBeLessThan(item.buttons[0].top);
+      }
+      expect(data.overflow).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('Jobs rows sit inside one card with a 16px inset', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'jobs', width: 560 });
+    const data = await page.evaluate(() => {
+      const list = document.querySelector('#openclaw-job-list');
+      const rows = [...list.querySelectorAll(':scope > .openclaw-job-row')];
+      const box = (element) => element.getBoundingClientRect();
+      return {
+        card: { radius: getComputedStyle(list).borderTopLeftRadius, padding: getComputedStyle(list).paddingTop, background: getComputedStyle(list).backgroundColor, left: box(list).left, right: box(list).right },
+        rows: rows.map((row) => ({ left: box(row).left, right: box(row).right, top: box(row).top, bottom: box(row).bottom, background: getComputedStyle(row).backgroundColor })),
+        container: { left: box(list.parentElement).left, right: box(list.parentElement).right },
+      };
+    });
+    expect(data.card.radius).toBe('12px');
+    expect(data.card.padding).toBe('16px');
+    expect(data.rows).toHaveLength(3);
+    for (const row of data.rows) {
+      expect(row.left - data.card.left).toBeCloseTo(16, 0);
+      expect(data.card.right - row.right).toBeCloseTo(16, 0);
+      expect(row.background).not.toBe(data.card.background);
+    }
+    // 12px between the rows (the card gap), and the card is inset 16px from the page edges.
+    expect(data.rows[1].top - data.rows[0].bottom).toBeCloseTo(12, 0);
+    expect(data.card.left - data.container.left).toBeCloseTo(16, 0);
+    expect(data.container.right - data.card.right).toBeCloseTo(16, 0);
+  });
+
   test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {
     await openBoardPage(page, { fixture: 'settings', width: 560 });
     const header = page.locator('button.openclaw-collapsible-header').first();

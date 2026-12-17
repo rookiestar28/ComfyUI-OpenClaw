@@ -89,6 +89,14 @@
     --moltbot-nav-face-selected: var(--openclaw-nav-face-selected, linear-gradient(#52545d 0%, #43454c 55%, #3a3c43 100%));
     --moltbot-nav-shadow-selected: var(--openclaw-nav-shadow-selected, inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.3), 0 0 0 1px rgba(0,0,0,.65), 0 3px 6px rgba(0,0,0,.6), 0 6px 12px rgba(0,0,0,.3));
 
+    /* Generic segmented key (list filters); the navigation keys have their own family */
+    --moltbot-seg-track: var(--openclaw-seg-track, #0c0d0f);
+    --moltbot-seg-track-shadow: var(--openclaw-seg-track-shadow, inset 0 1px 3px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.06));
+    --moltbot-seg-face: var(--openclaw-seg-face, linear-gradient(#26272b, #1e1f22));
+    --moltbot-seg-face-shadow: var(--openclaw-seg-face-shadow, inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(0,0,0,.4));
+    --moltbot-seg-face-selected: var(--openclaw-seg-face-selected, linear-gradient(#52545d, #3c3e45));
+    --moltbot-seg-face-selected-shadow: var(--openclaw-seg-face-selected-shadow, inset 0 0 0 1.5px var(--openclaw-accent-ink), inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.5));
+
     /* Older names, now derived from the tokens */
     --moltbot-color-bg: var(--moltbot-canvas);
     --moltbot-color-bg-light: var(--moltbot-control);
@@ -186,6 +194,14 @@
     --moltbot-nav-shadow-pressed: inset 0 2px 4px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.16);
     --moltbot-nav-face-selected: linear-gradient(#ffffff 0%, #f1f2f5 100%);
     --moltbot-nav-shadow-selected: inset 0 0 0 1.5px var(--moltbot-accent-ink), inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.18), 0 3px 6px rgba(0,0,0,.2), 0 6px 12px rgba(0,0,0,.08);
+
+    /* Generic segmented key (list filters); the navigation keys have their own family */
+    --moltbot-seg-track: #dfe1e7;
+    --moltbot-seg-track-shadow: inset 0 1px 3px rgba(0,0,0,.18), 0 1px 0 #fff;
+    --moltbot-seg-face: linear-gradient(#ffffff, #f1f2f5);
+    --moltbot-seg-face-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.14);
+    --moltbot-seg-face-selected: linear-gradient(#ffffff, #e6e8ed);
+    --moltbot-seg-face-selected-shadow: inset 0 0 0 1.5px var(--moltbot-accent-ink), inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.18), 0 2px 4px rgba(0,0,0,.14);
 
     /* Derived names are redeclared so they resolve against the light tokens */
     --moltbot-color-bg: var(--moltbot-canvas);
@@ -824,6 +840,133 @@
 }
 .moltbot-job-output-text-file {
     grid-column: 1 / -1;
+}
+
+/* Approvals and Jobs lists. The filter is a segmented control in a recessed track: the selected segment is marked by
+   aria-pressed (ring and weight), not by a green primary button. Segments use the generic seg-* tokens; the navigation
+   keys have their own family. Items are surface-2 blocks inside one surface-1 card. */
+.moltbot-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+}
+.moltbot-filter-row > .moltbot-btn {
+    flex: none;
+    min-height: 32px;
+}
+.moltbot-segmented {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--moltbot-seg-track);
+    box-shadow: var(--moltbot-seg-track-shadow);
+}
+.moltbot-segment {
+    box-sizing: border-box;
+    height: 32px;
+    min-width: 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--moltbot-text-2);
+    background: var(--moltbot-seg-face);
+    box-shadow: var(--moltbot-seg-face-shadow);
+    font-family: inherit;
+    font-size: var(--moltbot-font-sm);
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+}
+.moltbot-segment[aria-pressed="true"] {
+    color: var(--moltbot-text-1);
+    font-weight: 600;
+    background: var(--moltbot-seg-face-selected);
+    box-shadow: var(--moltbot-seg-face-selected-shadow);
+}
+.moltbot-segment:active:not(:disabled):not([aria-pressed="true"]) {
+    box-shadow: var(--moltbot-seg-track-shadow);
+}
+.moltbot-segment:focus-visible {
+    outline: 2px solid var(--moltbot-accent);
+    outline-offset: 1px;
+}
+.moltbot-list-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--moltbot-surface-1);
+}
+.moltbot-list-card > .moltbot-job-row {
+    margin-bottom: 0;
+}
+.moltbot-job-list {
+    margin: 0 16px 16px;
+}
+.moltbot-approval-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+.moltbot-approval-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.moltbot-approval-head > .moltbot-badge {
+    flex: none;
+}
+.moltbot-approval-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.moltbot-approval-title {
+    font-size: var(--moltbot-font-md);
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--moltbot-text-1);
+    overflow-wrap: anywhere;
+}
+.moltbot-approval-id {
+    margin-left: 6px;
+    font-size: var(--moltbot-font-xs);
+    font-weight: 400;
+    color: var(--moltbot-text-2);
+}
+.moltbot-approval-line,
+.moltbot-approval-meta {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    overflow-wrap: anywhere;
+}
+.moltbot-approval-line {
+    color: var(--moltbot-text-2);
+}
+.moltbot-approval-meta {
+    color: var(--moltbot-text-3);
+}
+.moltbot-approval-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.moltbot-approval-actions > .moltbot-btn {
+    min-height: 32px;
+    padding: 0 8px;
 }
 
 .moltbot-log-viewer {
