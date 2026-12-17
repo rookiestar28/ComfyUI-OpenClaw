@@ -1,5 +1,8 @@
 export function createMockComfyUIApp() {
   const settingsStore = new Map();
+  // Test-only switch: opening the harness with `?legacyHost` leaves out the sidebar-tab API, as a host that predates it
+  // does, so the extension installs its menu button and floating panel. Without the flag nothing changes.
+  const legacyHost = new URLSearchParams(globalThis.location?.search ?? '').has('legacyHost');
 
   const registerSidebarTab = (tabDefinition) => {
     const root = document.getElementById('mock-sidebar-tabs');
@@ -38,10 +41,14 @@ export function createMockComfyUIApp() {
       },
     },
 
-    extensionManager: {
-      sidebarTab: { registerSidebarTab },
-      registerSidebarTab,
-    },
+    ...(legacyHost
+      ? {}
+      : {
+          extensionManager: {
+            sidebarTab: { registerSidebarTab },
+            registerSidebarTab,
+          },
+        }),
 
     registerExtension: ({ name, setup }) => {
       // Simulate ComfyUI calling setup immediately.
