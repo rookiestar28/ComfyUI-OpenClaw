@@ -255,6 +255,8 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(actions.get("grid-template-columns")).toBe("repeat(3, minmax(0, 1fr))");
             expect(actions.get("gap")).toBe("8px");
             expect(declarationsOf(rules, `.${prefix}-approval-actions > .${prefix}-btn`).get("min-height")).toBe("32px");
+            // Board 06 (Jobs.dc.html:60): every `.btn` is 0 12 on the side.
+            expect(declarationsOf(rules, `.${prefix}-approval-actions > .${prefix}-btn`).get("padding")).toBe("0 12px");
         });
     });
 }

@@ -378,6 +378,14 @@ for (const { name, prefix, rules } of SHEETS) {
             const button = declarationsOf(rules, `.${prefix}-asset-actions > .${prefix}-btn`);
             expect(button.get("min-height")).toBe("32px");
             expect(button.get("min-width")).toBe("0");
+            // Board 04 draws every `.btn` with 0 12 side padding; a label that did not fit would be a browser finding.
+            expect(button.get("padding")).toBe("0 12px");
+        });
+
+        it("the dialog labels read in the primary ink on a 16 px line, as the form-card labels do (board Library :21)", () => {
+            const label = declarationsOf(rules, `.${prefix}-dialog .${prefix}-label`);
+            expect(label.get("color")).toBe(token("text-1"));
+            expect(label.get("line-height")).toBe("16px");
         });
 
         it("the notes are centred 12 px secondary text and an empty list card is not drawn", () => {

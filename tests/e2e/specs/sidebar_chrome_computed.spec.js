@@ -608,6 +608,27 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(heights.origNeg).toBeGreaterThan(0);
   });
 
+  // Board 04 and 06 draw every action button with 0 12 side padding. The labels must still fit whole in every column,
+  // down to the host's 312 px minimum; if one does not, the finding is a narrow-width rule, not an ellipsis.
+  for (const [fixture, selector] of [['library', '.openclaw-asset-actions > button'], ['approvals', '.openclaw-approval-actions button']]) {
+    for (const width of [312, 373, 560]) {
+      test(`${fixture} action labels fit whole inside 12 px side padding at ${width}px`, async ({ page }) => {
+        await openBoardPage(page, { fixture, width, theme: 'dark' });
+        await page.locator(selector).first().waitFor({ state: 'attached' });
+        const data = await page.evaluate((query) => [...document.querySelectorAll(query)].map((button) => ({
+          text: button.textContent.trim(),
+          padding: getComputedStyle(button).paddingLeft,
+          clipped: button.scrollWidth > button.clientWidth,
+        })), selector);
+        expect(data.length).toBeGreaterThan(0);
+        for (const button of data) {
+          expect(button.padding, button.text).toBe('12px');
+          expect(button.clipped, `${button.text} must not be clipped`).toBe(false);
+        }
+      });
+    }
+  }
+
   for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
     test(`Refiner wells follow the board type at ${width}px (${theme}): goal well in the page font at 12/16, mono wells 12/18, fixed, preview in the secondary ink`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'refiner', width, theme });

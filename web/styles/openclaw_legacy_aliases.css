@@ -1059,7 +1059,7 @@
 }
 .moltbot-approval-actions > .moltbot-btn {
     min-height: 32px;
-    padding: 0 8px;
+    padding: 0 12px;
 }
 /* Approval Requests (board 06): the title and the filter row sit on the page itself, in the same 16 px gap column as the
    list card; the filter row's own top margin would add to that gap. */
@@ -1142,7 +1142,7 @@
 .moltbot-asset-actions > .moltbot-btn {
     min-height: 32px;
     min-width: 0;
-    padding: 0 8px;
+    padding: 0 12px;
 }
 .moltbot-asset-note {
     padding: 12px 0;
@@ -1353,6 +1353,11 @@
     gap: 6px;
 }
 .moltbot-card-form .moltbot-label {
+    color: var(--moltbot-text-1);
+    line-height: 16px;
+}
+/* The Edit Preset dialog's labels read like the form-card labels (board Library: 12/16/500 in the primary ink). */
+.moltbot-dialog .moltbot-label {
     color: var(--moltbot-text-1);
     line-height: 16px;
 }

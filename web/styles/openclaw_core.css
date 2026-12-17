@@ -1297,7 +1297,7 @@
 }
 .openclaw-approval-actions > .openclaw-btn {
     min-height: 32px;
-    padding: 0 8px;
+    padding: 0 12px;
 }
 /* Approval Requests (board 06): the title and the filter row sit on the page itself, in the same 16 px gap column as the
    list card; the filter row's own top margin would add to that gap. */
@@ -1380,7 +1380,7 @@
 .openclaw-asset-actions > .openclaw-btn {
     min-height: 32px;
     min-width: 0;
-    padding: 0 8px;
+    padding: 0 12px;
 }
 .openclaw-asset-note {
     padding: 12px 0;
@@ -1591,6 +1591,11 @@
     gap: 6px;
 }
 .openclaw-card-form .openclaw-label {
+    color: var(--openclaw-text-1);
+    line-height: 16px;
+}
+/* The Edit Preset dialog's labels read like the form-card labels (board Library: 12/16/500 in the primary ink). */
+.openclaw-dialog .openclaw-label {
     color: var(--openclaw-text-1);
     line-height: 16px;
 }
