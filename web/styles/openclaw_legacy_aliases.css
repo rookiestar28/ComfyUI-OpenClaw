@@ -1794,7 +1794,7 @@ input[type="file"].moltbot-input {
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 9px;
+    border-radius: 7px;
     background: var(--moltbot-face-neutral);
     box-shadow: var(--moltbot-shadow-neutral);
     color: var(--moltbot-text-1);
@@ -2250,14 +2250,14 @@ input[type="file"].moltbot-input {
     padding: 0;
     border: 0;
     border-radius: 9px;
-    background: transparent;
+    background: color-mix(in srgb, var(--moltbot-text-1) 10%, transparent);
     color: var(--moltbot-text-2);
     cursor: pointer;
     flex: none;
 }
 @media (hover: hover) {
     .chip-rm:hover {
-        background: color-mix(in srgb, var(--moltbot-text-1) var(--moltbot-tint-neutral), transparent);
+        background: color-mix(in srgb, var(--moltbot-text-1) 18%, transparent);
     }
 }
 .chip-rm:focus-visible {
@@ -2265,6 +2265,11 @@ input[type="file"].moltbot-input {
     outline-offset: 1px;
 }
 
+/* Board Parameter Lab :23, :75-:79: the dimension labels read in the primary ink on a 16 px line. */
+.moltbot-lab-dim-row .moltbot-form-group > label {
+    color: var(--moltbot-text-1);
+    line-height: 16px;
+}
 .moltbot-lab-dim-row .moltbot-form-group.wide {
     min-width: 0;
 }
@@ -2360,7 +2365,7 @@ input[type="file"].moltbot-input {
 }
 
 .run-idx {
-    font-family: var(--moltbot-font-mono);
+    font-family: inherit;
     color: var(--moltbot-text-2);
     font-size: var(--moltbot-font-xs);
     line-height: 14px;

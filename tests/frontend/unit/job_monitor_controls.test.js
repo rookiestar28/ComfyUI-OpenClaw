@@ -45,7 +45,13 @@ describe("job monitor controls", () => {
 
     it("the row remove button takes the shared icon button class with its legacy twin and keeps its name", async () => {
         const remove = (await renderTab()).querySelector('button[title="Remove"]');
-        expect(remove.textContent).toBe("\u00d7");
+        // Board 06 draws a 14 px cross icon, not the text glyph; the button keeps its title and gains the same name.
+        expect(remove.getAttribute("aria-label")).toBe("Remove");
+        expect(remove.textContent.trim()).toBe("");
+        expect(remove.children).toHaveLength(1);
+        expect(remove.firstElementChild.tagName.toLowerCase()).toBe("svg");
+        expect(remove.firstElementChild.getAttribute("aria-hidden")).toBe("true");
+        expect(remove.firstElementChild.getAttribute("width")).toBe("14");
         expect(remove.classList.contains("openclaw-btn-icon")).toBe(true);
         expect(remove.classList.contains("moltbot-btn-icon")).toBe(true);
     });

@@ -629,6 +629,25 @@ test.describe('Sidebar chrome, computed styles', () => {
     }
   }
 
+  test('Jobs remove is a 32 px key with radius 7 and a drawn 14 px cross, with a 44 px hit area (board 06 :85)', async ({ page }) => {
+    await openBoardPage(page, { fixture: 'jobs', width: 560, theme: 'dark' });
+    await page.locator('.openclaw-job-row .openclaw-btn-icon').first().waitFor({ state: 'attached' });
+    const data = await page.evaluate(() => {
+      const button = document.querySelector('.openclaw-job-row .openclaw-btn-icon');
+      const style = getComputedStyle(button);
+      const box = button.getBoundingClientRect();
+      const icon = button.querySelector('svg').getBoundingClientRect();
+      return { width: box.width, height: box.height, radius: style.borderTopLeftRadius, icon: { width: icon.width, height: icon.height }, text: button.textContent.trim(), name: button.getAttribute('aria-label') };
+    });
+    expect(data.width).toBeCloseTo(32, 0);
+    expect(data.height).toBeCloseTo(32, 0);
+    expect(data.radius).toBe('7px');
+    expect(data.icon.width).toBeCloseTo(14, 0);
+    expect(data.icon.height).toBeCloseTo(14, 0);
+    expect(data.text).toBe('');
+    expect(data.name).toBe('Remove');
+  });
+
   for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
     test(`Refiner wells follow the board type at ${width}px (${theme}): goal well in the page font at 12/16, mono wells 12/18, fixed, preview in the secondary ink`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'refiner', width, theme });

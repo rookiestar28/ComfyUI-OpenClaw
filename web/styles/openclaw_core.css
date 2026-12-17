@@ -2032,7 +2032,7 @@ input[type="file"].openclaw-input {
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 9px;
+    border-radius: 7px;
     background: var(--openclaw-face-neutral);
     box-shadow: var(--openclaw-shadow-neutral);
     color: var(--openclaw-text-1);
@@ -2721,14 +2721,14 @@ input[type="file"].openclaw-input {
     padding: 0;
     border: 0;
     border-radius: 9px;
-    background: transparent;
+    background: color-mix(in srgb, var(--openclaw-text-1) 10%, transparent);
     color: var(--openclaw-text-2);
     cursor: pointer;
     flex: none;
 }
 @media (hover: hover) {
     .chip-rm:hover {
-        background: color-mix(in srgb, var(--openclaw-text-1) var(--openclaw-tint-neutral), transparent);
+        background: color-mix(in srgb, var(--openclaw-text-1) 18%, transparent);
     }
 }
 .chip-rm:focus-visible {
@@ -2736,6 +2736,11 @@ input[type="file"].openclaw-input {
     outline-offset: 1px;
 }
 
+/* Board Parameter Lab :23, :75-:79: the dimension labels read in the primary ink on a 16 px line. */
+.openclaw-lab-dim-row .openclaw-form-group > label {
+    color: var(--openclaw-text-1);
+    line-height: 16px;
+}
 .openclaw-lab-dim-row .openclaw-form-group.wide {
     min-width: 0;
 }
@@ -2831,7 +2836,7 @@ input[type="file"].openclaw-input {
 }
 
 .run-idx {
-    font-family: var(--openclaw-font-mono);
+    font-family: inherit;
     color: var(--openclaw-text-2);
     font-size: var(--openclaw-font-xs);
     line-height: 14px;

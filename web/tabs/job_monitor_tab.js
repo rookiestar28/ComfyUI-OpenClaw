@@ -4,6 +4,7 @@
  */
 import { openclawApi } from "../openclaw_api.js";
 import { extractHistoryOutputRefs, isHdrImageOutputRef } from "../openclaw_asset_refs.js";
+import { createCloseIcon } from "../openclaw_icons.js";
 import {
     loadBoundedTextOutput,
     resolveTextOutputViewUrl,
@@ -132,8 +133,10 @@ export const jobMonitorTab = {
                 statusBadge.textContent = job.status;
 
                 const removeBtn = document.createElement("button");
-                removeBtn.textContent = "×";
+                // Board 06: a drawn 14 px cross; the button carries the accessible name, the icon is decorative.
+                removeBtn.appendChild(createCloseIcon(14));
                 removeBtn.title = "Remove";
+                removeBtn.setAttribute("aria-label", "Remove");
                 setCanonicalClassWithLegacyTwin(removeBtn, "openclaw-btn-icon", true);
                 removeBtn.onclick = () => {
                     currentJobs = currentJobs.filter((j) => j.promptId !== job.promptId);

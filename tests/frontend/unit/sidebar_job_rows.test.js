@@ -156,6 +156,13 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(declarationsOf(rules, `${row} .${prefix}-chip`).get("flex")).toBe("none");
         });
 
+        it("the icon buttons are 32 px keys with radius 7, as the boards draw the Jobs remove and the Lab remove and replay keys", () => {
+            const key = declarationsOf(rules, `.${prefix}-btn-icon`);
+            expect(key.get("width")).toBe("32px");
+            expect(key.get("height")).toBe("32px");
+            expect(key.get("border-radius")).toBe("7px");
+        });
+
         it("the remove button is 32 px with a 44 px hit area from an inset pseudo-element", () => {
             expect(declarationsOf(rules, `${row} .${prefix}-btn-icon`).get("position")).toBe("relative");
             expect(declarationsOf(rules, `${row} .${prefix}-btn-icon`).get("flex")).toBe("none");

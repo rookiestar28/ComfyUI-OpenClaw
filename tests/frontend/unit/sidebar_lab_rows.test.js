@@ -135,6 +135,12 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(hit.get("inset")).toBe("-6px");
         });
 
+        it("the dimension labels read in the primary ink on a 16 px line (board :23, :75-:79)", () => {
+            const label = declarationsOf(rules, `${dim} .${prefix}-form-group > label`);
+            expect(label.get("color")).toBe(`var(--${prefix}-text-1)`);
+            expect(label.get("line-height")).toBe("16px");
+        });
+
         it("the chip remove button is 18 px and the chip row wraps with a 6 px gap", () => {
             const rm = declarationsOf(rules, ".chip-rm");
             expect(rm.get("width")).toBe("18px");
@@ -142,7 +148,9 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(rm.get("padding")).toBe("0");
             expect(rm.get("border")).toBe("0");
             expect(rm.get("border-radius")).toBe("9px");
-            expect(rm.get("background")).toBe("transparent");
+            // Board Parameter Lab :38/:82: a resting 10 % disc; the hover fill below is stronger than it.
+            expect(rm.get("background")).toBe(`color-mix(in srgb, var(--${prefix}-text-1) 10%, transparent)`);
+            expect(declarationsOf(rules, ".chip-rm:hover", "@media (hover: hover)").get("background")).toBe(`color-mix(in srgb, var(--${prefix}-text-1) 18%, transparent)`);
             expect(rm.get("color")).toBe(`var(--${prefix}-text-2)`);
             const chips = declarationsOf(rules, ".dim-value-chips");
             expect(chips.get("display")).toBe("flex");
@@ -157,6 +165,7 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(item.get("padding")).toBe("6px 6px 6px 12px");
             expect(item.get("border-radius")).toBe("10px");
             expect(item.get("align-items")).toBe("center");
+            expect(declarationsOf(rules, ".run-idx").get("font-family")).toBe("inherit");
             for (const selector of [".run-idx", ".run-params"]) {
                 const rule = declarationsOf(rules, selector);
                 expect(rule.get("font-size"), selector).toBe(`var(--${prefix}-font-xs)`);
