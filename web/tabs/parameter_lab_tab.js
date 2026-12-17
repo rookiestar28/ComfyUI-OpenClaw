@@ -3,7 +3,15 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { openclawApi } from "../openclaw_api.js";
-import { createCloseIcon, createReplayIcon } from "../openclaw_icons.js";
+import {
+    createCloseIcon,
+    createCompassIcon,
+    createHistoryIcon,
+    createPlusIcon,
+    createRefreshIcon,
+    createReplayIcon,
+    createScaleIcon,
+} from "../openclaw_icons.js";
 import {
     captureGraphBinding,
     findComparableWidget,
@@ -68,30 +76,37 @@ export const ParameterLabTab = {
         header.className = "openclaw-lab-header openclaw-lab-header moltbot-lab-header";
         header.innerHTML = `
             <div class="openclaw-lab-title-wrap openclaw-lab-title-wrap moltbot-lab-title-wrap">
-                <h3>Parameter Lab</h3>
+                <h2 class="openclaw-page-title">Parameter Lab</h2>
                 <p>Build bounded sweeps and compare model variants directly from canvas.</p>
             </div>
-            <div class="openclaw-lab-actions openclaw-lab-actions moltbot-lab-actions">
-                <button id="lab-history" class="openclaw-btn openclaw-btn moltbot-btn has-icon openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" title="View History">
-                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon">\uD83D\uDCDC</span>
+            <div class="openclaw-lab-actions openclaw-lab-actions moltbot-lab-actions" role="group" aria-label="Parameter Lab actions">
+                <button id="lab-history" class="openclaw-btn openclaw-btn moltbot-btn has-icon openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" title="View History" aria-pressed="false">
+                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon"></span>
                     <span class="openclaw-lab-action-label openclaw-lab-action-label moltbot-lab-action-label">History</span>
                 </button>
-                <div class="openclaw-separator openclaw-separator moltbot-separator"></div>
-                <button id="lab-compare-models" class="openclaw-btn openclaw-btn moltbot-btn has-icon openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" title="Wizard: Compare Models">
-                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon">\u2696\uFE0F</span>
+                <button id="lab-compare-models" class="openclaw-btn openclaw-btn moltbot-btn has-icon openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" title="Wizard: Compare Models" aria-pressed="false">
+                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon"></span>
                     <span class="openclaw-lab-action-label openclaw-lab-action-label moltbot-lab-action-label">Compare Models</span>
                 </button>
-                <div class="openclaw-separator openclaw-separator moltbot-separator"></div>
-                <button id="lab-add-dim" class="openclaw-btn openclaw-btn moltbot-btn openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn">
-                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon">&#x2795;</span>
+                <button id="lab-add-dim" class="openclaw-btn openclaw-btn moltbot-btn openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" aria-pressed="false">
+                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon"></span>
                     <span class="openclaw-lab-action-label openclaw-lab-action-label moltbot-lab-action-label">+ Dimension</span>
                 </button>
-                <button id="lab-generate" class="openclaw-btn openclaw-btn moltbot-btn openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn">
-                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon">&#x1F9ED;</span>
+                <button id="lab-generate" class="openclaw-btn openclaw-btn moltbot-btn openclaw-lab-action-btn openclaw-lab-action-btn moltbot-lab-action-btn" aria-pressed="false">
+                    <span class="openclaw-lab-action-icon openclaw-lab-action-icon moltbot-lab-action-icon"></span>
                     <span class="openclaw-lab-action-label openclaw-lab-action-label moltbot-lab-action-label">Generate Plan</span>
                 </button>
             </div>
         `;
+        // Line icons replace the emoji; they are decorative, the labels name the buttons.
+        for (const [id, makeIcon] of [
+            ["lab-history", createHistoryIcon],
+            ["lab-compare-models", createScaleIcon],
+            ["lab-add-dim", createPlusIcon],
+            ["lab-generate", createCompassIcon],
+        ]) {
+            header.querySelector(`#${id} .openclaw-lab-action-icon`).appendChild(makeIcon(16));
+        }
         container.appendChild(header);
         this.container = container;
 
@@ -104,7 +119,7 @@ export const ParameterLabTab = {
         configCard.className = "openclaw-lab-card openclaw-lab-card moltbot-lab-card";
         configCard.innerHTML = `
             <div class="openclaw-lab-card-head openclaw-lab-card-head moltbot-lab-card-head">
-                <h4>Dimensions</h4>
+                <h3 class="openclaw-card-title">Dimensions</h3>
                 <span class="openclaw-lab-meta openclaw-lab-meta moltbot-lab-meta" id="lab-dimension-count">0 configured</span>
             </div>
         `;
@@ -120,7 +135,7 @@ export const ParameterLabTab = {
         resultsCard.className = "openclaw-lab-card openclaw-lab-card moltbot-lab-card";
         resultsCard.innerHTML = `
             <div class="openclaw-lab-card-head openclaw-lab-card-head moltbot-lab-card-head">
-                <h4>Plan & Results</h4>
+                <h3 class="openclaw-card-title">Plan & Results</h3>
                 <span class="openclaw-lab-meta openclaw-lab-meta moltbot-lab-meta">Live status</span>
             </div>
         `;
@@ -206,7 +221,9 @@ export const ParameterLabTab = {
     setActiveToolbarButton(buttonId) {
         if (!this.container) return;
         this.container.querySelectorAll(".openclaw-lab-action-btn").forEach((btn) => {
-            btn.classList.toggle("active", buttonId ? btn.id === buttonId : false);
+            const selected = buttonId ? btn.id === buttonId : false;
+            btn.classList.toggle("active", selected);
+            btn.setAttribute("aria-pressed", selected ? "true" : "false");
         });
     },
 
@@ -334,7 +351,8 @@ export const ParameterLabTab = {
         setCanonicalClassWithLegacyTwin(refreshBtn, "openclaw-btn-sm", true);
         refreshBtn.id = "lab-refresh-graph";
         refreshBtn.title = "Refresh from Canvas";
-        refreshBtn.textContent = "\u21BB Refresh Options";
+        refreshBtn.appendChild(createRefreshIcon(14));
+        refreshBtn.appendChild(document.createTextNode("Refresh Options"));
         refreshBtn.onclick = () => this.renderDimensions();
         toolbar.appendChild(refreshBtn);
         this.configContainer.appendChild(toolbar);
@@ -489,6 +507,7 @@ export const ParameterLabTab = {
             manualInput.className = "dim-manual-input";
             setCanonicalClassWithLegacyTwin(manualInput, "openclaw-input", true);
             manualInput.placeholder = "Custom val";
+            manualInput.setAttribute("aria-label", "Custom value");
             manualInput.onkeydown = (e) => {
                 if (e.key === "Enter") {
                     const val = manualInput.value.trim();
@@ -538,7 +557,10 @@ export const ParameterLabTab = {
                 const chip = document.createElement("span");
                 chip.className = "openclaw-chip openclaw-chip moltbot-chip";
                 // IMPORTANT: render value via textContent to avoid UI injection/markup breakage from workflow-provided strings.
-                chip.textContent = String(v) + " ";
+                const chipText = document.createElement("span");
+                chipText.className = "dim-value-text";
+                chipText.textContent = String(v);
+                chip.appendChild(chipText);
 
                 // A real button (it was a clickable span that the keyboard could not reach); the class and index hooks stay.
                 const rmBtn = document.createElement("button");
@@ -546,7 +568,7 @@ export const ParameterLabTab = {
                 rmBtn.className = "chip-rm";
                 rmBtn.dataset.idx = vIdx;
                 rmBtn.setAttribute("aria-label", "Remove value");
-                rmBtn.appendChild(createCloseIcon(12));
+                rmBtn.appendChild(createCloseIcon(10));
                 rmBtn.onclick = (e) => {
                     dim.values.splice(vIdx, 1);
                     this.renderDimensions();
@@ -751,7 +773,7 @@ export const ParameterLabTab = {
         header.className = "openclaw-lab-plan-header openclaw-lab-plan-header moltbot-lab-plan-header";
         header.innerHTML = `
             <h4>Experiment: ${this.experimentId.slice(0, 8)}</h4>
-            <span>${this.plan.runs.length} Runs</span>
+            <span class="openclaw-lab-meta">${this.plan.runs.length} Runs</span>
             <button id="lab-run-all" class="openclaw-btn openclaw-btn moltbot-btn primary">Run Experiment</button>
         `;
         this.resultsContainer.appendChild(header);

@@ -92,14 +92,16 @@ describe("navigation rules: reduced motion and host mode (core only)", () => {
         }
     });
 
-    it("host mode no longer fixes the track's columns; the lab actions keep their auto-fit grid", () => {
+    it("host mode no longer fixes the track's columns; the lab actions are a 2 x 2 grid in every layout", () => {
         const hostRules = core.filter((rule) => rule.selector.startsWith('[data-openclaw-layout="host"]'));
         const tracksInHost = hostRules.filter((rule) => /\.openclaw-tabs\b/.test(rule.selector) && rule.declarations.some(([property]) => property === "grid-template-columns"));
         expect(tracksInHost).toEqual([]);
-        const labActions = hostRules.filter((rule) => rule.selector === '[data-openclaw-layout="host"] .openclaw-lab-actions');
-        expect(labActions).toHaveLength(1);
-        expect(new Map(labActions[0].declarations).get("grid-template-columns")).toBe("repeat(auto-fit, minmax(min(100%, 120px), 1fr))");
-        expect(labActions[0].declarations).toHaveLength(1);
+        for (const { rules, prefix } of SHEETS) {
+            const columnRules = rules.filter((rule) => rule.selector.includes(`${prefix}-lab-actions`) && rule.declarations.some(([property]) => property === "grid-template-columns"));
+            // The single column source is the base rule; no host-layout rule and no viewport media query repeats it.
+            expect(columnRules.map((rule) => [rule.media, rule.selector])).toEqual([["", `.${prefix}-lab-actions`]]);
+            expect(new Map(columnRules[0].declarations).get("grid-template-columns")).toBe("repeat(2, minmax(0, 1fr))");
+        }
     });
 
     it("the track controller property is the only column source the sheets read", () => {

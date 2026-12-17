@@ -2036,54 +2036,49 @@ input[type="file"].openclaw-input {
 .openclaw-lab-container {
     display: flex;
     flex-direction: column;
-    gap: var(--openclaw-space-md);
+    gap: 16px;
     height: 100%;
     min-height: 0;
-    padding: var(--openclaw-space-md);
+    padding: 16px;
     box-sizing: border-box;
     overflow: hidden;
 }
 
+/* The header is a plain column on the page (no card): the title block, then the action grid. */
 .openclaw-lab-header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--openclaw-space-md);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
     border: 0;
-    background: var(--openclaw-surface-1);
-    box-shadow: var(--openclaw-shadow-card);
-    border-radius: 12px;
-    padding: var(--openclaw-space-md);
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
 }
 
 .openclaw-lab-title-wrap {
-    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     min-width: 0;
 }
 
-.openclaw-lab-title-wrap > h3 {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.1;
-    word-break: normal;
-    overflow-wrap: normal;
-}
-
 .openclaw-lab-title-wrap > p {
-    margin: 4px 0 0;
-    color: var(--openclaw-color-fg-muted);
-    font-size: var(--openclaw-font-sm);
-    line-height: 1.35;
-    max-width: 60ch;
-    word-break: normal;
-    overflow-wrap: normal;
+    margin: 0;
+    color: var(--openclaw-text-2);
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    overflow-wrap: anywhere;
 }
 
+/* IMPORTANT: this is the only source of the action columns. The grid is two equal columns in every layout because the
+   sidebar's own width, not the window's, is what the four labels must fit. A viewport media query or a host-layout rule
+   that sets grid-template-columns here brings back four cramped columns beside a wide window. */
 .openclaw-lab-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--openclaw-space-sm);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
     margin: 0 auto;
     align-items: stretch;
@@ -2116,10 +2111,11 @@ input[type="file"].openclaw-input {
     white-space: nowrap;
 }
 
-.openclaw-lab-action-btn.active {
-    background: var(--openclaw-face-neutral-hover);
-    box-shadow: var(--openclaw-shadow-selected);
+.openclaw-lab-action-btn.active, .openclaw-lab-action-btn[aria-pressed="true"] {
+    background: var(--openclaw-seg-face-selected);
+    box-shadow: var(--openclaw-seg-face-selected-shadow);
     color: var(--openclaw-text-1);
+    font-weight: 600;
 }
 
 .openclaw-lab-action-btn:focus {
@@ -2131,14 +2127,10 @@ input[type="file"].openclaw-input {
     outline-offset: 2px;
 }
 
-.openclaw-lab-actions .openclaw-separator {
-    display: none;
-}
-
 .openclaw-lab-main {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--openclaw-space-md);
+    gap: 16px;
     min-height: 0;
     overflow-y: auto;
     padding-right: 2px;
@@ -2149,36 +2141,31 @@ input[type="file"].openclaw-input {
     background: var(--openclaw-surface-1);
     box-shadow: var(--openclaw-shadow-card);
     border-radius: 12px;
-    padding: var(--openclaw-space-md);
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: var(--openclaw-space-md);
+    gap: 12px;
 }
 
 .openclaw-lab-card-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--openclaw-space-md);
-    border-bottom: 1px solid var(--openclaw-line);
-    padding-bottom: var(--openclaw-space-sm);
-}
-
-.openclaw-lab-card-head > h4 {
-    margin: 0;
-    font-size: 15px;
+    gap: 8px;
+    padding-bottom: 0;
 }
 
 .openclaw-lab-meta {
-    color: var(--openclaw-color-fg-muted);
-    font-size: var(--openclaw-font-sm);
+    color: var(--openclaw-text-2);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
 }
 
 .openclaw-lab-config,
 .openclaw-lab-results {
     display: flex;
     flex-direction: column;
-    gap: var(--openclaw-space-sm);
+    gap: 12px;
 }
 
 .openclaw-lab-dim-row {
@@ -2239,20 +2226,77 @@ input[type="file"].openclaw-input {
     min-width: 0;
 }
 
+/* Refresh Options sits at the right of its own row, in the light blue ink of a quiet action. */
+.openclaw-lab-config-toolbar {
+    display: flex;
+    justify-content: flex-end;
+}
+.openclaw-lab-config-toolbar > .openclaw-btn {
+    min-height: 32px;
+    gap: 6px;
+    color: var(--openclaw-accent-ink-raised);
+}
+/* The Values group stacks its label, the option select and custom field as an equal pair, and the chips. */
+.openclaw-lab-dim-row .dynamic-values {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.dim-value-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.dim-value-controls > select,
+.dim-value-controls > input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+/* A chosen value is a neutral monospace chip, not a status chip: no dot, the value text truncates before the remove button. */
+.dim-value-chips > .openclaw-chip {
+    height: 24px;
+    padding: 0 4px 0 10px;
+    border-radius: 12px;
+    gap: 4px;
+    max-width: 100%;
+    color: var(--openclaw-text-1);
+    font-family: var(--openclaw-font-mono);
+    font-size: var(--openclaw-font-xs);
+    font-weight: 400;
+    line-height: 14px;
+}
+.dim-value-chips > .openclaw-chip::before {
+    display: none;
+}
+.dim-value-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The experiment header is a plain row (no block): the title, the stretching run count, then the one primary button. */
 .openclaw-lab-plan-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--openclaw-space-sm);
+    gap: 10px;
     border: 0;
-    border-radius: 9px;
-    background: var(--openclaw-surface-2);
-    padding: var(--openclaw-space-sm);
+    border-radius: 0;
+    background: none;
+    padding: 0;
 }
 
 .openclaw-lab-plan-header > h4 {
     margin: 0;
     font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+}
+.openclaw-lab-plan-header > .openclaw-lab-meta {
+    flex: 1 1 auto;
 }
 
 .openclaw-lab-run-list {
@@ -2341,10 +2385,6 @@ input[type="file"].openclaw-input {
         align-items: stretch;
     }
 
-    .openclaw-lab-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .openclaw-lab-dim-row {
         grid-template-columns: 1fr;
     }
@@ -2357,12 +2397,6 @@ input[type="file"].openclaw-input {
     .openclaw-lab-run-item {
         grid-template-columns: 1fr;
         align-items: start;
-    }
-}
-
-@media (max-width: 720px) {
-    .openclaw-lab-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -2379,10 +2413,6 @@ input[type="file"].openclaw-input {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
-}
-
-[data-openclaw-layout="host"] .openclaw-lab-actions {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
 }
 
 [data-openclaw-layout="host"] :is(.openclaw-scroll-area, .openclaw-lab-header, .openclaw-lab-main, .openclaw-lab-card, .openclaw-lab-dim-row, .openclaw-form-group) {

@@ -69,6 +69,43 @@ export function createReplayIcon(size = 16) {
     return icon;
 }
 
+const ACTION_ICON_ATTRIBUTES = { "aria-hidden": "true", focusable: "false", "stroke-width": "1.8" };
+
+/** Decorative 16 px line icons for the Parameter Lab actions; the button that holds one carries the label. */
+export function createHistoryIcon(size = 16) {
+    const icon = iconRoot(size, ACTION_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" }));
+    icon.appendChild(svgElement("path", { d: "M3 3v5h5M12 7v5l3 2" }));
+    return icon;
+}
+
+export function createScaleIcon(size = 16) {
+    const icon = iconRoot(size, ACTION_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("path", { d: "M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z" }));
+    return icon;
+}
+
+export function createPlusIcon(size = 16) {
+    const icon = iconRoot(size, ACTION_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("path", { d: "M12 5v14M5 12h14" }));
+    return icon;
+}
+
+export function createCompassIcon(size = 16) {
+    const icon = iconRoot(size, ACTION_ICON_ATTRIBUTES);
+    icon.appendChild(svgElement("circle", { cx: "12", cy: "12", r: "9" }));
+    icon.appendChild(svgElement("path", { d: "m15.5 8.5-2 5-5 2 2-5 5-2Z" }));
+    return icon;
+}
+
+/** A decorative clockwise arrow for refresh buttons; the button that holds it carries the label. */
+export function createRefreshIcon(size = 14) {
+    const icon = iconRoot(size, { "aria-hidden": "true", focusable: "false" });
+    icon.appendChild(svgElement("path", { d: "M20 11a8 8 0 1 0-2.3 5.7" }));
+    icon.appendChild(svgElement("path", { d: "M20 4v7h-7" }));
+    return icon;
+}
+
 /** Keep the chevron drawing and the header's aria-expanded in step; never set one without the other. */
 export function setDisclosureState(header, toggle, expanded) {
     const path = toggle.querySelector("path");

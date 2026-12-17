@@ -1649,54 +1649,49 @@ input[type="file"].moltbot-input {
 .moltbot-lab-container {
     display: flex;
     flex-direction: column;
-    gap: var(--moltbot-space-md);
+    gap: 16px;
     height: 100%;
     min-height: 0;
-    padding: var(--moltbot-space-md);
+    padding: 16px;
     box-sizing: border-box;
     overflow: hidden;
 }
 
+/* The header is a plain column on the page (no card): the title block, then the action grid. */
 .moltbot-lab-header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--moltbot-space-md);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
     border: 0;
-    background: var(--moltbot-surface-1);
-    box-shadow: var(--moltbot-shadow-card);
-    border-radius: 12px;
-    padding: var(--moltbot-space-md);
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
 }
 
 .moltbot-lab-title-wrap {
-    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     min-width: 0;
 }
 
-.moltbot-lab-title-wrap > h3 {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.1;
-    word-break: normal;
-    overflow-wrap: normal;
-}
-
 .moltbot-lab-title-wrap > p {
-    margin: 4px 0 0;
-    color: var(--moltbot-color-fg-muted);
-    font-size: var(--moltbot-font-sm);
-    line-height: 1.35;
-    max-width: 60ch;
-    word-break: normal;
-    overflow-wrap: normal;
+    margin: 0;
+    color: var(--moltbot-text-2);
+    font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    overflow-wrap: anywhere;
 }
 
+/* IMPORTANT: this is the only source of the action columns. The grid is two equal columns in every layout because the
+   sidebar's own width, not the window's, is what the four labels must fit. A viewport media query or a host-layout rule
+   that sets grid-template-columns here brings back four cramped columns beside a wide window. */
 .moltbot-lab-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--moltbot-space-sm);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
     margin: 0 auto;
     align-items: stretch;
@@ -1729,10 +1724,11 @@ input[type="file"].moltbot-input {
     white-space: nowrap;
 }
 
-.moltbot-lab-action-btn.active {
-    background: var(--moltbot-face-neutral-hover);
-    box-shadow: var(--moltbot-shadow-selected);
+.moltbot-lab-action-btn.active, .moltbot-lab-action-btn[aria-pressed="true"] {
+    background: var(--moltbot-seg-face-selected);
+    box-shadow: var(--moltbot-seg-face-selected-shadow);
     color: var(--moltbot-text-1);
+    font-weight: 600;
 }
 
 .moltbot-lab-action-btn:focus {
@@ -1744,14 +1740,10 @@ input[type="file"].moltbot-input {
     outline-offset: 2px;
 }
 
-.moltbot-lab-actions .moltbot-separator {
-    display: none;
-}
-
 .moltbot-lab-main {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--moltbot-space-md);
+    gap: 16px;
     min-height: 0;
     overflow-y: auto;
     padding-right: 2px;
@@ -1762,36 +1754,31 @@ input[type="file"].moltbot-input {
     background: var(--moltbot-surface-1);
     box-shadow: var(--moltbot-shadow-card);
     border-radius: 12px;
-    padding: var(--moltbot-space-md);
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: var(--moltbot-space-md);
+    gap: 12px;
 }
 
 .moltbot-lab-card-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--moltbot-space-md);
-    border-bottom: 1px solid var(--moltbot-line);
-    padding-bottom: var(--moltbot-space-sm);
-}
-
-.moltbot-lab-card-head > h4 {
-    margin: 0;
-    font-size: 15px;
+    gap: 8px;
+    padding-bottom: 0;
 }
 
 .moltbot-lab-meta {
-    color: var(--moltbot-color-fg-muted);
-    font-size: var(--moltbot-font-sm);
+    color: var(--moltbot-text-2);
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
 }
 
 .moltbot-lab-config,
 .moltbot-lab-results {
     display: flex;
     flex-direction: column;
-    gap: var(--moltbot-space-sm);
+    gap: 12px;
 }
 
 .moltbot-lab-dim-row {
@@ -1852,20 +1839,77 @@ input[type="file"].moltbot-input {
     min-width: 0;
 }
 
+/* Refresh Options sits at the right of its own row, in the light blue ink of a quiet action. */
+.moltbot-lab-config-toolbar {
+    display: flex;
+    justify-content: flex-end;
+}
+.moltbot-lab-config-toolbar > .moltbot-btn {
+    min-height: 32px;
+    gap: 6px;
+    color: var(--moltbot-accent-ink-raised);
+}
+/* The Values group stacks its label, the option select and custom field as an equal pair, and the chips. */
+.moltbot-lab-dim-row .dynamic-values {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.dim-value-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.dim-value-controls > select,
+.dim-value-controls > input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+/* A chosen value is a neutral monospace chip, not a status chip: no dot, the value text truncates before the remove button. */
+.dim-value-chips > .moltbot-chip {
+    height: 24px;
+    padding: 0 4px 0 10px;
+    border-radius: 12px;
+    gap: 4px;
+    max-width: 100%;
+    color: var(--moltbot-text-1);
+    font-family: var(--moltbot-font-mono);
+    font-size: var(--moltbot-font-xs);
+    font-weight: 400;
+    line-height: 14px;
+}
+.dim-value-chips > .moltbot-chip::before {
+    display: none;
+}
+.dim-value-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The experiment header is a plain row (no block): the title, the stretching run count, then the one primary button. */
 .moltbot-lab-plan-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--moltbot-space-sm);
+    gap: 10px;
     border: 0;
-    border-radius: 9px;
-    background: var(--moltbot-surface-2);
-    padding: var(--moltbot-space-sm);
+    border-radius: 0;
+    background: none;
+    padding: 0;
 }
 
 .moltbot-lab-plan-header > h4 {
     margin: 0;
     font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+}
+.moltbot-lab-plan-header > .moltbot-lab-meta {
+    flex: 1 1 auto;
 }
 
 .moltbot-lab-run-list {
@@ -1954,10 +1998,6 @@ input[type="file"].moltbot-input {
         align-items: stretch;
     }
 
-    .moltbot-lab-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .moltbot-lab-dim-row {
         grid-template-columns: 1fr;
     }
@@ -1970,12 +2010,6 @@ input[type="file"].moltbot-input {
     .moltbot-lab-run-item {
         grid-template-columns: 1fr;
         align-items: start;
-    }
-}
-
-@media (max-width: 720px) {
-    .moltbot-lab-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

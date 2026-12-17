@@ -790,4 +790,198 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(lab.statusHeight).toBeCloseTo(20, 0);
     expect(lab.runRadius).toBe('10px');
   });
+
+  // Parameter Lab, board 13. The viewport is 1280 px wide at every sidebar width, so no viewport media query can decide the
+  // result: the four actions must be a 2 x 2 grid because of the base rule alone.
+  for (const width of [373, 560, 600, 800]) {
+    test(`Parameter Lab header at ${width}px: page title, description and a 2 x 2 action grid with whole labels`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'parameter-lab', width });
+      const data = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const header = document.querySelector('.openclaw-lab-header');
+        const headerStyle = getComputedStyle(header);
+        const title = header.querySelector('h2.openclaw-page-title');
+        const titleStyle = getComputedStyle(title);
+        const description = header.querySelector('.openclaw-lab-title-wrap > p');
+        const descriptionStyle = getComputedStyle(description);
+        const actions = header.querySelector('.openclaw-lab-actions');
+        const actionsStyle = getComputedStyle(actions);
+        const buttons = [...actions.querySelectorAll('button')];
+        const container = document.querySelector('.openclaw-lab-container');
+        const containerStyle = getComputedStyle(container);
+        return {
+          wideViewport: window.innerWidth > 820 && !window.matchMedia('(max-width: 820px)').matches,
+          header: { background: headerStyle.backgroundColor, shadow: headerStyle.boxShadow, padding: headerStyle.paddingTop, direction: headerStyle.flexDirection },
+          title: { size: titleStyle.fontSize, weight: titleStyle.fontWeight, lineHeight: titleStyle.lineHeight, text: title.textContent },
+          description: { size: descriptionStyle.fontSize, lineHeight: descriptionStyle.lineHeight, color: descriptionStyle.color, text: description.textContent },
+          titleToActions: rect(actions).top - rect(description).bottom,
+          containerPadding: [containerStyle.paddingLeft, containerStyle.paddingTop],
+          columns: actionsStyle.gridTemplateColumns.split(' ').length,
+          gaps: [actionsStyle.columnGap, actionsStyle.rowGap],
+          separators: actions.querySelectorAll('.openclaw-separator').length,
+          actions: rect(actions),
+          buttons: buttons.map((button) => {
+            const label = button.querySelector('.openclaw-lab-action-label');
+            const icon = button.querySelector('.openclaw-lab-action-icon svg');
+            return {
+              id: button.id,
+              rect: rect(button),
+              label: label.textContent.trim(),
+              labelWhole: label.scrollWidth <= label.clientWidth,
+              icon: icon ? [icon.getBoundingClientRect().width, icon.getBoundingClientRect().height] : null,
+              pressed: button.getAttribute('aria-pressed'),
+            };
+          }),
+        };
+      });
+      expect(data.wideViewport, 'the window is wider than any viewport media query').toBe(true);
+      expect(data.header).toEqual({ background: 'rgba(0, 0, 0, 0)', shadow: 'none', padding: '0px', direction: 'column' });
+      expect(data.title).toEqual({ size: '17px', weight: '600', lineHeight: '22px', text: 'Parameter Lab' });
+      expect(data.description).toEqual({ size: '13px', lineHeight: '18px', color: 'rgb(195, 198, 207)', text: 'Build bounded sweeps and compare model variants directly from canvas.' });
+      expect(data.titleToActions).toBeCloseTo(16, 0);
+      expect(data.columns).toBe(2);
+      expect(data.gaps).toEqual(['8px', '8px']);
+      expect(data.separators).toBe(0);
+      expect(data.buttons.map((button) => button.id)).toEqual(['lab-history', 'lab-compare-models', 'lab-add-dim', 'lab-generate']);
+      expect(data.buttons.map((button) => button.label)).toEqual(['History', 'Compare Models', '+ Dimension', 'Generate Plan']);
+      const [history, compare, addDimension, generate] = data.buttons;
+      // Two rows of two, equal widths, 8px between, every edge inside the action grid (L4: nothing pokes out).
+      expect(Math.abs(history.rect.top - compare.rect.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(addDimension.rect.top - generate.rect.top)).toBeLessThanOrEqual(1);
+      expect(addDimension.rect.top - history.rect.bottom).toBeCloseTo(8, 0);
+      expect(compare.rect.left - history.rect.right).toBeCloseTo(8, 0);
+      for (const button of data.buttons) {
+        expect(Math.abs(button.rect.width - history.rect.width), `${button.id} width`).toBeLessThanOrEqual(1);
+        expect(button.rect.height, `${button.id} height`).toBeCloseTo(32, 0);
+        expect(button.labelWhole, `${button.id} label is whole`).toBe(true);
+        expect(button.icon, `${button.id} icon`).toEqual([16, 16]);
+        expect(button.pressed).toBe('false');
+        expect(button.rect.left).toBeGreaterThanOrEqual(data.actions.left - 1);
+        expect(button.rect.right).toBeLessThanOrEqual(data.actions.right + 1);
+      }
+    });
+  }
+
+  for (const theme of THEMES) {
+    test(`Parameter Lab (${theme}): the generated plan's action is the selected key; cards, Values pair, chips and the experiment row read as the board`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'parameter-lab', width: 560, theme });
+      await buildParameterLabPlan(page);
+      const data = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const style = (element, pseudo) => getComputedStyle(element, pseudo);
+        const buttons = [...document.querySelectorAll('.openclaw-lab-actions button')].map((button) => {
+          const computed = style(button);
+          return { id: button.id, pressed: button.getAttribute('aria-pressed'), weight: computed.fontWeight, shadow: computed.boxShadow, face: computed.backgroundImage };
+        });
+        const cards = [...document.querySelectorAll('.openclaw-lab-card')].map((card) => {
+          const computed = style(card);
+          const head = card.querySelector('.openclaw-lab-card-head');
+          const headStyle = style(head);
+          const title = head.querySelector('.openclaw-card-title');
+          const meta = head.querySelector('.openclaw-lab-meta');
+          return {
+            rect: rect(card),
+            padding: computed.paddingTop,
+            gap: computed.rowGap,
+            radius: computed.borderTopLeftRadius,
+            head: { align: headStyle.alignItems, border: headStyle.borderBottomWidth, titleText: title.textContent, titleSize: style(title).fontSize, titleWeight: style(title).fontWeight, titleLine: style(title).lineHeight, metaText: meta.textContent, metaSize: style(meta).fontSize, metaLine: style(meta).lineHeight, metaColor: style(meta).color },
+          };
+        });
+        const refresh = document.querySelector('#lab-refresh-graph');
+        const refreshStyle = style(refresh);
+        const dimensions = cards[0].rect;
+        const refreshIcon = refresh.querySelector('svg');
+        const values = document.querySelector('.openclaw-lab-dim-row .dynamic-values');
+        const pair = [...values.querySelectorAll(':scope > .dim-value-controls > select, :scope > .dim-value-controls > input')];
+        const chips = [...values.querySelectorAll('.dim-value-chips > .openclaw-chip')];
+        const chip = chips[0];
+        const chipStyle = style(chip);
+        const planHeader = document.querySelector('.openclaw-lab-plan-header');
+        const planStyle = style(planHeader);
+        const planTitle = planHeader.querySelector('h4');
+        const planCount = planHeader.querySelector('.openclaw-lab-meta');
+        const run = planHeader.querySelector('#lab-run-all');
+        const planCard = planHeader.closest('.openclaw-lab-card');
+        return {
+          buttons,
+          cards,
+          refresh: { rect: rect(refresh), color: refreshStyle.color, icon: refreshIcon ? [refreshIcon.getBoundingClientRect().width, refreshIcon.getBoundingClientRect().height] : null, text: refresh.textContent.trim(), cardRight: dimensions.right - parseFloat(style(document.querySelector('.openclaw-lab-card')).paddingRight) },
+          values: {
+            label: values.querySelector(':scope > label').getBoundingClientRect().bottom,
+            pair: pair.map((node) => ({ tag: node.tagName, ...rect(node) })),
+            chipsTop: rect(values.querySelector('.dim-value-chips')).top,
+            chips: chips.length,
+            chip: { height: chip.getBoundingClientRect().height, radius: chipStyle.borderTopLeftRadius, size: chipStyle.fontSize, family: chipStyle.fontFamily, weight: chipStyle.fontWeight, dot: style(chip, '::before').display, remove: [chip.querySelector('.chip-rm').getBoundingClientRect().width, chip.querySelector('.chip-rm').getBoundingClientRect().height], cross: chip.querySelector('.chip-rm svg').getBoundingClientRect().width },
+          },
+          plan: {
+            background: planStyle.backgroundColor,
+            padding: planStyle.paddingTop,
+            title: { text: planTitle.textContent, size: style(planTitle).fontSize, weight: style(planTitle).fontWeight },
+            count: { text: planCount.textContent, size: style(planCount).fontSize, grow: style(planCount).flexGrow },
+            run: { rect: rect(run), face: style(run).backgroundImage, text: run.textContent },
+            contentRight: rect(planCard).right - parseFloat(style(planCard).paddingRight),
+            buttons: planHeader.querySelectorAll('button').length,
+          },
+          overflow: (() => { const scroll = document.querySelector('.openclaw-lab-main'); return scroll.scrollWidth - scroll.clientWidth; })(),
+        };
+      });
+      // Generate Plan is the selected key: the selected segment face, the accent ring and weight 600; the others stay plain.
+      const ring = theme === 'dark' ? 'rgb(110, 168, 255)' : 'rgb(26, 86, 196)';
+      const selectedFace = theme === 'dark' ? ['#52545d', '#3c3e45'] : ['#ffffff', '#e6e8ed'];
+      for (const button of data.buttons) {
+        const selected = button.id === 'lab-generate';
+        expect(button.pressed, `${button.id} aria-pressed`).toBe(selected ? 'true' : 'false');
+        expect(button.shadow.includes(ring), `${button.id} ring`).toBe(selected);
+        expect(button.weight, `${button.id} weight`).toBe(selected ? '600' : '500');
+        if (selected) expect(rgbStops(button.face)).toEqual(selectedFace.map(hexToRgb));
+      }
+      // Cards: 16 padding, 12 gap, radius 12; the head is a baseline row without an underline.
+      expect(data.cards).toHaveLength(2);
+      const metaColor = theme === 'dark' ? 'rgb(195, 198, 207)' : 'rgb(74, 77, 85)';
+      for (const card of data.cards) {
+        expect(card.padding).toBe('16px');
+        expect(card.gap).toBe('12px');
+        expect(card.radius).toBe('12px');
+        expect(card.head).toMatchObject({ align: 'baseline', border: '0px', titleSize: '14px', titleWeight: '600', titleLine: '20px', metaSize: '11px', metaLine: '14px', metaColor });
+      }
+      expect(data.cards.map((card) => [card.head.titleText, card.head.metaText])).toEqual([['Dimensions', '2 configured'], ['Plan & Results', 'Live status']]);
+      // Refresh Options at the right edge of the card content, light blue ink, 32px tall, 14px line icon.
+      expect(data.refresh.text).toBe('Refresh Options');
+      expect(Math.abs(data.refresh.rect.right - data.refresh.cardRight)).toBeLessThanOrEqual(1);
+      expect(data.refresh.rect.height).toBeCloseTo(32, 0);
+      expect(data.refresh.icon).toEqual([14, 14]);
+      expect(data.refresh.color).toBe(theme === 'dark' ? 'rgb(141, 188, 255)' : 'rgb(26, 86, 196)');
+      // Values: option select and custom field side by side, equal width, 32px; the chips come below.
+      const [select, field] = data.values.pair;
+      expect([select.tag, field.tag]).toEqual(['SELECT', 'INPUT']);
+      expect(Math.abs(select.top - field.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(select.width - field.width)).toBeLessThanOrEqual(1);
+      expect(field.left - select.right).toBeCloseTo(8, 0);
+      expect(select.height).toBeCloseTo(32, 0);
+      expect(field.height).toBeCloseTo(32, 0);
+      expect(select.top - data.values.label).toBeCloseTo(6, 0);
+      expect(data.values.chipsTop).toBeGreaterThan(select.bottom);
+      expect(data.values.chips).toBe(2);
+      expect(data.values.chip).toMatchObject({ radius: '12px', size: '11px', weight: '400', dot: 'none', remove: [18, 18], cross: 10 });
+      expect(data.values.chip.height).toBeCloseTo(24, 0);
+      expect(data.values.chip.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+      // The experiment row: plain (no block), 13/600 title, 11px count that takes the free space, one primary button at the right.
+      expect(data.plan.background).toBe('rgba(0, 0, 0, 0)');
+      expect(data.plan.padding).toBe('0px');
+      expect(data.plan.title.text).toMatch(/^Experiment: [0-9a-f]{8}$/);
+      expect(data.plan.title).toMatchObject({ size: '13px', weight: '600' });
+      expect(data.plan.count).toEqual({ text: '4 Runs', size: '11px', grow: '1' });
+      expect(data.plan.buttons).toBe(1);
+      expect(data.plan.run.text).toBe('Run Experiment');
+      expect(rgbStops(data.plan.run.face)).toEqual(['#2c6ceb', '#1b52c9'].map(hexToRgb));
+      expect(Math.abs(data.plan.run.rect.right - data.plan.contentRight)).toBeLessThanOrEqual(1);
+      expect(data.overflow).toBeLessThanOrEqual(1);
+    });
+  }
 });
