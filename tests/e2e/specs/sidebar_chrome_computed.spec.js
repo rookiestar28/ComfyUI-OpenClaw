@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
+import { SAMPLE_REFINER_FORM, SAMPLE_REFINER_IMAGE_BASE64, buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
 import { NAV_TOKENS, gradientStops } from '../../frontend/unit/support/sidebar_nav_model.js';
 
 // Computed-style checks for the sidebar chrome: the title bar, the tab track and its navigation keys, the disclosure
@@ -462,6 +462,144 @@ test.describe('Sidebar chrome, computed styles', () => {
     expect(data.rows[1].top - data.rows[0].bottom).toBeCloseTo(12, 0);
     expect(data.card.left - data.container.left).toBeCloseTo(16, 0);
     expect(data.container.right - data.card.right).toBeCloseTo(16, 0);
+  });
+
+  for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light']]) {
+    test(`Refiner reads as board 07 at ${width}px (${theme}): form cards, one source field with the thumbnail inside, fixed wells, lone primary at the right`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'refiner', width, theme });
+      await page.locator('#refiner-img-upload').setInputFiles({
+        name: SAMPLE_REFINER_FORM.fileName,
+        mimeType: 'image/png',
+        buffer: Buffer.from(SAMPLE_REFINER_IMAGE_BASE64, 'base64'),
+      });
+      await expect(page.locator('#refiner-img-preview')).toBeVisible();
+      const data = await page.evaluate(() => {
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+        };
+        const cards = [...document.querySelectorAll('.openclaw-card-form')].map((card) => {
+          const style = getComputedStyle(card);
+          const title = card.querySelector('.openclaw-card-title');
+          const titleStyle = getComputedStyle(title);
+          return {
+            rect: rect(card),
+            padding: style.paddingTop,
+            gap: style.rowGap,
+            radius: style.borderTopLeftRadius,
+            title: { size: titleStyle.fontSize, weight: titleStyle.fontWeight, height: title.getBoundingClientRect().height, border: titleStyle.borderBottomWidth },
+          };
+        });
+        const input = document.querySelector('#refiner-img-upload');
+        const thumb = document.querySelector('#refiner-img-preview');
+        const run = document.querySelector('#refiner-run-btn');
+        const goalCard = run.closest('.openclaw-card-form');
+        const goalStyle = getComputedStyle(goalCard);
+        const textarea = (id) => {
+          const node = document.querySelector(id);
+          const style = getComputedStyle(node);
+          return { resize: style.resize, family: style.fontFamily };
+        };
+        const scroll = document.querySelector('.openclaw-scroll-area');
+        return {
+          cards,
+          input: rect(input),
+          thumb: { ...rect(thumb), radius: getComputedStyle(thumb).borderTopLeftRadius },
+          topmost: document.elementFromPoint(rect(input).left + 40, rect(input).top + 26) === input,
+          run: rect(run),
+          runBackground: getComputedStyle(run).backgroundImage,
+          contentRight: rect(goalCard).right - parseFloat(goalStyle.paddingRight),
+          wells: { pos: textarea('#refiner-orig-pos'), neg: textarea('#refiner-orig-neg'), issue: textarea('#refiner-issue') },
+          overflow: scroll.scrollWidth - scroll.clientWidth,
+        };
+      });
+      expect(data.cards).toHaveLength(2);
+      for (const card of data.cards) {
+        expect(card.padding).toBe('16px');
+        expect(card.gap).toBe('12px');
+        expect(card.radius).toBe('12px');
+        expect(card.title).toMatchObject({ size: '14px', weight: '600', border: '0px' });
+        expect(card.title.height).toBeCloseTo(20, 0);
+      }
+      // The source field is one 52px well and the 40px thumbnail sits inside it, 6px from the top and right edges.
+      expect(data.input.height).toBeGreaterThanOrEqual(51.5);
+      expect(data.input.height).toBeLessThanOrEqual(53);
+      expect(data.thumb.width).toBeCloseTo(40, 0);
+      expect(data.thumb.height).toBeCloseTo(40, 0);
+      expect(data.thumb.radius).toBe('9px');
+      expect(data.thumb.top - data.input.top).toBeCloseTo(6, 0);
+      expect(data.input.right - data.thumb.right).toBeCloseTo(6, 0);
+      expect(data.topmost, 'the thumbnail does not cover the file button').toBe(true);
+      // Wells: fixed, monospace for prompts, regular type for the goal.
+      expect(data.wells.pos.resize).toBe('none');
+      expect(data.wells.issue.resize).toBe('none');
+      expect(data.wells.pos.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+      expect(data.wells.issue.family.toLowerCase()).not.toMatch(/mono|consolas|courier/);
+      // Refine Prompts is the lone primary button: right edge meets the card content box within 1px.
+      expect(Math.abs(data.run.right - data.contentRight)).toBeLessThanOrEqual(1);
+      expect(data.runBackground).toContain('gradient');
+      expect(data.overflow).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('Refiner running state: raised block with ring, chip and a lone Cancel; Refine Prompts stays, disabled, at the right', async ({ page }) => {
+    const { releaseRefiner } = await openBoardPage(page, { fixture: 'refiner-running', width: 560, holdRefiner: true });
+    await page.locator('#refiner-issue').fill(SAMPLE_REFINER_FORM.issue);
+    const idle = await page.locator('#refiner-run-btn').evaluate((node) => ({ face: getComputedStyle(node).backgroundImage, right: node.getBoundingClientRect().right }));
+    await page.locator('#refiner-run-btn').click();
+    await expect(page.locator('#refiner-loading')).toBeVisible();
+    await expect(page.locator('#refiner-run-btn')).toBeVisible();
+    await expect(page.locator('#refiner-run-btn')).toBeDisabled();
+    const data = await page.evaluate(() => {
+      const rect = (element) => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+      };
+      const block = document.querySelector('#refiner-loading');
+      const blockStyle = getComputedStyle(block);
+      const ring = block.querySelector('.openclaw-progress-ring');
+      const chip = block.querySelector('.openclaw-chip');
+      const cancel = block.querySelector('#refiner-cancel-btn');
+      const run = document.querySelector('#refiner-run-btn');
+      const card = block.closest('.openclaw-card-form');
+      const cardRight = rect(card).right - parseFloat(getComputedStyle(card).paddingRight);
+      const blockRight = rect(block).right - parseFloat(blockStyle.paddingRight);
+      const ringStyle = getComputedStyle(ring);
+      return {
+        block: { radius: blockStyle.borderTopLeftRadius, padding: blockStyle.paddingTop, background: blockStyle.backgroundColor, rect: rect(block) },
+        card: { background: getComputedStyle(card).backgroundColor, right: cardRight },
+        ring: { width: rect(ring).width, height: rect(ring).height, animation: ringStyle.animationName, arc: ringStyle.borderTopColor, track: ringStyle.borderRightColor },
+        chip: { right: rect(chip).right, height: rect(chip).height, text: chip.textContent },
+        cancel: { right: rect(cancel).right, width: rect(cancel).width, blockWidth: rect(block).width },
+        run: { right: rect(run).right, face: getComputedStyle(run).backgroundImage, disabled: run.disabled },
+        blockRight,
+        stage: block.querySelector('#refiner-stage').textContent,
+        elapsed: block.querySelector('#refiner-elapsed').textContent,
+        stream: { resize: getComputedStyle(block.querySelector('#refiner-stream-preview')).resize, minHeight: getComputedStyle(block.querySelector('#refiner-stream-preview')).minHeight },
+      };
+    });
+    expect(data.block.radius).toBe('10px');
+    expect(data.block.padding).toBe('12px');
+    expect(data.block.background).not.toBe(data.card.background);
+    expect(data.ring.width).toBeCloseTo(20, 0);
+    expect(data.ring.height).toBeCloseTo(20, 0);
+    expect(data.ring.animation).toBe('spin');
+    expect(data.ring.arc).not.toBe(data.ring.track);
+    expect(data.chip.text).toBe('Running');
+    expect(data.chip.height).toBeCloseTo(20, 0);
+    expect(Math.abs(data.chip.right - data.blockRight)).toBeLessThanOrEqual(1);
+    // The lone Cancel is not full width and meets the block content box at the right.
+    expect(data.cancel.width).toBeLessThan(data.cancel.blockWidth / 2);
+    expect(Math.abs(data.cancel.right - data.blockRight)).toBeLessThanOrEqual(1);
+    // Refine Prompts stays where it was, now in the disabled face, and meets the card content box within 1px.
+    expect(data.run.disabled).toBe(true);
+    expect(data.run.face).not.toBe(idle.face);
+    expect(Math.abs(data.run.right - data.card.right)).toBeLessThanOrEqual(1);
+    expect(Math.abs(data.run.right - idle.right)).toBeLessThanOrEqual(1);
+    expect(data.stream).toEqual({ resize: 'none', minHeight: '72px' });
+    releaseRefiner();
+    await expect(page.locator('#refiner-run-btn')).toBeEnabled();
+    await expect(page.locator('#refiner-loading')).toBeHidden();
   });
 
   test('disclosure rows are 44px buttons with the chevron first, and expand state follows the click', async ({ page }) => {

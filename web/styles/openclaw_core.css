@@ -1207,6 +1207,119 @@
     padding: 0 8px;
 }
 
+/* Refiner (and the form cards that follow it): the card padding and gap, the card title, the source image field with its
+   thumbnail inside the well, fixed-size wells, the running block and the action row. */
+.openclaw-card-form {
+    padding: 16px;
+    gap: 12px;
+}
+.openclaw-card-title {
+    margin: 0;
+    font-size: var(--openclaw-font-lg);
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+}
+.openclaw-card-form .openclaw-input-group {
+    gap: 6px;
+}
+.openclaw-card-form .openclaw-label {
+    color: var(--openclaw-text-1);
+    line-height: 16px;
+}
+.openclaw-file-field {
+    position: relative;
+}
+/* IMPORTANT: the thumbnail sits over the right end of the file input's own well and must not take pointer events, or it
+   would block the click that opens the file chooser. The input keeps its 52 px well; its right padding keeps the file
+   name clear of the thumbnail. */
+.openclaw-file-thumb {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    object-fit: cover;
+    box-shadow: inset 0 0 0 1px var(--openclaw-line);
+    pointer-events: none;
+}
+.openclaw-file-field > input[type="file"].openclaw-input {
+    padding-right: 56px;
+}
+.openclaw-textarea-fixed {
+    resize: none;
+}
+.openclaw-textarea-text {
+    font-family: inherit;
+}
+.openclaw-stream-preview {
+    min-height: 72px;
+}
+.openclaw-progress-block {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+/* The lifecycle controller sets this block's display to "block", so the spacing between its parts is a sibling margin,
+   not a flex gap. */
+.openclaw-progress-block > * + * {
+    margin-top: 10px;
+}
+.openclaw-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.openclaw-progress-ring {
+    box-sizing: border-box;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2.5px solid var(--openclaw-line-strong);
+    border-top-color: var(--openclaw-accent-ink);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+.openclaw-progress-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.openclaw-progress-stage {
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+}
+.openclaw-progress-elapsed,
+.openclaw-progress-label {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-2);
+}
+.openclaw-progress-head > .openclaw-chip {
+    flex: none;
+}
+.openclaw-actions-end {
+    display: flex;
+    justify-content: flex-end;
+}
+.openclaw-markdown-box {
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--openclaw-well);
+    box-shadow: var(--openclaw-shadow-field);
+    color: var(--openclaw-text-1);
+    font-size: var(--openclaw-font-sm);
+    font-weight: 400;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
 .openclaw-log-viewer {
     white-space: pre-wrap;
     font-family: var(--openclaw-font-mono);

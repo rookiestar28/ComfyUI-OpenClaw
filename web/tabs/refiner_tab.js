@@ -7,84 +7,83 @@ export const RefinerTab = {
     icon: "pi pi-sliders-h",
 
     render(container) {
+        // The layout lives in the stylesheet; the only inline style left is the loading block's display, which the
+        // request lifecycle controller toggles.
         container.innerHTML = `
             <div class="openclaw-panel">
                 <div class="openclaw-scroll-area">
-                    <div class="openclaw-card">
-                         <div class="openclaw-section-header">Source Context</div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Source Context</h3>
 
                         <div class="openclaw-error-box" style="display:none"></div>
 
                         <div class="openclaw-input-group">
                             <label class="openclaw-label">Source Image</label>
-                            <div style="display:flex; gap:10px; align-items:center;">
+                            <div class="openclaw-file-field">
                                 <input type="file" id="refiner-img-upload" class="openclaw-input" accept="image/png, image/jpeg">
-                                <img id="refiner-img-preview" style="height:40px; border-radius:4px; display:none; outline:1px solid var(--openclaw-line); outline-offset:-1px;">
+                                <img id="refiner-img-preview" class="openclaw-file-thumb" alt="" hidden>
                             </div>
                         </div>
 
                         <div class="openclaw-input-group">
                             <label class="openclaw-label">Original Positive</label>
-                            <textarea id="refiner-orig-pos" class="openclaw-textarea"></textarea>
+                            <textarea id="refiner-orig-pos" class="openclaw-textarea openclaw-textarea-fixed"></textarea>
                         </div>
 
                         <div class="openclaw-input-group">
                             <label class="openclaw-label">Original Negative</label>
-                            <textarea id="refiner-orig-neg" class="openclaw-textarea" rows="2"></textarea>
+                            <textarea id="refiner-orig-neg" class="openclaw-textarea openclaw-textarea-fixed" rows="2"></textarea>
                         </div>
                     </div>
 
-                    <div class="openclaw-card">
-                        <div class="openclaw-section-header">Goal / Issue</div>
+                    <div class="openclaw-card openclaw-card-form">
+                        <h3 class="openclaw-card-title">Goal / Issue</h3>
                         <div class="openclaw-input-group">
-                            <textarea id="refiner-issue" class="openclaw-textarea openclaw-textarea-sm" placeholder="What's wrong? or What to change?"></textarea>
+                            <textarea id="refiner-issue" class="openclaw-textarea openclaw-textarea-sm openclaw-textarea-fixed openclaw-textarea-text" placeholder="What's wrong? or What to change?"></textarea>
                         </div>
 
                         <!-- R38-Lite: Loading state container -->
-                        <div id="refiner-loading" style="display:none; margin: 12px 0; padding: 12px; background: var(--openclaw-surface-2); border-radius: 6px;">
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <div class="spinner-border" style="width: 20px; height: 20px; border: 2px solid; border-color: var(--openclaw-accent) transparent transparent transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                                <div>
-                                    <div id="refiner-stage" style="font-weight: 600; margin-bottom: 4px;">Preparing request...</div>
-                                    <div id="refiner-elapsed" style="font-size: 0.9em; opacity: 0.7;">Elapsed: 0s</div>
+                        <div id="refiner-loading" class="openclaw-progress-block" style="display:none">
+                            <div class="openclaw-progress-head">
+                                <div class="openclaw-progress-ring"></div>
+                                <div class="openclaw-progress-text">
+                                    <div id="refiner-stage" class="openclaw-progress-stage">Preparing request...</div>
+                                    <div id="refiner-elapsed" class="openclaw-progress-elapsed">Elapsed: 0s</div>
                                 </div>
+                                <span class="openclaw-chip openclaw-chip-info">Running</span>
                             </div>
-                            <div style="margin-top:8px;">
-                                <div style="font-size:0.85em; opacity:0.8; margin-bottom:4px;">Live Preview (best effort)</div>
-                                <textarea id="refiner-stream-preview" class="openclaw-textarea" style="min-height:70px;" readonly></textarea>
+                            <div class="openclaw-progress-label">Live Preview (best effort)</div>
+                            <textarea id="refiner-stream-preview" class="openclaw-textarea openclaw-textarea-fixed openclaw-stream-preview" readonly></textarea>
+                            <div class="openclaw-actions-end">
+                                <button id="refiner-cancel-btn" class="openclaw-btn">Cancel</button>
                             </div>
-                            <button id="refiner-cancel-btn" class="openclaw-btn" style="margin-top: 8px; width: 100%;">Cancel</button>
                         </div>
 
-                        <button id="refiner-run-btn" class="openclaw-btn openclaw-btn-primary">Refine Prompts</button>
+                        <div class="openclaw-actions-end">
+                            <button id="refiner-run-btn" class="openclaw-btn openclaw-btn-primary">Refine Prompts</button>
+                        </div>
                     </div>
 
 
                     <div id="refiner-results" style="display:none;" class="openclaw-split-v">
-                        <div class="openclaw-card">
-                            <div class="openclaw-section-header">Refinement</div>
+                        <div class="openclaw-card openclaw-card-form">
+                            <h3 class="openclaw-card-title">Refinement</h3>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">Rationale</label>
                                 <div id="refiner-rationale" class="openclaw-markdown-box"></div>
                             </div>
                             <div class="openclaw-input-group">
                                 <label class="openclaw-label">New Positive</label>
-                                <textarea id="refiner-new-pos" class="openclaw-textarea openclaw-textarea-md"></textarea>
+                                <textarea id="refiner-new-pos" class="openclaw-textarea openclaw-textarea-md openclaw-textarea-fixed"></textarea>
                             </div>
-                             <div class="openclaw-input-group">
+                            <div class="openclaw-input-group">
                                 <label class="openclaw-label">New Negative</label>
-                                <textarea id="refiner-new-neg" class="openclaw-textarea" rows="2"></textarea>
+                                <textarea id="refiner-new-neg" class="openclaw-textarea openclaw-textarea-fixed" rows="2"></textarea>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <style>
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-            </style>
         `;
 
         // Image preview logic
@@ -99,7 +98,7 @@ export const RefinerTab = {
                 reader.onload = (e) => {
                     currentImgB64 = e.target.result; // data:image/...
                     imgPreview.src = currentImgB64;
-                    imgPreview.style.display = "block";
+                    imgPreview.hidden = false;
                 };
                 reader.readAsDataURL(file);
             }
@@ -110,7 +109,7 @@ export const RefinerTab = {
             runButton: "#refiner-run-btn",
             stage: "#refiner-stage",
             elapsed: "#refiner-elapsed",
-        });
+        }, { runButton: "disable" });
         let activeRequestId = 0;
 
         container.querySelector("#refiner-run-btn").onclick = async () => {

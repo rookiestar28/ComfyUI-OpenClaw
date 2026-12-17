@@ -969,6 +969,119 @@
     padding: 0 8px;
 }
 
+/* Refiner (and the form cards that follow it): the card padding and gap, the card title, the source image field with its
+   thumbnail inside the well, fixed-size wells, the running block and the action row. */
+.moltbot-card-form {
+    padding: 16px;
+    gap: 12px;
+}
+.moltbot-card-title {
+    margin: 0;
+    font-size: var(--moltbot-font-lg);
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+}
+.moltbot-card-form .moltbot-input-group {
+    gap: 6px;
+}
+.moltbot-card-form .moltbot-label {
+    color: var(--moltbot-text-1);
+    line-height: 16px;
+}
+.moltbot-file-field {
+    position: relative;
+}
+/* IMPORTANT: the thumbnail sits over the right end of the file input's own well and must not take pointer events, or it
+   would block the click that opens the file chooser. The input keeps its 52 px well; its right padding keeps the file
+   name clear of the thumbnail. */
+.moltbot-file-thumb {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    object-fit: cover;
+    box-shadow: inset 0 0 0 1px var(--moltbot-line);
+    pointer-events: none;
+}
+.moltbot-file-field > input[type="file"].moltbot-input {
+    padding-right: 56px;
+}
+.moltbot-textarea-fixed {
+    resize: none;
+}
+.moltbot-textarea-text {
+    font-family: inherit;
+}
+.moltbot-stream-preview {
+    min-height: 72px;
+}
+.moltbot-progress-block {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+/* The lifecycle controller sets this block's display to "block", so the spacing between its parts is a sibling margin,
+   not a flex gap. */
+.moltbot-progress-block > * + * {
+    margin-top: 10px;
+}
+.moltbot-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.moltbot-progress-ring {
+    box-sizing: border-box;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2.5px solid var(--moltbot-line-strong);
+    border-top-color: var(--moltbot-accent-ink);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+.moltbot-progress-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.moltbot-progress-stage {
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+}
+.moltbot-progress-elapsed,
+.moltbot-progress-label {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-2);
+}
+.moltbot-progress-head > .moltbot-chip {
+    flex: none;
+}
+.moltbot-actions-end {
+    display: flex;
+    justify-content: flex-end;
+}
+.moltbot-markdown-box {
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--moltbot-well);
+    box-shadow: var(--moltbot-shadow-field);
+    color: var(--moltbot-text-1);
+    font-size: var(--moltbot-font-sm);
+    font-weight: 400;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
 .moltbot-log-viewer {
     white-space: pre-wrap;
     font-family: var(--moltbot-font-mono);

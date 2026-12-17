@@ -388,8 +388,17 @@ export function isAbortError(err) {
  * @param {string} selectors.runButton
  * @param {string} selectors.stage
  * @param {string} selectors.elapsed
+ * @param {{ runButton?: "hide" | "disable" }} [options] "disable" keeps the run button visible and disables it while
+ *   a request runs; anything else hides it (the default).
  */
-export function createRequestLifecycleController(container, selectors) {
+export function createRequestLifecycleController(container, selectors, options = {}) {
+    // GUARD: with { runButton: "disable" } the run button stays visible and is disabled while a request runs. The
+    // button's `disabled` value from before the FIRST begin is recorded once and restored by end() (which cancel()
+    // uses), never forced to false: a button that was disabled for its own reason (for example, no provider
+    // configured) must still be disabled after a run or a cancel, and a second begin() while a request is running
+    // (it aborts the first) must not record the disabled state the first begin set. Any other value, including a
+    // missing one, keeps the default: the button is hidden while running and shown as a block afterwards.
+    const disableRunButton = options?.runButton === "disable";
     const loadingEl = container.querySelector(selectors.loading);
     const runBtnEl = container.querySelector(selectors.runButton);
     const stageEl = container.querySelector(selectors.stage);
@@ -399,9 +408,22 @@ export function createRequestLifecycleController(container, selectors) {
     let timerInterval = null;
     let startTime = 0;
 
+    let priorDisabled = null;
+
     const showLoading = (show) => {
         if (loadingEl) loadingEl.style.display = show ? "block" : "none";
-        if (runBtnEl) runBtnEl.style.display = show ? "none" : "block";
+        if (!runBtnEl) return;
+        if (!disableRunButton) {
+            runBtnEl.style.display = show ? "none" : "block";
+            return;
+        }
+        if (show) {
+            if (priorDisabled === null) priorDisabled = runBtnEl.disabled;
+            runBtnEl.disabled = true;
+        } else if (priorDisabled !== null) {
+            runBtnEl.disabled = priorDisabled;
+            priorDisabled = null;
+        }
     };
 
     const stopTimer = () => {

@@ -229,8 +229,29 @@ describe("sidebar static colours: the sidebar scripts", () => {
     it("scans a real tree (a broken scan must not pass)", () => {
         expect(Object.keys(sources).length).toBeGreaterThan(30);
         const total = Object.entries(sources).reduce((sum, [file, text]) => sum + findStyleAssignments(file, text).length, 0);
-        expect(total).toBeGreaterThan(300);
+        // A sanity floor only: a working scan finds many assignments, a broken one finds none. It is expected to fall
+        // as inline styles move into the style sheets; the exact-count control below is what proves the scanner.
+        expect(total).toBeGreaterThan(100);
         expect(Object.keys(sources).some((file) => file.includes("admin_console"))).toBe(false);
+    });
+
+    it("finds exactly the style assignments of a synthetic source and ignores its near-misses", () => {
+        const source = [
+            "el.style.display = 'none';",
+            'el.style.cssText = "color: red";',
+            'el.style.gap = wide ? "8px" : "4px";',
+            "const a = `<div style=\"margin:0\">x</div>`;",
+            "const b = \"<span style='gap:4px'>x</span>\";",
+            // Near-misses: a comparison, a method call, a different property, a plain variable and a class name.
+            'if (el.style.display == "none") { go(); }',
+            'if (el.style.display === "block") { go(); }',
+            'el.style.setProperty("gap", "4px");',
+            "el.styleSheet = 1;",
+            'const style = "x"; const cls = "style";',
+        ].join("\n");
+        const found = findStyleAssignments("synthetic.js", source);
+        expect(found.map((item) => item.kind)).toEqual([".style.display", ".style.cssText", ".style.gap", "style attribute", "style attribute"]);
+        expect(found).toHaveLength(5);
     });
 
     it("writes no literal colour into a style assignment beyond the reasoned allowlist", () => {
