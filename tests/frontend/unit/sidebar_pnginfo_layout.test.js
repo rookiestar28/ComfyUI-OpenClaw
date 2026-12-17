@@ -200,6 +200,10 @@ describe("PNG Info rules (core sheet)", () => {
             expect(card.get("padding"), selector).toBe("16px");
             expect(card.get("gap"), selector).toBe("12px");
         }
+        // The Preview card also carries the legacy `moltbot-card` twin, whose 12 px padding ties with a one-class rule.
+        const preview = declarationsOf(".openclaw-card.openclaw-pnginfo-preview-card");
+        expect(preview.get("padding")).toBe("16px");
+        expect(preview.get("gap")).toBe("12px");
         const header = declarationsOf(".openclaw-pnginfo-card-header");
         expect(header.get("align-items")).toBe("center");
         expect(header.get("justify-content")).toBe("space-between");

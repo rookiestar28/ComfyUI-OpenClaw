@@ -911,7 +911,7 @@
    fixed-width column on the right, so every field's left edge lines up. The first column shrinks before the control does. */
 .openclaw-form-row {
     display: grid;
-    grid-template-columns: minmax(96px, 1fr) minmax(0, 280px);
+    grid-template-columns: minmax(92px, 1fr) minmax(0, 280px);
     align-items: center;
     column-gap: 12px;
     row-gap: 6px;
@@ -1498,6 +1498,11 @@
    values wrap, the secondary ones in the tertiary tone), a state chip at the top right of a search result, and a lone
    action at the right. */
 .openclaw-card-form.openclaw-mm-filter {
+    gap: 8px;
+}
+/* Board 12: the paired fields of the filter card (filename and import tags) sit 8 px apart. The other form cards that pair
+   fields (Planner, Variants) keep the 12 px of boards 04 and 08, so the rule is scoped to this card. */
+.openclaw-card-form.openclaw-mm-filter .openclaw-grid-2 {
     gap: 8px;
 }
 .openclaw-mm-triple {
@@ -2263,6 +2268,15 @@ input[type="file"].openclaw-input {
     color: var(--openclaw-text-2);
 }
 .openclaw-pnginfo-card {
+    padding: 16px;
+    gap: 12px;
+}
+/* GUARD: the Preview card is part of the page template, which receives the legacy class twins at mount, so it carries
+   `moltbot-card` as well as the core classes. The legacy sheet (loaded second) sets `.moltbot-card` to 12 px padding and
+   8 px gap, and it ties on specificity with the one-class rule below, so the card drew 12 px instead of the board's 16 px.
+   The doubled selector outranks the twin; do not merge it back into the single-class rule. The prompt cards are created
+   later without twins and are not affected. */
+.openclaw-card.openclaw-pnginfo-preview-card {
     padding: 16px;
     gap: 12px;
 }

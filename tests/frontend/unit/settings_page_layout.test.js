@@ -204,7 +204,7 @@ for (const { name, prefix, rules } of SHEETS) {
         it("a form row is at least 44 px with the label left and a 280 px control column on the right", () => {
             const row = declarationsOf(rules, `.${prefix}-form-row`);
             expect(row.get("display")).toBe("grid");
-            expect(row.get("grid-template-columns")).toBe("minmax(96px, 1fr) minmax(0, 280px)");
+            expect(row.get("grid-template-columns")).toBe("minmax(92px, 1fr) minmax(0, 280px)");
             expect(row.get("align-items")).toBe("center");
             expect(row.get("column-gap")).toBe("12px");
             expect(row.get("min-height")).toBe("44px");

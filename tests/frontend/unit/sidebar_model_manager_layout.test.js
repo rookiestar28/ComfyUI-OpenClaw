@@ -229,6 +229,11 @@ describe.each(SHEETS)("Model Manager rules in the $name sheet", ({ prefix, rules
         expect(declarationsOf(rules, `.${prefix}-card-form.${prefix}-mm-filter`).get("gap")).toBe("8px");
     });
 
+    it("pairs the filename and tags fields 8 px apart inside the filter card only", () => {
+        expect(declarationsOf(rules, `.${prefix}-card-form.${prefix}-mm-filter .${prefix}-grid-2`).get("gap")).toBe("8px");
+        expect(declarationsOf(rules, `.${prefix}-grid-2`).get("gap")).toBe(v("space-md"));
+    });
+
     it("makes the filter's source, type and install-state fields three equal shrinkable columns and the hint 11 px tertiary", () => {
         const triple = declarationsOf(rules, `.${prefix}-mm-triple`);
         expect(triple.get("display")).toBe("grid");

@@ -690,7 +690,7 @@
    fixed-width column on the right, so every field's left edge lines up. The first column shrinks before the control does. */
 .moltbot-form-row {
     display: grid;
-    grid-template-columns: minmax(96px, 1fr) minmax(0, 280px);
+    grid-template-columns: minmax(92px, 1fr) minmax(0, 280px);
     align-items: center;
     column-gap: 12px;
     row-gap: 6px;
@@ -1256,6 +1256,11 @@
    values wrap, the secondary ones in the tertiary tone), a state chip at the top right of a search result, and a lone
    action at the right. */
 .moltbot-card-form.moltbot-mm-filter {
+    gap: 8px;
+}
+/* Board 12: the paired fields of the filter card (filename and import tags) sit 8 px apart. The other form cards that pair
+   fields (Planner, Variants) keep the 12 px of boards 04 and 08, so the rule is scoped to this card. */
+.moltbot-card-form.moltbot-mm-filter .moltbot-grid-2 {
     gap: 8px;
 }
 .moltbot-mm-triple {
