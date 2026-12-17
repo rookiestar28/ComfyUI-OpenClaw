@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { SAMPLE_PNG_BASE64, SAMPLE_REFINER_FORM, SAMPLE_REFINER_IMAGE_BASE64, buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
+import { SAMPLE_PNG_BASE64, SAMPLE_PREFLIGHT_INPUT, SAMPLE_REFINER_FORM, SAMPLE_REFINER_IMAGE_BASE64, buildParameterLabPlan, openBoardPage } from '../fixtures/sidebar_board_fixtures.js';
 import { NAV_TOKENS, gradientStops } from '../../frontend/unit/support/sidebar_nav_model.js';
 
 // Computed-style checks for the sidebar chrome: the title bar, the tab track and its navigation keys, the disclosure
@@ -1670,4 +1670,179 @@ test.describe('Sidebar chrome, computed styles', () => {
       });
     }
   }
+
+  // Explorer, board 10. The window is 1280 px wide at every sidebar width; the locale and time zone match the fixture.
+  test.describe('Explorer', () => {
+    test.use({ locale: 'en-US', timezoneId: 'UTC' });
+    for (const width of [373, 560, 800]) {
+      for (const theme of THEMES) {
+        test(`Explorer at ${width}px (${theme}): stacked cards, two-key switch, fixed inventory well, workflow well and an equal action pair`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'explorer', width, theme });
+          await expect(page.getByRole('heading', { name: 'Nodes (1284)' })).toBeVisible();
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const area = document.querySelector('.openclaw-explorer-page');
+            const areaStyle = style(area);
+            const contentLeft = rect(area).left + parseFloat(areaStyle.paddingLeft);
+            const contentRight = rect(area).right - parseFloat(areaStyle.paddingRight);
+            const title = area.querySelector('h2.openclaw-page-title');
+            const [inventory, preflight] = area.querySelectorAll(':scope > .openclaw-card');
+            const inventoryStyle = style(inventory);
+            const group = inventory.querySelector('.openclaw-segmented');
+            const keys = [...group.querySelectorAll('button')];
+            const search = inventory.querySelector('#explorer-search');
+            const status = inventory.querySelector('.openclaw-inventory-status');
+            const list = inventory.querySelector('.openclaw-inventory-list');
+            const listStyle = style(list);
+            const groupHead = list.querySelector('.openclaw-inv-group');
+            const row = list.querySelector('.openclaw-inv-item');
+            const more = list.querySelector('.openclaw-inv-more');
+            const cardTitle = preflight.querySelector('.openclaw-card-title');
+            const note = preflight.querySelector('.openclaw-card-note');
+            const well = preflight.querySelector('#explorer-workflow');
+            const wellStyle = style(well);
+            const clear = preflight.querySelector('#explorer-clear-btn');
+            const run = preflight.querySelector('#explorer-run-btn');
+            const results = preflight.querySelector('.openclaw-preflight-results');
+            return {
+              media: window.matchMedia('(max-width: 820px)').matches,
+              titleFirst: area.firstElementChild === title,
+              contentLeft,
+              contentRight,
+              inventory: { rect: rect(inventory), padding: inventoryStyle.paddingTop, gap: inventoryStyle.rowGap, radius: inventoryStyle.borderTopLeftRadius, contentRight: rect(inventory).right - parseFloat(inventoryStyle.paddingRight), contentLeft: rect(inventory).left + parseFloat(inventoryStyle.paddingLeft) },
+              preflight: rect(preflight),
+              group: { rect: rect(group), keys: keys.map((key) => rect(key)), labels: keys.map((key) => key.textContent), pressed: keys.map((key) => key.getAttribute('aria-pressed')), selectedFace: style(keys[0]).backgroundImage, idleFace: style(keys[1]).backgroundImage },
+              search: { rect: rect(search), radius: style(search).borderTopLeftRadius },
+              status: { size: style(status).fontSize, line: style(status).lineHeight, text: status.textContent },
+              list: { rect: rect(list), radius: listStyle.borderTopLeftRadius, overflowY: listStyle.overflowY, scrolls: list.scrollHeight > list.clientHeight, background: listStyle.backgroundColor },
+              groupHead: { size: style(groupHead).fontSize, weight: style(groupHead).fontWeight, line: style(groupHead).lineHeight },
+              row: { size: style(row).fontSize, line: style(row).lineHeight, overflow: style(row).textOverflow },
+              more: more ? { size: style(more).fontSize, fontStyle: style(more).fontStyle } : null,
+              cardTitle: { size: style(cardTitle).fontSize, weight: style(cardTitle).fontWeight },
+              note: { size: style(note).fontSize, line: style(note).lineHeight },
+              well: { rect: rect(well), resize: wellStyle.resize, family: wellStyle.fontFamily, size: wellStyle.fontSize, radius: wellStyle.borderTopLeftRadius },
+              pair: { clear: rect(clear), run: rect(run), runFace: style(run).backgroundImage, clearFace: style(clear).backgroundImage },
+              resultsHidden: results.hidden || style(results).display === 'none',
+              contentOfPreflightRight: rect(preflight).right - parseFloat(style(preflight).paddingRight),
+            };
+          });
+          expect(data.media).toBe(false);
+          expect(data.titleFirst).toBe(true);
+          // The two cards are stacked in the page column, each the full content width, 16 px apart.
+          expect(Math.abs(data.inventory.rect.left - data.contentLeft)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.inventory.rect.right - data.contentRight)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.preflight.left - data.contentLeft)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.preflight.right - data.contentRight)).toBeLessThanOrEqual(1);
+          expect(data.preflight.top - data.inventory.rect.bottom).toBeCloseTo(16, 0);
+          expect(data.inventory).toMatchObject({ padding: '16px', gap: '12px', radius: '12px' });
+          // The view switch is a recessed track of two equal keys; the search field and the list well are full width.
+          expect(data.group.labels).toEqual(['Inventory', 'Snapshots']);
+          expect(data.group.pressed).toEqual(['true', 'false']);
+          expect(data.group.keys[1].left).toBeGreaterThan(data.group.keys[0].right);
+          expect(Math.abs(data.group.keys[0].width - data.group.keys[1].width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.group.keys[0].top - data.group.keys[1].top)).toBeLessThanOrEqual(1);
+          expect(data.group.keys[0].height).toBeCloseTo(32, 0);
+          expect(Math.abs(data.group.rect.width - (data.inventory.contentRight - data.inventory.contentLeft))).toBeLessThanOrEqual(1);
+          expect(data.group.selectedFace).not.toBe(data.group.idleFace);
+          expect(data.search.rect.height).toBeCloseTo(32, 0);
+          expect(data.search.radius).toBe('7px');
+          expect(Math.abs(data.search.rect.width - (data.inventory.contentRight - data.inventory.contentLeft))).toBeLessThanOrEqual(1);
+          expect(data.status).toMatchObject({ size: '11px', line: '14px' });
+          expect(data.status.text).toMatch(/^Snapshot: /);
+          // The inventory list is a 232 px well that scrolls inside itself.
+          expect(data.list.rect.height).toBeCloseTo(232, 0);
+          expect(data.list.radius).toBe('9px');
+          expect(['auto', 'scroll']).toContain(data.list.overflowY);
+          expect(data.list.scrolls).toBe(true);
+          expect(data.groupHead).toEqual({ size: '12px', weight: '600', line: '16px' });
+          expect(data.row).toEqual({ size: '12px', line: '20px', overflow: 'ellipsis' });
+          // Preflight: card title, description, the 120 px monospace well, then an equal pair with the primary at the right.
+          expect(data.cardTitle).toEqual({ size: '14px', weight: '600' });
+          expect(data.note).toEqual({ size: '12px', line: '16px' });
+          expect(data.well.rect.height).toBeCloseTo(120, 0);
+          expect(data.well.resize).toBe('none');
+          expect(data.well.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+          expect(data.well.size).toBe('12px');
+          expect(data.well.radius).toBe('7px');
+          expect(Math.abs(data.pair.clear.width - data.pair.run.width)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.pair.clear.top - data.pair.run.top)).toBeLessThanOrEqual(1);
+          expect(data.pair.run.left).toBeGreaterThanOrEqual(data.pair.clear.right);
+          expect(data.pair.clear.height).toBeCloseTo(32, 0);
+          expect(Math.abs(data.pair.run.right - data.contentOfPreflightRight)).toBeLessThanOrEqual(1);
+          expect(data.pair.runFace).not.toBe(data.pair.clearFace);
+          expect(data.resultsHidden).toBe(true);
+        });
+
+        test(`Explorer preflight result at ${width}px (${theme}): result block on the next surface level, colour dot verdict, sections and hint`, async ({ page }) => {
+          await openBoardPage(page, { fixture: 'explorer-preflight', width, theme });
+          await page.locator('#explorer-workflow').fill(SAMPLE_PREFLIGHT_INPUT);
+          await page.locator('#explorer-run-btn').click();
+          await expect(page.locator('.openclaw-preflight-results')).toContainText('Issues Detected');
+          await expect(page.getByRole('heading', { name: 'Missing Nodes (2)' })).toBeVisible();
+          const data = await page.evaluate(() => {
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+            };
+            const style = (element) => getComputedStyle(element);
+            const preflight = document.querySelectorAll('.openclaw-explorer-page > .openclaw-card')[1];
+            const preflightStyle = style(preflight);
+            const results = preflight.querySelector('.openclaw-preflight-results');
+            const resultsStyle = style(results);
+            const well = preflight.querySelector('#explorer-workflow');
+            const row = results.querySelector('.openclaw-preflight-verdict-row');
+            const verdict = results.querySelector('.openclaw-preflight-verdict');
+            const dot = results.querySelector('.openclaw-preflight-dot');
+            const save = results.querySelector('.openclaw-preflight-verdict-row button');
+            const heading = results.querySelector('.openclaw-preflight-heading');
+            const item = results.querySelector('.openclaw-preflight-list li');
+            const hint = results.querySelector('.openclaw-preflight-hint');
+            const note = results.querySelector('.openclaw-preflight-note');
+            const sections = [...results.querySelectorAll('.openclaw-preflight-section')];
+            return {
+              results: { background: resultsStyle.backgroundColor, card: preflightStyle.backgroundColor, radius: resultsStyle.borderTopLeftRadius, padding: resultsStyle.paddingTop, gap: resultsStyle.rowGap, rect: rect(results), contentRight: rect(results).right - parseFloat(resultsStyle.paddingRight), shadow: resultsStyle.boxShadow },
+              well: rect(well).height,
+              verdict: { text: verdict.textContent, size: style(verdict).fontSize, weight: style(verdict).fontWeight, line: style(verdict).lineHeight, color: style(verdict).color, family: style(verdict).fontFamily },
+              dot: { width: rect(dot).width, height: rect(dot).height, radius: style(dot).borderTopLeftRadius, background: style(dot).backgroundColor, left: rect(dot).left - rect(verdict).left },
+              save: { rect: rect(save), text: save.textContent },
+              rowCenter: [rect(verdict).top + rect(verdict).height / 2, rect(save).top + rect(save).height / 2],
+              heading: { size: style(heading).fontSize, weight: style(heading).fontWeight },
+              item: { size: style(item).fontSize, line: style(item).lineHeight },
+              hint: { family: style(hint).fontFamily, size: style(hint).fontSize, text: hint.textContent },
+              note: { size: style(note).fontSize },
+              sectionGaps: sections.map((section) => style(section).rowGap),
+              sectionHeadings: sections.map((section) => section.querySelector('h4').textContent),
+              emoji: /[\u2705\u274C]/.test(results.textContent),
+              rowTopInsideBlock: rect(row).top - rect(results).top,
+            };
+          });
+          expect(data.results.background).not.toBe(data.results.card);
+          expect(data.results).toMatchObject({ radius: '10px', padding: '12px', gap: '12px', shadow: 'none' });
+          expect(data.well).toBeCloseTo(72, 0);
+          expect(data.verdict).toMatchObject({ text: 'Issues Detected', size: '13px', weight: '600', line: '18px' });
+          expect(data.dot).toMatchObject({ width: 8, height: 8, radius: '4px' });
+          expect(data.dot.background).toBe(data.verdict.color);
+          expect(data.dot.left).toBeCloseTo(0, 0);
+          expect(data.save.text).toBe('Save Snapshot');
+          expect(data.save.rect.height).toBeCloseTo(32, 0);
+          expect(Math.abs(data.save.rect.right - data.results.contentRight)).toBeLessThanOrEqual(1);
+          expect(Math.abs(data.rowCenter[0] - data.rowCenter[1])).toBeLessThanOrEqual(1);
+          expect(data.heading).toEqual({ size: '12px', weight: '600' });
+          expect(data.item).toEqual({ size: '12px', line: '18px' });
+          expect(data.hint.text).toBe('Try: CLIPTextEncodeSDXL');
+          expect(data.hint.family.toLowerCase()).toMatch(/mono|consolas|courier/);
+          expect(data.hint.size).toBe('11px');
+          expect(data.note.size).toBe('11px');
+          expect(data.sectionHeadings).toEqual(['Missing Nodes (2)', 'Missing Models (1)', 'Inactive Branch Findings Suppressed (1)']);
+          for (const gap of data.sectionGaps) expect(gap).toBe('6px');
+          expect(data.emoji).toBe(false);
+          expect(data.rowTopInsideBlock).toBeCloseTo(12, 0);
+        });
+      }
+    }
+  });
 });

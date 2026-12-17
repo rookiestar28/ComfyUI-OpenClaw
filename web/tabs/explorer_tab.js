@@ -14,135 +14,112 @@ export const ExplorerTab = {
     render: async (container) => {
         container.innerHTML = "";
 
-        // Page column: the page title above the two panels. The panels' own layout fills the rest of the column.
-        const page = makeEl("div", "openclaw-explorer-page openclaw-explorer-page moltbot-explorer-page");
-        const pageTitle = makeEl("h2", "openclaw-page-title openclaw-page-title moltbot-page-title", "Explorer");
+        // One scrolling page: the page title, then the Inventory card, then the Preflight Diagnostics card.
+        const panel = makeEl("div", "openclaw-panel");
+        const page = makeEl("div", "openclaw-scroll-area openclaw-explorer-page");
+        const pageTitle = makeEl("h2", "openclaw-page-title", "Explorer");
         page.appendChild(pageTitle);
+        panel.appendChild(page);
+        container.appendChild(panel);
 
-        // Layout: Sidebar (Inventory/Snapshots) + Main (Preflight/Details)
-        const layout = makeEl("div", "openclaw-explorer-layout openclaw-explorer-layout moltbot-explorer-layout");
-        layout.style.display = "flex";
-        layout.style.gap = "1rem";
+        // --- Inventory card ---
+        const inventoryCard = makeEl("div", "openclaw-card openclaw-card-form");
 
-        const leftPanel = makeEl("div", "openclaw-explorer-sidebar openclaw-explorer-sidebar moltbot-explorer-sidebar");
-        leftPanel.style.flex = "1";
-        leftPanel.style.display = "flex";
-        leftPanel.style.flexDirection = "column";
+        // View switch: a segmented control; the pressed key marks the view that is shown.
+        const viewSwitch = makeEl("div", "openclaw-segmented openclaw-segmented-2");
+        viewSwitch.setAttribute("role", "group");
+        viewSwitch.setAttribute("aria-label", "View");
+        const tabInv = makeEl("button", "openclaw-segment", "Inventory");
+        const tabSnaps = makeEl("button", "openclaw-segment", "Snapshots");
+        tabInv.setAttribute("aria-pressed", "true");
+        tabSnaps.setAttribute("aria-pressed", "false");
+        viewSwitch.appendChild(tabInv);
+        viewSwitch.appendChild(tabSnaps);
+        inventoryCard.appendChild(viewSwitch);
 
-        const rightPanel = makeEl("div", "openclaw-explorer-main openclaw-explorer-main moltbot-explorer-main");
-        rightPanel.style.flex = "2";
-        rightPanel.style.display = "flex";
-        rightPanel.style.flexDirection = "column";
+        // Views
+        const invContent = makeEl("div", "openclaw-explorer-view");
+        invContent.id = "explorer-view-inventory";
+        const snapsContent = makeEl("div", "openclaw-explorer-view");
+        snapsContent.id = "explorer-view-snapshots";
+        snapsContent.hidden = true;
 
-        layout.appendChild(leftPanel);
-        layout.appendChild(rightPanel);
-        page.appendChild(layout);
-        container.appendChild(page);
-
-        // --- Left Panel Tabs ---
-        const leftTabs = makeEl("div", "openclaw-subtabs openclaw-subtabs moltbot-subtabs");
-        leftTabs.style.display = "flex";
-        leftTabs.style.gap = "10px";
-        leftTabs.style.marginBottom = "10px";
-
-        const tabInv = makeEl("button", "openclaw-btn openclaw-btn moltbot-btn active", "Inventory");
-        const tabSnaps = makeEl("button", "openclaw-btn openclaw-btn moltbot-btn", "Snapshots");
-        leftTabs.appendChild(tabInv);
-        leftTabs.appendChild(tabSnaps);
-        leftPanel.appendChild(leftTabs);
-
-        // Content Areas
-        const invContent = makeEl("div", "openclaw-tab-content openclaw-tab-content moltbot-tab-content active");
-        invContent.style.flex = "1";
-        invContent.style.display = "flex";
-        invContent.style.flexDirection = "column";
-
-        const snapsContent = makeEl("div", "openclaw-tab-content openclaw-tab-content moltbot-tab-content");
-        snapsContent.style.flex = "1";
-        snapsContent.style.display = "none";
-        snapsContent.style.flexDirection = "column";
-
-        leftPanel.appendChild(invContent);
-        leftPanel.appendChild(snapsContent);
+        inventoryCard.appendChild(invContent);
+        inventoryCard.appendChild(snapsContent);
+        page.appendChild(inventoryCard);
 
         // Switching Logic
+        const showView = (snapshots) => {
+            tabInv.setAttribute("aria-pressed", String(!snapshots));
+            tabSnaps.setAttribute("aria-pressed", String(snapshots));
+            invContent.hidden = snapshots;
+            snapsContent.hidden = !snapshots;
+        };
         tabInv.onclick = () => {
-            tabInv.classList.add("active");
-            tabSnaps.classList.remove("active");
-            invContent.style.display = "flex";
-            snapsContent.style.display = "none";
+            showView(false);
         };
         tabSnaps.onclick = () => {
-            tabSnaps.classList.add("active");
-            tabInv.classList.remove("active");
-            snapsContent.style.display = "flex";
-            invContent.style.display = "none";
+            showView(true);
             loadSnapshots();
         };
 
         // --- Inventory Content ---
-        const searchInput = makeEl("input", "openclaw-input openclaw-input moltbot-input");
+        const searchInput = makeEl("input", "openclaw-input");
+        searchInput.id = "explorer-search";
         searchInput.placeholder = "Search nodes or models...";
-        searchInput.style.marginBottom = "10px";
+        searchInput.setAttribute("aria-label", "Search nodes or models");
 
-        const invList = makeEl("div", "openclaw-inventory-list openclaw-inventory-list moltbot-inventory-list");
-        invList.style.flex = "1";
-        invList.style.overflowY = "auto";
-        invList.style.padding = "0.5rem";
+        const invList = makeEl("div", "openclaw-inventory-list");
 
-        const invStatus = makeEl("div", "openclaw-inventory-status openclaw-inventory-status moltbot-inventory-status");
-        invStatus.style.fontSize = "0.85em";
-        invStatus.style.opacity = "0.8";
-        invStatus.style.marginBottom = "8px";
+        const invStatus = makeEl("div", "openclaw-inventory-status");
 
         invContent.appendChild(searchInput);
         invContent.appendChild(invStatus);
         invContent.appendChild(invList);
 
         // --- Snapshots Content ---
-        const snapList = makeEl("div", "openclaw-snapshot-list openclaw-snapshot-list moltbot-snapshot-list");
-        snapList.style.flex = "1";
-        snapList.style.overflowY = "auto";
-        snapList.style.padding = "0.5rem";
+        const snapList = makeEl("div", "openclaw-snapshot-list");
 
         snapsContent.appendChild(snapList);
 
-        // --- Right Panel: Preflight Diagnostics ---
-        const diagHeader = makeEl("h3", "", "Preflight Diagnostics");
-        diagHeader.style.marginTop = "0";
+        // --- Preflight Diagnostics card ---
+        const preflightCard = makeEl("div", "openclaw-card openclaw-card-form");
 
-        const diagDesc = makeEl("p", "", "Paste workflow JSON or API prompt JSON to check for missing nodes/models compatible with this environment.");
-        diagDesc.style.fontSize = "0.9em";
-        diagDesc.style.opacity = "0.8";
+        const diagHeader = makeEl("h3", "openclaw-card-title", "Preflight Diagnostics");
 
-        const jsonInput = makeEl("textarea", "openclaw-input openclaw-input moltbot-input");
+        const diagDesc = makeEl("p", "openclaw-card-note", "Paste workflow JSON or API prompt JSON to check for missing nodes/models compatible with this environment.");
+
+        const jsonInput = makeEl("textarea", "openclaw-textarea openclaw-textarea-fixed openclaw-textarea-workflow");
+        jsonInput.id = "explorer-workflow";
         jsonInput.placeholder = 'Paste workflow JSON here... {"3": {"class_type": ...}}';
-        jsonInput.style.flex = "1";
-        jsonInput.style.fontFamily = "monospace";
-        jsonInput.style.resize = "none";
-        jsonInput.style.marginBottom = "10px";
+        jsonInput.setAttribute("aria-label", "Workflow JSON");
 
-        const actionsRow = makeEl("div");
-        actionsRow.style.display = "flex";
-        actionsRow.style.gap = "10px";
+        // Clear and Run Preflight are an equal pair, the primary at the right.
+        const actionsRow = makeEl("div", "openclaw-actions-pair");
 
-        const runBtn = makeEl("button", "openclaw-btn openclaw-btn moltbot-btn primary", "Run Preflight");
-        const clearBtn = makeEl("button", "openclaw-btn openclaw-btn moltbot-btn", "Clear");
+        const clearBtn = makeEl("button", "openclaw-btn", "Clear");
+        clearBtn.id = "explorer-clear-btn";
+        const runBtn = makeEl("button", "openclaw-btn openclaw-btn-primary", "Run Preflight");
+        runBtn.id = "explorer-run-btn";
 
-        actionsRow.appendChild(runBtn);
         actionsRow.appendChild(clearBtn);
+        actionsRow.appendChild(runBtn);
 
-        const resultsArea = makeEl("div", "openclaw-preflight-results openclaw-preflight-results moltbot-preflight-results");
-        resultsArea.style.marginTop = "10px";
-        resultsArea.style.padding = "10px";
-        resultsArea.style.minHeight = "100px";
-        resultsArea.style.display = "none";
+        const resultsArea = makeEl("div", "openclaw-preflight-results");
+        resultsArea.hidden = true;
 
-        rightPanel.appendChild(diagHeader);
-        rightPanel.appendChild(diagDesc);
-        rightPanel.appendChild(jsonInput);
-        rightPanel.appendChild(actionsRow);
-        rightPanel.appendChild(resultsArea);
+        preflightCard.appendChild(diagHeader);
+        preflightCard.appendChild(diagDesc);
+        preflightCard.appendChild(jsonInput);
+        preflightCard.appendChild(actionsRow);
+        preflightCard.appendChild(resultsArea);
+        page.appendChild(preflightCard);
+
+        // The workflow well is shorter while a result is shown below it.
+        const setResultsVisible = (visible) => {
+            resultsArea.hidden = !visible;
+            jsonInput.classList.toggle("is-compact", visible);
+        };
 
         // --- Logic ---
 
@@ -229,23 +206,14 @@ export const ExplorerTab = {
             const filteredNodes = nodes.filter(n => n.toLowerCase().includes(q));
 
             if (filteredNodes.length > 0) {
-                const h = makeEl("h4", "", `Nodes (${filteredNodes.length})`);
-                h.style.margin = "5px 0";
-                invList.appendChild(h);
+                invList.appendChild(makeEl("h4", "openclaw-inv-group", `Nodes (${filteredNodes.length})`));
 
                 filteredNodes.slice(0, MAX_ITEMS_PER_CAT).forEach(n => {
-                    const row = makeEl("div", "openclaw-inv-item openclaw-inv-item moltbot-inv-item", n);
-                    row.style.fontSize = "0.9em";
-                    row.style.padding = "2px 0";
-                    invList.appendChild(row);
+                    invList.appendChild(makeEl("div", "openclaw-inv-item", n));
                 });
 
                 if (filteredNodes.length > MAX_ITEMS_PER_CAT) {
-                    const more = makeEl("div", "", `...and ${filteredNodes.length - MAX_ITEMS_PER_CAT} more`);
-                    more.style.fontStyle = "italic";
-                    more.style.opacity = "0.6";
-                    more.style.fontSize = "var(--openclaw-font-xs)";
-                    invList.appendChild(more);
+                    invList.appendChild(makeEl("div", "openclaw-inv-more", `...and ${filteredNodes.length - MAX_ITEMS_PER_CAT} more`));
                 }
             }
 
@@ -254,24 +222,16 @@ export const ExplorerTab = {
             for (const [type, list] of Object.entries(models)) {
                 const filteredVars = list.filter(m => m.toLowerCase().includes(q));
                 if (filteredVars.length > 0) {
-                    const h = makeEl("h4", "", `${type} (${filteredVars.length})`);
-                    h.style.margin = "10px 0 5px 0";
-                    invList.appendChild(h);
+                    invList.appendChild(makeEl("h4", "openclaw-inv-group", `${type} (${filteredVars.length})`));
 
                     filteredVars.slice(0, MAX_ITEMS_PER_CAT).forEach(m => {
-                        const row = makeEl("div", "openclaw-inv-item openclaw-inv-item moltbot-inv-item", m);
-                        row.style.fontSize = "0.9em";
-                        row.style.padding = "2px 0";
+                        const row = makeEl("div", "openclaw-inv-item", m);
                         row.title = m; // tooltip
                         invList.appendChild(row);
                     });
 
                     if (filteredVars.length > MAX_ITEMS_PER_CAT) {
-                        const more = makeEl("div", "", `...and ${filteredVars.length - MAX_ITEMS_PER_CAT} more`);
-                        more.style.fontStyle = "italic";
-                        more.style.opacity = "0.6";
-                        more.style.fontSize = "var(--openclaw-font-xs)";
-                        invList.appendChild(more);
+                        invList.appendChild(makeEl("div", "openclaw-inv-more", `...and ${filteredVars.length - MAX_ITEMS_PER_CAT} more`));
                     }
                 }
             }
@@ -287,7 +247,7 @@ export const ExplorerTab = {
             const jsonStr = jsonInput.value.trim();
             if (!jsonStr) return;
 
-            resultsArea.style.display = "block";
+            setResultsVisible(true);
             resultsArea.innerHTML = "Running diagnostics...";
 
             let workflow;
@@ -310,32 +270,30 @@ export const ExplorerTab = {
 
         clearBtn.onclick = () => {
             jsonInput.value = "";
-            resultsArea.style.display = "none";
+            setResultsVisible(false);
             resultsArea.innerHTML = "";
         };
 
         function renderResults(report, workflow) {
             resultsArea.innerHTML = "";
 
-            const headerRow = makeEl("div");
-            headerRow.style.display = "flex";
-            headerRow.style.justifyContent = "space-between";
-            headerRow.style.alignItems = "center";
+            // Verdict row: a colour dot and the verdict text (no emoji), with Save Snapshot at the right.
+            const headerRow = makeEl("div", "openclaw-preflight-verdict-row");
 
-            const statusColor = report.ok ? "var(--openclaw-tone-ok)" : "var(--openclaw-tone-error)";
-            const summaryEl = makeEl("div", "", "");
-            summaryEl.style.color = statusColor;
-            summaryEl.style.fontWeight = "bold";
-            summaryEl.textContent = report.ok ? "✅ Workflow Compatible" : "❌ Issues Detected";
+            const summaryEl = makeEl("span", `openclaw-preflight-verdict ${report.ok ? "openclaw-preflight-verdict-ok" : "openclaw-preflight-verdict-error"}`);
+            const dot = makeEl("span", "openclaw-preflight-dot");
+            dot.setAttribute("aria-hidden", "true");
+            summaryEl.appendChild(dot);
+            summaryEl.appendChild(document.createTextNode(report.ok ? "Workflow Compatible" : "Issues Detected"));
 
-            const saveBtn = makeEl("button", "openclaw-btn openclaw-btn moltbot-btn", "Save Snapshot");
+            const saveBtn = makeEl("button", "openclaw-btn", "Save Snapshot");
             saveBtn.onclick = async () => {
                 const name = prompt("Snapshot Name:", "New Snapshot");
                 if (name) {
                     const res = await openclawApi.createCheckpoint(name, workflow);
                     if (res.ok) {
                         showToast("Snapshot saved");
-                        if (tabSnaps.classList.contains("active")) loadSnapshots();
+                        if (tabSnaps.getAttribute("aria-pressed") === "true") loadSnapshots();
                     } else {
                         showToast("Save failed: " + res.error, "error");
                     }
@@ -355,9 +313,10 @@ export const ExplorerTab = {
             };
 
             if (report.summary.missing_nodes > 0) {
-                const section = makeEl("div");
+                const section = makeEl("div", "openclaw-preflight-section");
                 section.innerHTML = `<h4>Missing Nodes (${report.summary.missing_nodes})</h4>`;
-                const ul = makeEl("ul");
+                section.firstElementChild.className = "openclaw-preflight-heading";
+                const ul = makeEl("ul", "openclaw-preflight-list");
                 report.missing_nodes.forEach(m => {
                     const li = makeEl("li", "", "");
                     // Safe text insertion
@@ -366,10 +325,9 @@ export const ExplorerTab = {
                     li.appendChild(textSpan);
 
                     if (MISSING_NODE_REPLACEMENTS[m.class_type]) {
-                        const hint = document.createElement("span");
-                        hint.style.opacity = "0.7";
-                        hint.style.fontSize = "0.9em";
-                        hint.innerHTML = ` (Try: <code>${MISSING_NODE_REPLACEMENTS[m.class_type]}</code>)`;
+                        const hint = makeEl("span", "openclaw-preflight-hint");
+                        hint.innerHTML = `Try: ${MISSING_NODE_REPLACEMENTS[m.class_type]}`;
+                        li.appendChild(document.createTextNode(" "));
                         li.appendChild(hint);
                     }
                     ul.appendChild(li);
@@ -379,9 +337,10 @@ export const ExplorerTab = {
             }
 
             if (report.summary.missing_models > 0) {
-                const section = makeEl("div");
+                const section = makeEl("div", "openclaw-preflight-section");
                 section.innerHTML = `<h4>Missing Models (${report.summary.missing_models})</h4>`;
-                const ul = makeEl("ul");
+                section.firstElementChild.className = "openclaw-preflight-heading";
+                const ul = makeEl("ul", "openclaw-preflight-list");
                 report.missing_models.forEach(m => {
                     const li = makeEl("li", "", `${m.type}: ${m.name} (x${m.count})`);
                     ul.appendChild(li);
@@ -394,19 +353,17 @@ export const ExplorerTab = {
             const suppressedModelCount = Number(report.summary?.suppressed_missing_models || 0);
             const suppressedTotal = suppressedNodeCount + suppressedModelCount;
             if (suppressedTotal > 0) {
-                const section = makeEl("div", "openclaw-preflight-suppressed");
-                const heading = makeEl("h4", "", `Inactive Branch Findings Suppressed (${suppressedTotal})`);
+                const section = makeEl("div", "openclaw-preflight-section openclaw-preflight-suppressed");
+                const heading = makeEl("h4", "openclaw-preflight-heading", `Inactive Branch Findings Suppressed (${suppressedTotal})`);
                 section.appendChild(heading);
                 const note = makeEl(
                     "div",
-                    "",
+                    "openclaw-preflight-note",
                     "Muted or bypassed workflow branches are not counted as actionable missing dependencies."
                 );
-                note.style.opacity = "0.75";
-                note.style.fontSize = "0.9em";
                 section.appendChild(note);
 
-                const ul = makeEl("ul");
+                const ul = makeEl("ul", "openclaw-preflight-list openclaw-preflight-list-muted");
                 (report.suppressed_missing_nodes || []).forEach(m => {
                     const li = makeEl(
                         "li",

@@ -1141,6 +1141,9 @@
     background: var(--openclaw-seg-track);
     box-shadow: var(--openclaw-seg-track-shadow);
 }
+.openclaw-segmented-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .openclaw-segment {
     box-sizing: border-box;
     height: 32px;
@@ -1378,6 +1381,12 @@
     font-weight: 600;
     color: var(--openclaw-text-1);
 }
+.openclaw-card-note {
+    margin: 0;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    color: var(--openclaw-text-2);
+}
 .openclaw-card-form .openclaw-input-group {
     gap: 6px;
 }
@@ -1431,6 +1440,14 @@
 .openclaw-textarea-json {
     height: 128px;
     min-height: 128px;
+}
+.openclaw-textarea-workflow {
+    height: 120px;
+    min-height: 120px;
+}
+.openclaw-textarea-workflow.is-compact {
+    height: 72px;
+    min-height: 72px;
 }
 /* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
 .openclaw-textarea-list {
@@ -1526,20 +1543,6 @@
     letter-spacing: -0.01em;
     color: var(--openclaw-text-1);
     overflow-wrap: anywhere;
-}
-/* The Explorer page is a full-height column: the title, then the panels' own layout in the rest of the height. */
-.openclaw-explorer-page {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-}
-.openclaw-explorer-page > .openclaw-page-title {
-    padding: 16px 16px 0;
-}
-.openclaw-explorer-page > .openclaw-explorer-layout {
-    flex: 1 1 auto;
-    min-height: 0;
 }
 
 .openclaw-log-viewer {
@@ -2819,12 +2822,139 @@ input[type="file"].openclaw-input {
     box-shadow: inset 4px 0 0 var(--openclaw-tone-warn), var(--openclaw-shadow-modal);
 }
 
-.openclaw-inventory-list,
-.openclaw-snapshot-list,
-.openclaw-preflight-results {
+.openclaw-snapshot-list {
     background: var(--openclaw-well);
     border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
+}
+
+/* Explorer (board 10): the Inventory card holds the view switch, the search field, the status line and a fixed-height list
+   well; the Preflight Diagnostics card holds the workflow well, the action pair and the result block. */
+.openclaw-explorer-view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.openclaw-explorer-view[hidden] {
+    display: none;
+}
+.openclaw-inventory-status {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-2);
+}
+.openclaw-inventory-list {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 232px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    border-radius: 9px;
+    background: var(--openclaw-well);
+    box-shadow: inset 0 0 0 1px var(--openclaw-line-strong);
+}
+.openclaw-inv-group {
+    margin: 6px 0 2px;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+}
+.openclaw-inv-group:first-child {
+    margin-top: 0;
+}
+.openclaw-inv-item {
+    font-size: var(--openclaw-font-sm);
+    line-height: 20px;
+    color: var(--openclaw-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.openclaw-inv-more {
+    font-size: var(--openclaw-font-xs);
+    line-height: 16px;
+    font-style: italic;
+    color: var(--openclaw-text-3);
+}
+/* IMPORTANT: the result block is a flex column, so it must be hidden with the hidden attribute (the rule below), never
+   with an inline display value: the page script would otherwise have to set display to flex itself. */
+.openclaw-preflight-results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--openclaw-surface-2);
+}
+.openclaw-preflight-results[hidden] {
+    display: none;
+}
+.openclaw-preflight-verdict-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.openclaw-preflight-verdict {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--openclaw-font-md);
+    line-height: 18px;
+    font-weight: 600;
+}
+.openclaw-preflight-verdict-ok {
+    color: var(--openclaw-tone-ok-on-tint);
+}
+.openclaw-preflight-verdict-error {
+    color: var(--openclaw-tone-error-on-tint);
+}
+.openclaw-preflight-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: currentColor;
+}
+.openclaw-preflight-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.openclaw-preflight-heading {
+    margin: 0;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--openclaw-text-1);
+}
+.openclaw-preflight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 16px;
+    font-size: var(--openclaw-font-sm);
+    line-height: 18px;
+    color: var(--openclaw-text-1);
+}
+.openclaw-preflight-list-muted {
+    color: var(--openclaw-text-2);
+}
+.openclaw-preflight-hint {
+    font-family: var(--openclaw-font-mono);
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-2);
+}
+.openclaw-preflight-note {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    color: var(--openclaw-text-2);
 }
 
 /* Disclosure header (board 05): a 44 px button, the chevron first, the title at 14/20 weight 600. */

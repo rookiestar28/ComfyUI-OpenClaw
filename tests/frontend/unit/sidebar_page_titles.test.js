@@ -106,11 +106,12 @@ describe("page titles", () => {
         }
     });
 
-    it("Explorer wraps its title and its two panels in one page column", async () => {
+    it("Explorer wraps its title and its two cards in one page column", async () => {
         const container = await mount(ExplorerTab);
         const page = container.querySelector(".openclaw-explorer-page");
         expect(page.firstElementChild.classList.contains("openclaw-page-title")).toBe(true);
-        expect(page.querySelector(":scope > .openclaw-explorer-layout")).not.toBeNull();
+        expect(page.querySelectorAll(":scope > .openclaw-card")).toHaveLength(2);
+        expect(page.querySelector(":scope > .openclaw-explorer-layout")).toBeNull();
     });
 });
 
@@ -125,16 +126,6 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(title.get("letter-spacing")).toBe("-0.01em");
             expect(title.get("color")).toBe(`var(--${prefix}-text-1)`);
             expect(title.get("overflow-wrap")).toBe("anywhere");
-        });
-
-        it("the Explorer page is a full-height column whose title is inset by the page padding", () => {
-            const page = declarationsOf(rules, `.${prefix}-explorer-page`);
-            expect(page.get("display")).toBe("flex");
-            expect(page.get("flex-direction")).toBe("column");
-            expect(page.get("height")).toBe("100%");
-            expect(page.get("min-height")).toBe("0");
-            expect(declarationsOf(rules, `.${prefix}-explorer-page > .${prefix}-page-title`).get("padding")).toBe("16px 16px 0");
-            expect(declarationsOf(rules, `.${prefix}-explorer-page > .${prefix}-explorer-layout`).get("flex")).toBe("1 1 auto");
         });
     });
 }

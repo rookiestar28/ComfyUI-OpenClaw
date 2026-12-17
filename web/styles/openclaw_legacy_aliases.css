@@ -903,6 +903,9 @@
     background: var(--moltbot-seg-track);
     box-shadow: var(--moltbot-seg-track-shadow);
 }
+.moltbot-segmented-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .moltbot-segment {
     box-sizing: border-box;
     height: 32px;
@@ -1140,6 +1143,12 @@
     font-weight: 600;
     color: var(--moltbot-text-1);
 }
+.moltbot-card-note {
+    margin: 0;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    color: var(--moltbot-text-2);
+}
 .moltbot-card-form .moltbot-input-group {
     gap: 6px;
 }
@@ -1193,6 +1202,14 @@
 .moltbot-textarea-json {
     height: 128px;
     min-height: 128px;
+}
+.moltbot-textarea-workflow {
+    height: 120px;
+    min-height: 120px;
+}
+.moltbot-textarea-workflow.is-compact {
+    height: 72px;
+    min-height: 72px;
 }
 /* The Variants output well: 160 px empty, 300 px once it holds the list; the content scrolls inside. */
 .moltbot-textarea-list {
@@ -1288,20 +1305,6 @@
     letter-spacing: -0.01em;
     color: var(--moltbot-text-1);
     overflow-wrap: anywhere;
-}
-/* The Explorer page is a full-height column: the title, then the panels' own layout in the rest of the height. */
-.moltbot-explorer-page {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-}
-.moltbot-explorer-page > .moltbot-page-title {
-    padding: 16px 16px 0;
-}
-.moltbot-explorer-page > .moltbot-explorer-layout {
-    flex: 1 1 auto;
-    min-height: 0;
 }
 
 .moltbot-log-viewer {
@@ -2281,12 +2284,139 @@ input[type="file"].moltbot-input {
     box-shadow: inset 4px 0 0 var(--moltbot-tone-warn), var(--moltbot-shadow-modal);
 }
 
-.moltbot-inventory-list,
-.moltbot-snapshot-list,
-.moltbot-preflight-results {
+.moltbot-snapshot-list {
     background: var(--moltbot-well);
     border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
+}
+
+/* Explorer (board 10): the Inventory card holds the view switch, the search field, the status line and a fixed-height list
+   well; the Preflight Diagnostics card holds the workflow well, the action pair and the result block. */
+.moltbot-explorer-view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.moltbot-explorer-view[hidden] {
+    display: none;
+}
+.moltbot-inventory-status {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-2);
+}
+.moltbot-inventory-list {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 232px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    border-radius: 9px;
+    background: var(--moltbot-well);
+    box-shadow: inset 0 0 0 1px var(--moltbot-line-strong);
+}
+.moltbot-inv-group {
+    margin: 6px 0 2px;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+}
+.moltbot-inv-group:first-child {
+    margin-top: 0;
+}
+.moltbot-inv-item {
+    font-size: var(--moltbot-font-sm);
+    line-height: 20px;
+    color: var(--moltbot-text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.moltbot-inv-more {
+    font-size: var(--moltbot-font-xs);
+    line-height: 16px;
+    font-style: italic;
+    color: var(--moltbot-text-3);
+}
+/* IMPORTANT: the result block is a flex column, so it must be hidden with the hidden attribute (the rule below), never
+   with an inline display value: the page script would otherwise have to set display to flex itself. */
+.moltbot-preflight-results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--moltbot-surface-2);
+}
+.moltbot-preflight-results[hidden] {
+    display: none;
+}
+.moltbot-preflight-verdict-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.moltbot-preflight-verdict {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--moltbot-font-md);
+    line-height: 18px;
+    font-weight: 600;
+}
+.moltbot-preflight-verdict-ok {
+    color: var(--moltbot-tone-ok-on-tint);
+}
+.moltbot-preflight-verdict-error {
+    color: var(--moltbot-tone-error-on-tint);
+}
+.moltbot-preflight-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: currentColor;
+}
+.moltbot-preflight-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.moltbot-preflight-heading {
+    margin: 0;
+    font-size: var(--moltbot-font-sm);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--moltbot-text-1);
+}
+.moltbot-preflight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 16px;
+    font-size: var(--moltbot-font-sm);
+    line-height: 18px;
+    color: var(--moltbot-text-1);
+}
+.moltbot-preflight-list-muted {
+    color: var(--moltbot-text-2);
+}
+.moltbot-preflight-hint {
+    font-family: var(--moltbot-font-mono);
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-2);
+}
+.moltbot-preflight-note {
+    font-size: var(--moltbot-font-xs);
+    line-height: 14px;
+    color: var(--moltbot-text-2);
 }
 
 /* Disclosure header (board 05): a 44 px button, the chevron first, the title at 14/20 weight 600. */
