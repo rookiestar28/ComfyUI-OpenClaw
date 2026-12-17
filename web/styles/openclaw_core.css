@@ -75,6 +75,7 @@
 
     /* Shadows */
     --openclaw-shadow-neutral: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4);
+    --openclaw-shadow-help: inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px rgba(0,0,0,.5);
     --openclaw-shadow-neutral-pressed: inset 0 2px 4px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5);
     --openclaw-shadow-primary: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 1px #133f9e, 0 2px 5px rgba(16,60,160,.45);
     --openclaw-shadow-primary-pressed: inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 1px #133f9e;
@@ -181,6 +182,7 @@
 
     /* Shadows */
     --openclaw-shadow-neutral: inset 0 1px 0 #fff, 0 0 0 1px var(--openclaw-line-strong), 0 1px 2px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06);
+    --openclaw-shadow-help: inset 0 1px 0 #fff, 0 0 0 1px var(--openclaw-line-strong);
     --openclaw-shadow-neutral-pressed: inset 0 2px 4px rgba(0,0,0,.18), 0 0 0 1px var(--openclaw-line-strong);
     --openclaw-shadow-primary: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px #164ab8, 0 2px 4px rgba(27,82,201,.35);
     --openclaw-shadow-primary-pressed: inset 0 2px 4px rgba(0,0,0,.3), 0 0 0 1px #164ab8;
@@ -892,7 +894,7 @@
 
 .openclaw-form-row .openclaw-label {
     color: var(--openclaw-text-1);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 /* The rows of a section sit in one block on surface 2 with faint separators (board 05). */
@@ -985,21 +987,25 @@
     min-height: 44px;
     padding: 0 12px;
     align-items: center;
+    font-size: var(--openclaw-font-sm);
+    line-height: 16px;
 }
 
 .openclaw-row-group .openclaw-kv-key {
     color: var(--openclaw-text-1);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .openclaw-row-group .openclaw-kv-val {
     color: var(--openclaw-text-2);
     text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .openclaw-row-group .openclaw-kv-val.ok {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     height: 20px;
     padding: 0 8px;
     border-radius: 10px;
@@ -1008,10 +1014,18 @@
     font-size: var(--openclaw-font-xs);
     font-weight: 500;
 }
+.openclaw-row-group .openclaw-kv-val.ok::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: currentColor;
+}
 
 .openclaw-row-group .openclaw-kv-val.error {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     height: 20px;
     padding: 0 8px;
     border-radius: 10px;
@@ -1020,10 +1034,38 @@
     font-size: var(--openclaw-font-xs);
     font-weight: 500;
 }
+.openclaw-row-group .openclaw-kv-val.error::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: currentColor;
+}
 
 /* The description of a disclosure is the first thing inside its content, so it is hidden with it. */
 .openclaw-collapsible-content > .openclaw-note {
     margin: 0 0 12px;
+}
+/* Settings (board 05): a message inside a section is 11/14 small text and takes no line while it is empty; an env-locked
+   field is one step below its parent (surface 1 on a row, the canvas on a card); a collapsed disclosure card is only its
+   44 px header row. The content keeps an 8 px margin of its own, so the card gap is 4 px to total the board's 12 px. */
+.openclaw-section .openclaw-status {
+    font-size: var(--openclaw-font-xs);
+    line-height: 14px;
+    min-height: 0;
+}
+.openclaw-section .openclaw-status:empty {
+    display: none;
+}
+.openclaw-row-group .openclaw-input:disabled {
+    background: var(--openclaw-surface-1);
+}
+.openclaw-collapsible-section {
+    gap: 4px;
+}
+.openclaw-collapsible-section:has(.openclaw-collapsible-header[aria-expanded="false"]) {
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 /* The model row's controls (select or text field, Load Models, and the status) wrap inside the control column; the status
@@ -1729,8 +1771,8 @@
     border: 0;
     border-radius: 999px;
     background: var(--openclaw-face-neutral);
-    box-shadow: var(--openclaw-shadow-neutral);
-    color: var(--openclaw-text-1);
+    box-shadow: var(--openclaw-shadow-help);
+    color: var(--openclaw-text-2);
     cursor: pointer;
     font-family: inherit;
     font-size: var(--openclaw-font-xs);

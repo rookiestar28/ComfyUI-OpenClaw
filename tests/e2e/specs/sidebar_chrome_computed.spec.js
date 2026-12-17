@@ -247,6 +247,49 @@ test.describe('Sidebar chrome, computed styles', () => {
     });
   }
 
+  for (const [width, theme] of [[560, 'dark'], [560, 'light']]) {
+    test(`Settings follows the board 05 type, dots, locked field and collapsed card at ${width}px (${theme})`, async ({ page }) => {
+      await openBoardPage(page, { fixture: 'settings', width, theme });
+      await page.locator('.openclaw-row-group').first().waitFor({ state: 'attached' });
+      await page.locator('.openclaw-collapsible-section').first().waitFor({ state: 'attached' });
+      const data = await page.evaluate(() => {
+        const style = (element, pseudo) => getComputedStyle(element, pseudo || null);
+        const health = [...document.querySelectorAll('.openclaw-section')].find((section) => section.querySelector('h4')?.textContent === 'System Health');
+        const key = health.querySelector('.openclaw-kv-key');
+        const chip = health.querySelector('.openclaw-kv-val.ok, .openclaw-kv-val.error');
+        const label = document.querySelector('.openclaw-form-row .openclaw-label');
+        const locked = document.querySelector('.openclaw-row-group .openclaw-input:disabled');
+        const row = locked ? locked.closest('.openclaw-form-row') : null;
+        const collapsed = [...document.querySelectorAll('.openclaw-collapsible-section')].filter((section) => section.querySelector('.openclaw-collapsible-header[aria-expanded="false"]'));
+        const help = document.querySelector('.openclaw-help-btn');
+        return {
+          keyWeight: style(key).fontWeight,
+          keySize: style(key).fontSize,
+          labelWeight: style(label).fontWeight,
+          chipDot: chip ? { width: style(chip, '::before').width, height: style(chip, '::before').height, gap: style(chip).columnGap } : null,
+          lockedBackground: locked ? style(locked).backgroundColor : null,
+          rowBackground: row ? style(row.parentElement).backgroundColor : null,
+          cardBackground: style(document.querySelector('.openclaw-section')).backgroundColor,
+          collapsedHeights: collapsed.map((section) => section.getBoundingClientRect().height),
+          helpColor: help ? style(help).color : null,
+          primaryText: style(label).color,
+        };
+      });
+      expect(data.keyWeight).toBe('500');
+      expect(data.keySize).toBe('12px');
+      expect(data.labelWeight).toBe('500');
+      if (data.chipDot) expect(data.chipDot).toEqual({ width: '6px', height: '6px', gap: '5px' });
+      // The locked field is one step below the row group it sits in (the group is surface 2, the field surface 1).
+      if (data.lockedBackground) {
+        expect(data.lockedBackground).toBe(data.cardBackground);
+        expect(data.lockedBackground).not.toBe(data.rowBackground);
+      }
+      expect(data.collapsedHeights.length).toBeGreaterThan(0);
+      for (const height of data.collapsedHeights) expect(height).toBeCloseTo(44, 0);
+      if (data.helpColor) expect(data.helpColor).not.toBe(data.primaryText);
+    });
+  }
+
   for (const [width, theme] of [[373, 'dark'], [560, 'dark'], [560, 'light'], [600, 'dark']]) {
     test(`Settings reads as grouped lists at ${width}px (${theme}): aligned control column, equal pairs, closed disclosures`, async ({ page }) => {
       await openBoardPage(page, { fixture: 'settings', width, theme });

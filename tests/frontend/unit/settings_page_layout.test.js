@@ -218,10 +218,10 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(head.get("gap")).toBe("8px");
         });
 
-        it("the row label reads in the primary ink at weight 600", () => {
+        it("the row label reads in the primary ink at weight 500 (board 05 row: 12/16/500)", () => {
             const label = declarationsOf(rules, `.${prefix}-form-row .${prefix}-label`);
             expect(label.get("color")).toBe(token("text-1"));
-            expect(label.get("font-weight")).toBe("600");
+            expect(label.get("font-weight")).toBe("500");
         });
 
         it("a read-only row is 44 px with a primary key and a secondary value at the right", () => {
@@ -232,7 +232,7 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(row.get("box-sizing")).toBe("border-box");
             const key = declarationsOf(rules, `.${prefix}-row-group .${prefix}-kv-key`);
             expect(key.get("color")).toBe(token("text-1"));
-            expect(key.get("font-weight")).toBe("600");
+            expect(key.get("font-weight")).toBe("500");
             expect(declarationsOf(rules, `.${prefix}-row-group .${prefix}-kv-val`).get("color")).toBe(token("text-2"));
         });
 
@@ -268,8 +268,63 @@ for (const { name, prefix, rules } of SHEETS) {
             expect(danger.get("justify-self")).toBe("end");
         });
 
+        it("a read-only row is set in 12/16 like every other row, and its numbers use tabular figures", () => {
+            const row = declarationsOf(rules, `.${prefix}-row-group > .${prefix}-kv-row`);
+            expect(row.get("font-size")).toBe(token("font-sm"));
+            expect(row.get("line-height")).toBe("16px");
+            expect(declarationsOf(rules, `.${prefix}-row-group .${prefix}-kv-val`).get("font-variant-numeric")).toBe("tabular-nums");
+        });
+
+        it("a state chip carries the 6 px status dot with a 5 px gap, as the Jobs and Approvals chips do", () => {
+            for (const state of ["ok", "error"]) {
+                expect(declarationsOf(rules, `.${prefix}-row-group .${prefix}-kv-val.${state}`).get("gap"), state).toBe("5px");
+                const dot = declarationsOf(rules, `.${prefix}-row-group .${prefix}-kv-val.${state}::before`);
+                expect(dot.get("content"), state).toBe('""');
+                expect(dot.get("width"), state).toBe("6px");
+                expect(dot.get("height"), state).toBe("6px");
+                expect(dot.get("border-radius"), state).toBe("3px");
+                expect(dot.get("background"), state).toBe("currentColor");
+            }
+        });
+
+        it("a message inside a section is 11/14 small text and takes no line while it is empty", () => {
+            const status = declarationsOf(rules, `.${prefix}-section .${prefix}-status`);
+            expect(status.get("font-size")).toBe(token("font-xs"));
+            expect(status.get("line-height")).toBe("14px");
+            expect(status.get("min-height")).toBe("0");
+            expect(declarationsOf(rules, `.${prefix}-section .${prefix}-status:empty`).get("display")).toBe("none");
+        });
+
+        it("an env-locked field is one step below its parent: surface 1 on a row, the canvas on a card", () => {
+            expect(declarationsOf(rules, `.${prefix}-input:disabled, .${prefix}-textarea:disabled`).get("background")).toBe(token("canvas"));
+            expect(declarationsOf(rules, `.${prefix}-row-group .${prefix}-input:disabled`).get("background")).toBe(token("surface-1"));
+        });
+
+        it("the help button reads in the secondary ink on a face without the 2/4 drop shadow", () => {
+            const help = declarationsOf(rules, `.${prefix}-help-btn`);
+            expect(help.get("color")).toBe(token("text-2"));
+            expect(help.get("box-shadow")).toBe(token("shadow-help"));
+        });
+
+        it("a collapsed disclosure card is only its header row; an expanded one keeps the 12 px board gap under the 8 px content margin", () => {
+            const collapsed = declarationsOf(rules, `.${prefix}-collapsible-section:has(.${prefix}-collapsible-header[aria-expanded="false"])`);
+            expect(collapsed.get("padding-top")).toBe("0");
+            expect(collapsed.get("padding-bottom")).toBe("0");
+            expect(declarationsOf(rules, `.${prefix}-collapsible-section`).get("gap")).toBe("4px");
+        });
+
         it("the disclosure's description sits inside the content with its own spacing", () => {
             expect(declarationsOf(rules, `.${prefix}-collapsible-content > .${prefix}-note`).get("margin")).toBe("0 0 12px");
+        });
+    });
+}
+
+for (const { name, prefix } of SHEETS) {
+    describe(`the help button shadow token (${name} sheet)`, () => {
+        it("is defined for the dark and the light theme", () => {
+            const sheet = readRepoFile(name === "core" ? "web/styles/openclaw_core.css" : "web/styles/openclaw_legacy_aliases.css");
+            const definitions = sheet.match(new RegExp(`--${prefix}-shadow-help:`, "g")) || [];
+            expect(definitions).toHaveLength(2);
         });
     });
 }
