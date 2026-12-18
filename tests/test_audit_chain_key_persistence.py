@@ -502,10 +502,26 @@ class TestVerifierSurfacesKeyState(ChainKeyStateCase):
             with self.subTest(code=code):
                 self.new_scope()
                 result = self.degraded_chain_result(code)
-                text = json.dumps(result.to_dict())
+                data = result.to_dict()
+                full_text = json.dumps(data)
+                # GUARD: json.dumps escapes every backslash, so a raw search for a Windows path never
+                # matches and the check passes without checking anything. Search the raw and the escaped
+                # form, and prove with a positive control that the escaped form is findable in this text.
+                # files_checked legitimately names the audit log, which lives in the key directory, so
+                # it is checked on its own and left out of the scan by name.
+                self.assertEqual(data["files_checked"], [self.log_path])
+                self.assertIn(json.dumps(self.log_path)[1:-1], full_text)
+                scanned_text = json.dumps(
+                    {
+                        name: value
+                        for name, value in data.items()
+                        if name != "files_checked"
+                    }
+                )
                 for forbidden in (SENTINEL, self.key_path, self.directory):
-                    self.assertNotIn(forbidden, text)
-                self.assertNotIn(audit_module._AUDIT_CHAIN_KEY.hex(), text)
+                    for form in (forbidden, json.dumps(forbidden)[1:-1]):
+                        self.assertNotIn(form, scanned_text)
+                self.assertNotIn(audit_module._AUDIT_CHAIN_KEY.hex(), full_text)
 
     def test_restart_with_a_broken_key_file_reports_the_state_and_the_mismatch(self):
         self.write_chain(2)
