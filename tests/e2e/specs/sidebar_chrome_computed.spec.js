@@ -10,7 +10,15 @@ import { NAV_TOKENS, gradientStops } from '../../frontend/unit/support/sidebar_n
 
 const WIDTHS = [340, 373, 560, 600, 800];
 // The widest key needs about 125 px (measured), so the narrow widths hold two columns and the wide ones four.
-const EXPECTED_COLUMNS = { 340: 2, 373: 2, 560: 4, 600: 4, 800: 4 };
+// GUARD: 560 px is the one width where the platform's UI font decides the count. The page uses system-ui, so the widest
+// label (Model Manager) is 87 px on Windows (key 125 px) and 92 px on the ubuntu-latest runner (key 130 px). The track is
+// 528 px wide at 560 px on Windows (520 px inside its padding), and four columns need a key of at most 127 px, so Windows
+// holds 4 and ubuntu-latest holds 3 (the 92 px label comes from the hosted run log). Do not set a single number for
+// every platform: the claim table below is the measured count per platform, and the oracle assertions in the test stay
+// the independent check on both. Add a platform here only with the widest key measured on it. The other widths are not
+// font-sensitive and keep one value.
+const COLUMNS_AT_560 = { linux: 3 }[process.platform] ?? 4;
+const EXPECTED_COLUMNS = { 340: 2, 373: 2, 560: COLUMNS_AT_560, 600: 4, 800: 4 };
 const THEMES = ['dark', 'light'];
 
 // Independent oracle for the adaptive grid: key width = side padding 8 + icon 16 + gap 6 + label + side padding 8.
@@ -107,7 +115,7 @@ test.describe('Sidebar chrome, computed styles', () => {
       expect(track.count).toBe(12);
       const expected = expectedColumns({ trackClientWidth: track.clientWidth, trackPadding: 4, labelWidth: track.widestLabel, count: track.count });
       expect(Number(track.columnsProperty), 'the controller writes the oracle column count').toBe(expected);
-      expect(expected, `the narrow claim: ${width}px holds ${EXPECTED_COLUMNS[width]} columns`).toBe(EXPECTED_COLUMNS[width]);
+      expect(expected, `the narrow claim: ${width}px holds ${EXPECTED_COLUMNS[width]} columns (widest key ${track.widestLabel + 38}px on ${process.platform})`).toBe(EXPECTED_COLUMNS[width]);
       expect(track.templateColumns, 'the grid really uses that many columns').toBe(expected);
       for (const key of track.keys) {
         expect(key.height).toBeCloseTo(44, 0);
