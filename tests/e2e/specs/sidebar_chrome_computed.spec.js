@@ -678,8 +678,10 @@ test.describe('Sidebar chrome, computed styles', () => {
       document.querySelector('#refiner-loading').style.display = 'block';
       const ring = document.querySelector('#refiner-loading .openclaw-progress-ring');
       const style = getComputedStyle(ring);
-      const box = ring.getBoundingClientRect();
-      return { width: box.width, height: box.height, stroke: style.borderTopWidth, margin: style.marginTop };
+      // GUARD: the ring spins, and getBoundingClientRect() of a rotating square is its rotated bounding box (about 18.7 px at
+      // 6 degrees), so that read is 17 px only before the first frame and fails on a slow runner. offsetWidth and offsetHeight
+      // are the layout box, which a transform does not change. Do not go back to getBoundingClientRect() for the ring size.
+      return { width: ring.offsetWidth, height: ring.offsetHeight, stroke: style.borderTopWidth, margin: style.marginTop };
     });
     expect(data.width).toBeCloseTo(17, 0);
     expect(data.height).toBeCloseTo(17, 0);
@@ -827,7 +829,7 @@ test.describe('Sidebar chrome, computed styles', () => {
       return {
         block: { radius: blockStyle.borderTopLeftRadius, padding: blockStyle.paddingTop, background: blockStyle.backgroundColor, rect: rect(block) },
         card: { background: getComputedStyle(card).backgroundColor, right: cardRight },
-        ring: { width: rect(ring).width, height: rect(ring).height, animation: ringStyle.animationName, arc: ringStyle.borderTopColor, track: ringStyle.borderRightColor },
+        ring: { width: ring.offsetWidth, height: ring.offsetHeight, animation: ringStyle.animationName, arc: ringStyle.borderTopColor, track: ringStyle.borderRightColor },
         chip: { right: rect(chip).right, height: rect(chip).height, text: chip.textContent },
         cancel: { right: rect(cancel).right, width: rect(cancel).width, blockWidth: rect(block).width },
         run: { right: rect(run).right, face: getComputedStyle(run).backgroundImage, disabled: run.disabled },
@@ -1515,7 +1517,7 @@ test.describe('Sidebar chrome, computed styles', () => {
         return {
           block: { background: blockStyle.backgroundColor, radius: blockStyle.borderTopLeftRadius, padding: blockStyle.paddingTop, rect: rect(block), contentRight: rect(block).right - parseFloat(blockStyle.paddingRight) },
           order: [rect(ring).top, rect(label).top, rect(preview).top, rect(cancel).top, rect(run).top],
-          ring: [rect(ring).width, rect(ring).height],
+          ring: [ring.offsetWidth, ring.offsetHeight],
           chip: { text: chip.textContent, height: rect(chip).height, right: rect(chip).right },
           stage: block.querySelector('#planner-stage').textContent,
           preview: { height: rect(preview).height, resize: style(preview).resize, family: style(preview).fontFamily },

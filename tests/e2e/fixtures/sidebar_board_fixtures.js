@@ -398,6 +398,24 @@ export async function buildParameterLabPlan(page) {
   }
   await page.locator('#lab-generate').click();
   await page.locator('#lab-run-all').waitFor({ state: 'visible' });
+  await settleTransitions(page);
+}
+
+/**
+ * Waits until the page's running CSS transitions have finished, so that a style read right after a click sees the end state.
+ * GUARD: the action keys, rings and faces change through transitions; a computed-style read taken while one is running returns
+ * an intermediate colour or a ring that has not left the previous key, and fails only on a slow runner. Two frames first, so a
+ * transition that starts on the next style recalculation is already registered. Only CSSTransition objects are awaited: an
+ * infinite animation, such as the running spinner, never finishes and must not be waited for.
+ */
+export async function settleTransitions(page) {
+  await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    await frame();
+    await frame();
+    const running = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await Promise.all(running.map((animation) => animation.finished.catch(() => null)));
+  });
 }
 
 // A 24x24 synthetic gradient PNG for the Refiner "Source Image" preview thumbnail (generated, no real content).
