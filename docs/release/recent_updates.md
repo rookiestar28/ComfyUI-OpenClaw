@@ -5,11 +5,35 @@ The README now keeps only the most recent 3-5 update summaries and links here fo
 
 Newest entries appear first.
 
-Current release notes: [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5).
-Previous: [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
+Current release notes: [v1.4.0](v1.4.0.md).
+Previous: [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5), [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
 
 These entries describe behavior at the time of each update. For current runtime requirements
 and host qualification, use the [compatibility matrix](compatibility_matrix.md).
+
+<details>
+
+<summary><strong>Sidebar redesigned, pages repaired and input handling hardened in v1.4.0</strong></summary>
+
+- The sidebar has a new look in light and dark themes: the title bar and tab keys sit in one
+  floating capsule, the Alerts panel is a popover that no longer pushes the page down, and
+  every page follows one card-and-list layout. Glass surfaces turn solid under reduced
+  transparency or forced colors. The legacy-host floating panel gained a caption bar and an
+  accessible close button.
+- Pages that did not show their data now do: Explorer Snapshots, the Explorer inventory rows,
+  the Library Packs filter, the filter highlight in Library and Approvals, and the admin
+  console's recent errors box, which now tells error lines, no error lines and an unreadable
+  log apart. Approval ids are escaped in the list buttons, and Parameter Lab queues runs again
+  on frontends that moved the queue busy flag.
+- Server and client errors answer with stable codes instead of exception text, request tokens
+  are compared as bytes, the scheduler fails closed to delegation on a public deployment, an
+  unusable audit chain key is reported instead of silently dropping events, and ids, pack
+  manifest paths and media extensions must be plain names inside their directories.
+- The test-only Vite and `ws` dependencies moved past their advisories. The pinned host
+  subjects are ComfyUI `0.48.0` with bundled frontend `1.61.17` and standalone frontend
+  `1.62.2`, source-reviewed with real-host validation pending.
+
+</details>
 
 <details>
 
