@@ -228,7 +228,7 @@ This document tracks current reference anchors and separately records source, re
   the complete host panel contract, leaves ancestor sizing to the host, and preserves splitter
   changes across tab switches. Native layouts wrap model controls at narrow widths; the legacy
   width fallback applies only to older panel hosts.
-- **Node runtime policy**: the locked OpenClaw Vite/Vitest harness requires `^20.19.0 || ^22.12.0 || >=24.0.0`. A dependency-free shared guard reads package.json and checks preflight, Windows/Linux full scripts, pre-push and direct npm test entries before dependency/bootstrap/browser work. Select a stable Node 24 runtime when remediation is needed. The reviewed host frontend development workspace declares `node >=26.8.2 <27`, a separate contract; OpenClaw does not build the host frontend workspace. CI uses the compatible Node 20 line. See `tests/TEST_SOP.md` and `tests/E2E_TESTING_SOP.md` for the project procedure.
+- **Node runtime policy**: the locked OpenClaw Vite/Vitest/jsdom harness requires `^20.19.0 || ^22.13.0 || >=24.0.0`. A dependency-free shared guard reads package.json and checks preflight, Windows/Linux full scripts, pre-push and direct npm test entries before dependency/bootstrap/browser work. Select a stable Node 24 runtime when remediation is needed. The reviewed host frontend development workspace declares `node >=26.8.2 <27`, a separate contract; OpenClaw does not build the host frontend workspace. CI uses the compatible Node 20 line. See `tests/TEST_SOP.md` and `tests/E2E_TESTING_SOP.md` for the project procedure.
 
 ## Operating Systems
 

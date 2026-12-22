@@ -40,7 +40,7 @@ export function isSupportedNodeVersion(version, policy = readNodePolicy()) {
   const branches = parsePolicy(policy);
   const parsed = parseVersion(version);
   if (!parsed) return false;
-  // IMPORTANT: the locked Vite/Vitest intersection excludes older minors and
+  // IMPORTANT: the locked Vite/Vitest/jsdom intersection excludes older minors and
   // entire major lines. A major-only floor silently accepts incompatible tools.
   return branches.some(({ operator, minimum }) => compare(parsed, minimum) >= 0 &&
     (operator === '>=' || parsed[0] === minimum[0]));

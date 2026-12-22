@@ -12,7 +12,7 @@ from scripts import preflight_check
 
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = ROOT / "scripts" / "check-node-runtime.mjs"
-POLICY = "^20.19.0 || ^22.12.0 || >=24.0.0"
+POLICY = "^20.19.0 || ^22.13.0 || >=24.0.0"
 BOUNDARIES = {
     "18.20.8": False,
     "20.18.0": False,
@@ -20,7 +20,8 @@ BOUNDARIES = {
     "20.20.1": True,
     "21.7.0": False,
     "22.11.0": False,
-    "22.12.0": True,
+    "22.12.0": False,
+    "22.13.0": True,
     "23.9.0": False,
     "24.13.1": True,
     "25.0.0": True,
@@ -49,6 +50,11 @@ class NodeRuntimePolicyTests(unittest.TestCase):
         lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
         self.assertEqual(package["engines"]["node"], POLICY)
         self.assertEqual(lock["packages"][""]["engines"]["node"], POLICY)
+        # IMPORTANT: jsdom, not Vite or Vitest, sets the Node 22 floor. Lowering the policy
+        # to the Vite floor (22.12.0) would promise a runtime that jsdom does not support.
+        self.assertEqual(
+            lock["packages"]["node_modules/jsdom"]["engines"]["node"], POLICY
+        )
 
     def test_shared_guard_enforces_boundaries_and_rejects_unknown_policy(self):
         for version, supported in BOUNDARIES.items():

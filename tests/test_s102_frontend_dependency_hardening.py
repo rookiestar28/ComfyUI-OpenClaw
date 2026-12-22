@@ -25,6 +25,8 @@ PLAYWRIGHT_UBUNTU_2604_FLOOR = (1, 61, 0)
 WS_PATCHED_FLOOR = (8, 23, 0)
 # First `vite` release that is not affected by GHSA-p4f5-76q4-ffq7 (>= 8.3.0 < 8.3.7).
 VITE_PATCHED_FLOOR = (8, 3, 7)
+# First `parse5` release that is not affected by GHSA-wp8c-jm64-5g84 (>= 7.0.0 < 8.1.1).
+PARSE5_PATCHED_FLOOR = (8, 1, 1)
 
 
 def _version_tuple(value: str) -> tuple[int, int, int]:
@@ -76,7 +78,9 @@ class TestFrontendDependencyHardening(unittest.TestCase):
             for name in self.package.get(section, {})
         }
         self.assertTrue(
-            {"ws", "postcss", "nanoid", "source-map-js"}.isdisjoint(root_dependencies)
+            {"ws", "postcss", "nanoid", "source-map-js", "parse5"}.isdisjoint(
+                root_dependencies
+            )
         )
         self.assertEqual(self.lock["lockfileVersion"], 3)
 
@@ -86,12 +90,11 @@ class TestFrontendDependencyHardening(unittest.TestCase):
             for path, package in self.lock["packages"].items()
             if path.endswith("node_modules/ws")
         ]
-        self.assertTrue(versions, "expected the jsdom WebSocket dependency")
         # IMPORTANT: ws below 8.23.0 answers pings without a bound and can be driven out of
-        # memory (high-severity advisory). The package is only a transitive test-toolchain
-        # dependency, so the manifest never names it and the full-tree audit gate is the only
-        # other check. Keep this floor on every locked copy, otherwise a lock re-resolution
-        # or a nested copy can quietly return to the vulnerable range.
+        # memory (high-severity advisory). jsdom 28 and later use undici instead, so the lock
+        # may hold no copy at all; that is safe and must not fail here. Keep the floor for
+        # every copy that is locked, otherwise a jsdom downgrade or another package can
+        # quietly bring the vulnerable range back.
         for version in versions:
             with self.subTest(version=version):
                 self.assertGreaterEqual(_version_tuple(version), WS_PATCHED_FLOOR)
@@ -118,6 +121,32 @@ class TestFrontendDependencyHardening(unittest.TestCase):
             for name in self.package.get(section, {})
         }
         self.assertNotIn("vite", root_dependencies)
+
+    def test_lock_resolves_patched_parse5_dependency(self):
+        versions = [
+            package["version"]
+            for path, package in self.lock["packages"].items()
+            if path.endswith("node_modules/parse5")
+        ]
+        self.assertTrue(versions, "expected the jsdom HTML parser dependency")
+        # IMPORTANT: parse5 7.0.0 - 8.1.0 throws an uncaught RangeError on two consecutive
+        # low surrogates (high-severity advisory). jsdom 29 accepts `^8.0.1`, so the
+        # vulnerable 8.0.1 - 8.1.0 releases stay inside its range, and jsdom 26 needs the
+        # unpatched 7.x line. Keep this floor on every locked copy, otherwise a lock
+        # re-resolution or a jsdom downgrade returns to the vulnerable range and every
+        # acceptance gate stops at the audit stage again.
+        for version in versions:
+            with self.subTest(version=version):
+                self.assertGreaterEqual(_version_tuple(version), PARSE5_PATCHED_FLOOR)
+
+    def test_manifest_floor_keeps_jsdom_past_the_inline_style_defects(self):
+        # IMPORTANT: jsdom 27 and 28 carry inline-style defects. They drop `!important` on
+        # min-width (27) and the whole cssText when it holds `border: 1px solid var(--x)`
+        # (27 and 28), which breaks unit tests or silently empties checks of written styles.
+        # Lowering this floor to them can leave such checks green without testing anything.
+        self.assertGreaterEqual(
+            _range_floor(self.package["devDependencies"]["jsdom"]), (29, 1, 1)
+        )
 
     def test_lock_resolves_patched_source_map_dependencies(self):
         versions = [

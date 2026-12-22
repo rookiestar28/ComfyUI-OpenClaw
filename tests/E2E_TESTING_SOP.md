@@ -32,7 +32,7 @@ Boundary:
 
 ## 1. Requirements
 
-- Node.js matching `^20.19.0 || ^22.12.0 || >=24.0.0` (from package.json)
+- Node.js matching `^20.19.0 || ^22.13.0 || >=24.0.0` (from package.json)
 - npm 9+
 - Python 3.10+ from the project-local environment (the repository floor also applies to the Playwright web server: `python scripts/e2e_static_server.py 3000`)
 - Playwright browsers installed (`npx playwright install chromium`)
@@ -153,7 +153,7 @@ When adding or reviewing E2E coverage, prefer assertions that prove final user-v
 
 ### Requirements
 
-- Node.js matching `^20.19.0 || ^22.12.0 || >=24.0.0` (from package.json)
+- Node.js matching `^20.19.0 || ^22.13.0 || >=24.0.0` (from package.json)
 - npm 9+ when the repo uses npm
 - Python command available (`python` or a local shim to `python3`) when the harness serves files through Python
 - Playwright Chromium installed with `npx playwright install chromium` when Playwright is used

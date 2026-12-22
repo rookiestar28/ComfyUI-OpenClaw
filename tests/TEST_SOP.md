@@ -75,7 +75,7 @@ Required guardrails:
 ## Prerequisites
 
 - Python 3.10+ package floor (the current local Windows acceptance baseline uses 3.13)
-- Node.js matching `^20.19.0 || ^22.12.0 || >=24.0.0` (CI uses the compatible Node 20 line)
+- Node.js matching `^20.19.0 || ^22.13.0 || >=24.0.0` (CI uses the compatible Node 20 line)
 - `pre-commit` installed: `python -m pip install pre-commit`
 - Backend test deps available in the same interpreter (`numpy`, `pillow`, `aiohttp`)
 - Frontend deps installed: `npm ci`
@@ -95,7 +95,7 @@ Required guardrails:
   - In GitHub Actions, `actions/setup-python` is bootstrap authority only. Every install,
     check, and test after it must resolve through repository-local `.venv`.
   - If tests fail due to missing deps in CI parity, rerun in the project venv used by scripts and record that in the implementation record.
-- **Node must satisfy package.json engines.node (`^20.19.0 || ^22.12.0 || >=24.0.0`)** before E2E:
+- **Node must satisfy package.json engines.node (`^20.19.0 || ^22.13.0 || >=24.0.0`)** before E2E:
   - Verify: `node -v`
   - If mismatch in WSL, select a stable Node 24 runtime using the path below.
 
@@ -485,7 +485,7 @@ OPENCLAW_STATE_DIR="$(pwd)/.tmp/test-state/manual/backend-e2e-real" python scrip
 1) Frontend E2E (Playwright; CI enforces)
 
 ```bash
-# Ensure you are using Node.js matching `^20.19.0 || ^22.12.0 || >=24.0.0` (CI uses the compatible Node 20 line).
+# Ensure you are using Node.js matching `^20.19.0 || ^22.13.0 || >=24.0.0` (CI uses the compatible Node 20 line).
 node -v
 node scripts/check-node-runtime.mjs
 
@@ -941,7 +941,7 @@ If all touched files are documentation/planning text only and no code, tests, sc
 - Keep the Python interpreter consistent across all commands.
 - Require a project-local virtual environment: `.venv` on Windows/native Linux/Hosted CI and `.venv-wsl` on WSL when the repo supports dual-OS validation.
 - Do not mix global and venv-installed `pre-commit` accidentally.
-- Node.js must satisfy `^20.19.0 || ^22.12.0 || >=24.0.0` before frontend/E2E tests.
+- Node.js must satisfy `^20.19.0 || ^22.13.0 || >=24.0.0` before frontend/E2E tests.
 - On Windows, prefer repo-local `PRE_COMMIT_HOME` to avoid cache lock issues.
 - On WSL, if `python` is missing but `python3` exists, create a local shim before running Playwright or harness commands.
 - If pre-commit modifies files, review/stage/commit those changes and rerun hooks until clean.

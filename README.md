@@ -861,7 +861,7 @@ runtime package without them.
 
 Quick entry points:
 
-- frontend development/test runtime: Node.js `^20.19.0 || ^22.12.0 || >=24.0.0`
+- frontend development/test runtime: Node.js `^20.19.0 || ^22.13.0 || >=24.0.0`
   (Node.js 24 recommended); this tooling requirement does not apply to using the installed nodes
 - full acceptance workflow: [tests/TEST_SOP.md](tests/TEST_SOP.md)
 - E2E-specific procedure: [tests/E2E_TESTING_SOP.md](tests/E2E_TESTING_SOP.md)

@@ -2,11 +2,11 @@
   "name": "comfyui-openclaw",
   "private": true,
   "engines": {
-    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "jsdom": "^26.0.0",
+    "jsdom": "^29.1.1",
     "vitest": "^4.1.12"
   },
   "scripts": {
