@@ -2396,6 +2396,10 @@ test.describe('Sidebar chrome, computed styles', () => {
         test(`Model Manager tasks at ${width}px (${theme}): text state lines, a lone action at the right and the installation blocks`, async ({ page }) => {
           await openBoardPage(page, { fixture: 'model-manager-tasks', width, theme });
           await expect(page.locator('#mm-tasks .openclaw-mm-item')).toHaveCount(3);
+          // IMPORTANT: the tab loads search, tasks and installations one after another. The read below takes
+          // all lists in one pass and does not retry, so wait for the last list as well; waiting only for
+          // the tasks reads an empty installations list at random on a slow runner.
+          await expect(page.locator('#mm-installations .openclaw-mm-item')).toHaveCount(2);
           const data = await page.evaluate(() => {
             const rect = (element) => {
               const box = element.getBoundingClientRect();

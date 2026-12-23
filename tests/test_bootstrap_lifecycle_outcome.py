@@ -28,6 +28,9 @@ from services.startup_lifecycle import (
 )
 
 
+# IMPORTANT: a snapshot carries elapsed milliseconds, so two snapshots are equal only when
+# the clock stands still. Every test that compares two snapshots must inject this clock;
+# with the default real clock it fails at random when a millisecond passes in between.
 class _Clock:
     def __init__(self, value: float = 10.0):
         self.value = value
@@ -264,7 +267,7 @@ class TestStartupWarmupProjection(unittest.TestCase):
         self.assertEqual(outcome.warmups[0].state, WarmupState.TIMED_OUT)
 
     def test_warmup_projection_has_a_non_mutating_cardinality_bound(self):
-        lifecycle = StartupLifecycle()
+        lifecycle = StartupLifecycle(monotonic_fn=_Clock())
         lifecycle.mark_required_initialization_started()
         lifecycle.mark_route_registration_started()
         lifecycle.mark_ready()
