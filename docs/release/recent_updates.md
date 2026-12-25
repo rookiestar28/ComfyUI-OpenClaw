@@ -5,11 +5,25 @@ The README now keeps only the most recent 3-5 update summaries and links here fo
 
 Newest entries appear first.
 
-Current release notes: [v1.4.0](v1.4.0.md).
-Previous: [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5), [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
+Current release notes: [v1.4.1](v1.4.1.md).
+Previous: [v1.4.0](v1.4.0.md), [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5), [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
 
 These entries describe behavior at the time of each update. For current runtime requirements
 and host qualification, use the [compatibility matrix](compatibility_matrix.md).
+
+<details>
+
+<summary><strong>Parameter Lab history follows the state directory in v1.4.1</strong></summary>
+
+- Parameter Lab now saves experiments in the configured state directory. Before, it ignored
+  `OPENCLAW_STATE_DIR` and the documented default, and always wrote to `openclaw_state` in the
+  directory ComfyUI was started from, without a message. In a container that keeps only the
+  state directory, the history was lost with the container.
+- Old experiments are not moved or deleted. OpenClaw logs one warning that names the old and
+  the new folder; the [troubleshooting guide](../troubleshooting.md#parameter-lab-history-is-empty-after-an-update)
+  explains how to move the files.
+
+</details>
 
 <details>
 

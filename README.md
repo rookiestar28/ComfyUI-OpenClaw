@@ -91,6 +91,20 @@ Deployment profiles and hardening references:
 
 <details>
 
+<summary><strong>Parameter Lab history follows the state directory in v1.4.1</strong></summary>
+
+- Parameter Lab now saves experiments in the configured state directory. Before, it ignored
+  `OPENCLAW_STATE_DIR` and the documented default, and always wrote to `openclaw_state` in the
+  directory ComfyUI was started from, without a message. In a container that keeps only the
+  state directory, the history was lost with the container.
+- Old experiments are not moved or deleted. OpenClaw logs one warning that names the old and
+  the new folder; the [troubleshooting guide](docs/troubleshooting.md#parameter-lab-history-is-empty-after-an-update)
+  explains how to move the files.
+
+</details>
+
+<details>
+
 <summary><strong>Sidebar redesigned, pages repaired and input handling hardened in v1.4.0</strong></summary>
 
 - The sidebar has a new look in light and dark themes: the title bar and tab keys sit in one
