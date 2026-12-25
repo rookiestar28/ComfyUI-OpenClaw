@@ -74,6 +74,21 @@ active when you run, replay or queue the plan, Parameter Lab stops before changi
 and shows "The workflow changed." Switch back to the original workflow, or rebuild the plan
 from the workflow that is open now.
 
+## Parameter Lab history is empty after an update
+
+Up to v1.4.0, Parameter Lab ignored `OPENCLAW_STATE_DIR` and always saved experiments to
+`openclaw_state/experiments` in the directory ComfyUI was started from. Later versions save them
+to `experiments/` in the [state directory](../README.md#state-directory--logs), like all other
+OpenClaw data.
+
+OpenClaw does not move or delete the old files. When it finds some, it logs one warning with both
+folders the first time Parameter Lab is used. To see the old experiments again:
+
+1. Stop ComfyUI.
+2. Move the `exp_*.json` and `cmp_*.json` files from the old folder to the new one.
+3. Start ComfyUI. The history keeps the 20 newest experiments, so older ones are removed the next
+   time an experiment is saved.
+
 ## Operator Doctor
 
 Run the built-in diagnostic tool to verify environment readiness (libraries, permissions, contract files):

@@ -40,6 +40,7 @@ if __package__ and "." in __package__:
     )
     from ..services.paths import InvalidStorageIdError, storage_file_path
     from ..services.safe_io import safe_write_text
+    from ..services.state_dir import get_state_dir
 else:  # pragma: no cover (test-only import mode)
     from services import parameter_lab_policy as _parameter_lab_policy
     from services.parameter_lab_policy import (
@@ -51,6 +52,7 @@ else:  # pragma: no cover (test-only import mode)
     )
     from services.paths import InvalidStorageIdError, storage_file_path
     from services.safe_io import safe_write_text
+    from services.state_dir import get_state_dir
 
 PARAMETER_LAB_POLICY_VERSION = _parameter_lab_policy.PARAMETER_LAB_POLICY_VERSION
 PARAMETER_LAB_POLICY = _parameter_lab_policy.PARAMETER_LAB_POLICY
@@ -370,16 +372,31 @@ _planner = SweepPlanner()
 _store: Optional[ExperimentStore] = None
 
 
+def _report_old_experiments(store: ExperimentStore) -> None:
+    """Name the folder in the working directory that earlier versions always wrote to."""
+    old_dir = Path("openclaw_state", "experiments").resolve()
+    new_dir = store.store_dir.resolve()
+    if old_dir == new_dir:
+        return
+    count = sum(1 for path in old_dir.glob("*.json") if store._is_experiment_file(path))
+    if count:
+        logger.warning(
+            "%d Parameter Lab experiment(s) from an earlier version are in %s and are not "
+            "listed. Move the files to %s to see them in the history.",
+            count,
+            old_dir,
+            new_dir,
+        )
+
+
 def get_store() -> ExperimentStore:
     global _store
     if _store is None:
-        try:
-            from ..config import OPENCLAW_STATE_DIR
-
-            state_dir = Path(OPENCLAW_STATE_DIR)
-        except ImportError:
-            state_dir = Path("./openclaw_state")
-        _store = ExperimentStore(state_dir)
+        # IMPORTANT: take the location from get_state_dir(), imported at module level. A guarded
+        # import with a relative fallback stood here; the imported name did not exist, so the
+        # configured state directory was ignored without any message.
+        _store = ExperimentStore(Path(get_state_dir()))
+        _report_old_experiments(_store)
     return _store
 
 

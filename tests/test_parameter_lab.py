@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ except Exception:  # pragma: no cover
         return fn
 
 
+from services import parameter_lab as lab  # noqa: E402
 from services.parameter_lab import (  # noqa: E402
     MAX_COMPARE_ITEMS,
     MAX_SWEEP_COMBINATIONS,
@@ -125,6 +127,93 @@ class TestComparePlanner(unittest.TestCase):
                 widget_name="ckpt_name",
             )
         self.assertIn("scalar values", str(ctx.exception))
+
+
+class TestExperimentStoreLocation(unittest.TestCase):
+    """The real get_store(), started from a working directory that is not the state directory."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        self.state = root / "state"
+        self.work = root / "work"
+        self.work.mkdir()
+        self.old = self.work / "openclaw_state" / "experiments"
+
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.work)
+        env = patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("OPENCLAW_STATE_DIR", None)
+        os.environ.pop("MOLTBOT_STATE_DIR", None)
+        store = patch.object(lab, "_store", None)
+        store.start()
+        self.addCleanup(store.stop)
+
+    def _save_plan(self):
+        plan = SweepPlanner().generate(
+            workflow='{"nodes":[]}',
+            params=[{"node_id": 1, "widget_name": "steps", "values": [10]}],
+        )
+        lab.get_store().save_plan(plan)
+        return f"{plan.experiment_id}.json"
+
+    def _assert_saved_only_in(self, state_dir):
+        name = self._save_plan()
+        self.assertTrue((state_dir / "experiments" / name).is_file())
+        self.assertEqual(list(self.work.iterdir()), [])
+
+    def test_configured_state_directory_is_used(self):
+        os.environ["OPENCLAW_STATE_DIR"] = str(self.state)
+        self._assert_saved_only_in(self.state)
+
+    def test_legacy_variable_is_used(self):
+        os.environ["MOLTBOT_STATE_DIR"] = str(self.state)
+        self._assert_saved_only_in(self.state)
+
+    def test_platform_directory_is_the_default(self):
+        with patch(
+            "services.state_dir._get_user_data_dir",
+            side_effect=lambda subdir=None: str(self.state / (subdir or "")),
+        ):
+            self._assert_saved_only_in(self.state / "comfyui-openclaw")
+
+    def test_old_experiments_are_reported_and_left_alone(self):
+        self.old.mkdir(parents=True)
+        for name in ("exp_0000000a.json", "cmp_0000000b.json", "notes.json"):
+            (self.old / name).write_text(f'{{"file": "{name}"}}', encoding="utf-8")
+        before = {path.name: path.read_bytes() for path in self.old.iterdir()}
+        os.environ["OPENCLAW_STATE_DIR"] = str(self.state)
+
+        with self.assertLogs(lab.logger, level="WARNING") as logs:
+            store = lab.get_store()
+            self.assertIs(lab.get_store(), store)
+
+        self.assertEqual(len(logs.records), 1)
+        message = logs.records[0].getMessage()
+        self.assertIn("2 Parameter Lab experiment(s)", message)
+        self.assertIn(str(self.old), message)
+        self.assertIn(str(self.state / "experiments"), message)
+        self.assertEqual(store.list_experiments(), [])
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in self.old.iterdir()}, before
+        )
+
+    def test_old_directory_can_stay_the_state_directory(self):
+        self.old.mkdir(parents=True)
+        (self.old / "exp_0000000a.json").write_text(
+            '{"experiment_id": "exp_0000000a"}', encoding="utf-8"
+        )
+        os.environ["OPENCLAW_STATE_DIR"] = "openclaw_state"
+
+        with self.assertNoLogs(lab.logger, level="WARNING"):
+            store = lab.get_store()
+
+        self.assertEqual(
+            [item["id"] for item in store.list_experiments()], ["exp_0000000a"]
+        )
 
 
 class TestExperimentStore(unittest.TestCase):
