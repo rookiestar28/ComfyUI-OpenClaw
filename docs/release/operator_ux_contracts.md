@@ -173,6 +173,13 @@ Contract notes:
   request to 5 MiB, workflow text to 4 MiB, eight dimensions, 50 values per dimension, and 50
   generated combinations. Compare creation accepts at most eight scalar items.
 
+### Experiment storage
+
+- Sweep and compare experiments are stored as one JSON file each in `experiments/` of the
+  [state directory](../../README.md#state-directory--logs). The 20 newest are kept.
+- Files that earlier versions left in `openclaw_state/experiments` of the working directory are not
+  listed, moved or deleted. One log warning names both folders.
+
 ### Queue ownership receipt
 
 - The coordinator observes the host's reviewed `promptQueueing` and `promptQueued` request

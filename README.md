@@ -794,6 +794,12 @@ Override:
 
 - `OPENCLAW_STATE_DIR=/path/to/state`
 
+Stored content:
+
+- Parameter Lab experiments are in `experiments/` (from v1.4.1).
+- Presets are in `presets/` when `OPENCLAW_STATE_DIR` is set. Without it they are the one exception
+  to the default above: they are in `openclaw_state/presets` in ComfyUI's working directory.
+
 Logs:
 
 - `openclaw.log` (legacy `moltbot.log` is still supported)

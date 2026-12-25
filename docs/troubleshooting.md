@@ -78,8 +78,7 @@ from the workflow that is open now.
 
 Up to v1.4.0, Parameter Lab ignored `OPENCLAW_STATE_DIR` and always saved experiments to
 `openclaw_state/experiments` in the directory ComfyUI was started from. Later versions save them
-to `experiments/` in the [state directory](../README.md#state-directory--logs), like all other
-OpenClaw data.
+to `experiments/` in the [state directory](../README.md#state-directory--logs).
 
 OpenClaw does not move or delete the old files. When it finds some, it logs one warning with both
 folders the first time Parameter Lab is used. To see the old experiments again:

@@ -209,6 +209,8 @@ Ownership rules:
 
 - package resources such as the default tool allowlist are read from the installed custom-node pack
 - state-owned runtime cache/sandbox paths live under `OPENCLAW_STATE_DIR` unless explicitly overridden
+- Parameter Lab experiments live in `experiments/` of the state directory (from v1.4.1; earlier versions ignored `OPENCLAW_STATE_DIR` and used `openclaw_state/experiments` in the working directory)
+- presets live in `presets/` under `OPENCLAW_STATE_DIR`; when it is unset they live in `openclaw_state/presets` in the working directory, not in the platform user-data directory
 - repo-local generated folders such as `.tmp/`, `.venv/`, and `node_modules/` are local tooling artifacts, not runtime state
 - OpenClaw does not automatically repair, migrate, or delete runtime dependency caches
 - tool execution results classify common local failures with deterministic diagnostics such as `sandbox_runtime_unavailable`, `interpreter_missing`, `timeout`, and `workspace_violation`
