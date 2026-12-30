@@ -45,7 +45,14 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
             modelsStatus.className = "openclaw-status openclaw-status moltbot-status";
             updateModelUiVisibility();
         };
-        providerSelect.onchange = () => resetModelList();
+        providerSelect.onchange = () => {
+            resetModelList();
+            // IMPORTANT: a base URL without its provider sends a key to a foreign host. The saved one belongs
+            // to the saved provider only.
+            if (sources.base_url !== "env") {
+                baseUrlInput.value = providerSelect.value === config.provider ? config.base_url || "" : "";
+            }
+        };
 
         // Model input
         const modelRow = createFormRow("Model", sources.model === "env");

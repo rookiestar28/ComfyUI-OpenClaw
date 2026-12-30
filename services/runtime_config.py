@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
+from .providers.catalog import normalize_provider_id
+
 logger = logging.getLogger("ComfyUI-OpenClaw.services.runtime_config")
 
 try:
@@ -241,6 +243,38 @@ def clear_runtime_overrides(
     _clear_runtime_overrides(_runtime_override_section(tenant_id), keys=keys)
 
 
+# A higher number is a higher layer.
+_LAYER_RANK = {
+    "default": 0,
+    SOURCE_PERSISTED: 1,
+    SOURCE_RUNTIME_OVERRIDE: 2,
+    SOURCE_ENV: 3,
+}
+
+
+def _belongs_to_provider(
+    key: str,
+    effective: dict[str, Any],
+    sources: dict[str, str],
+    provider_by_layer: dict[str, Any],
+) -> bool:
+    """
+    Whether the effective value of `key` was meant for the effective provider.
+
+    It belongs unless a higher layer sets another provider than the one named in
+    the value's own layer. A layer that names no provider keeps its value,
+    because the owner is unknown.
+    """
+    if _LAYER_RANK[sources[key]] >= _LAYER_RANK[sources["provider"]]:
+        return True
+    owner = provider_by_layer.get(sources[key])
+    if not owner:
+        return True
+    return normalize_provider_id(str(owner)) == normalize_provider_id(
+        str(effective["provider"])
+    )
+
+
 def get_effective_config(
     tenant_id: Optional[str] = None,
 ) -> Tuple[Dict[str, Any], Dict[str, str]]:
@@ -252,7 +286,7 @@ def get_effective_config(
     ordered_keys = list(LLM_KEY_ORDER) + [
         key for key in sorted(ALLOWED_LLM_KEYS) if key not in ENV_MAPPINGS
     ]
-    return resolve_layered_config(
+    effective, sources = resolve_layered_config(
         ordered_keys=ordered_keys,
         defaults=DEFAULTS["llm"],
         persisted=file_config,
@@ -260,6 +294,18 @@ def get_effective_config(
         env_getter=_get_env_value,
         normalize_value=normalize_llm_layer_value,
     )
+    # IMPORTANT: a base URL without its provider sends a key to a foreign host.
+    # Never hand out one that was saved for another provider.
+    provider_by_layer = {
+        SOURCE_PERSISTED: file_config.get("provider"),
+        SOURCE_RUNTIME_OVERRIDE: runtime_overrides.get("provider"),
+    }
+    if effective.get("base_url") and not _belongs_to_provider(
+        "base_url", effective, sources, provider_by_layer
+    ):
+        effective["base_url"] = ""
+        sources["base_url"] = "default"
+    return effective, sources
 
 
 def get_settings_schema() -> dict:

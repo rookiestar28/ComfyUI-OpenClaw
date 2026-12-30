@@ -18,6 +18,7 @@ except ImportError:
 
 try:
     from .effective_config import (
+        configured_base_url_for,
         get_effective_llm_base_url,
         get_effective_llm_config,
         get_effective_llm_model,
@@ -25,6 +26,7 @@ try:
     )
 except ImportError:
     from services.effective_config import (  # type: ignore
+        configured_base_url_for,
         get_effective_llm_base_url,
         get_effective_llm_config,
         get_effective_llm_model,
@@ -122,7 +124,9 @@ class LLMClient:
         self.provider = provider or eff_config.get("provider") or DEFAULT_PROVIDER
 
         # Resolve base_url: Arg > Config > Provider Default
-        self.base_url = base_url or eff_config.get("base_url")
+        # IMPORTANT: a base URL without its provider sends a key to a foreign host,
+        # so the configured one is used only for the configured provider.
+        self.base_url = base_url or configured_base_url_for(self.provider, eff_config)
         if not self.base_url:
             info = get_provider_info(self.provider)
             if info:
@@ -279,7 +283,7 @@ class LLMClient:
     ) -> List[Tuple[str, Optional[str], Optional[str]]]:
         """Convert (provider, model) candidates into (provider, model, base_url)."""
         # Convert to (provider, model, base_url) tuples
-        candidates_3d = []
+        candidates_3d: list[tuple[str, str | None, str | None]] = []
         for provider, model in candidates_2d:
             # Resolve base_url for each candidate
             if provider == self.provider:

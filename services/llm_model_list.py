@@ -13,9 +13,11 @@ from collections import OrderedDict
 from dataclasses import dataclass
 
 if __package__ and "." in __package__:
+    from .effective_config import configured_base_url_for
     from .env_aliases import EnvLookupMode, get_env_value
     from .import_fallback import import_module_dual
 else:
+    from services.effective_config import configured_base_url_for
     from services.env_aliases import EnvLookupMode, get_env_value
     from services.import_fallback import import_module_dual  # type: ignore
 
@@ -155,7 +157,9 @@ def resolve_model_list_target(
     keys = _provider_keys_module()
 
     provider = provider_override or str(effective.get("provider") or "openai").lower()
-    runtime_base_url = str(effective.get("base_url") or "").strip()
+    # IMPORTANT: a base URL without its provider sends a key to a foreign host.
+    # `provider` may be a requested one, not the configured one.
+    runtime_base_url = configured_base_url_for(provider, effective)
     info = catalog.get_provider_info(provider)
     if not info:
         raise ValueError(f"Unknown provider: {provider}")

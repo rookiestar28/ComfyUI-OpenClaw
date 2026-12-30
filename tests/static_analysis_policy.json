@@ -1270,20 +1270,6 @@
     {
       "tool": "mypy",
       "path": "services/llm_client.py",
-      "code": "arg-type",
-      "message": "Argument \"base_url\" to \"make_request\" has incompatible type \"str | Any | None\"; expected \"str\"",
-      "count": 2
-    },
-    {
-      "tool": "mypy",
-      "path": "services/llm_client.py",
-      "code": "arg-type",
-      "message": "Argument \"base_url\" to \"make_request_stream\" has incompatible type \"str | Any | None\"; expected \"str\"",
-      "count": 1
-    },
-    {
-      "tool": "mypy",
-      "path": "services/llm_client.py",
       "code": "assignment",
       "message": "Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")",
       "count": 1
