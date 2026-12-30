@@ -203,6 +203,11 @@ Model-manager contract notes:
 | `POST` | `/test` | `/moltbot/llm/test` | Admin | Test LLM connectivity and configuration. |
 | `GET` | `/models` | `/moltbot/llm/models` | Admin | List available models from configured provider. Request-time fetch uses the same SSRF contract as saved `base_url` validation, including scoped private-network allowance and the explicit insecure override for private-IP/HTTP targets. |
 
+Notes:
+
+- `/test` answers `200` with `{"ok": false, "error": "llm_test_empty_response"}` when the model returns no text; clients must read `ok`, not only the status.
+- `/models` supports OpenAI-compatible providers only and answers `400` for `anthropic` and `antigravity_proxy`.
+
 ### 1.4 Templates & Assets
 
 **Base Path**: `/openclaw/`

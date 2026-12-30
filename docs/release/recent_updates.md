@@ -1,34 +1,34 @@
 # Recent Updates History
 
 This file preserves the longer update archive that was previously embedded directly in the README.
-The README now keeps only the most recent 3-5 update summaries and links here for the full historical record.
+The README now keeps only the most recent update summaries and links here for the full historical record.
 
 Newest entries appear first.
 
-Current release notes: [v1.4.1](v1.4.1.md).
-Previous: [v1.4.0](v1.4.0.md), [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5), [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
+Current release notes: [v1.4.2](v1.4.2.md).
+Previous: [v1.4.1](v1.4.1.md), [v1.4.0](v1.4.0.md), [v1.3.6](v1.3.6.md) (includes the changes first published as v1.3.5), [v1.3.2](v1.3.2.md), [v1.3.0](v1.3.0.md), [v1.2.0](v1.2.0.md), [v1.1.0](v1.1.0.md).
 
 These entries describe behavior at the time of each update. For current runtime requirements
 and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 
 <details>
 
-<summary><strong>Current default models, before OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14</strong></summary>
+<summary><strong>Current default models in v1.4.2, before OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14</strong></summary>
 
 - The default models of all cloud providers are current again, for example `gpt-6-luna` for OpenAI and
-  `claude-sonnet-5-6` for Anthropic.
-- The short names `opus`, `sonnet` and `haiku` (Anthropic and Antigravity) and `gemini` (Gemini) resolve to current
-  models. `gpt4`, `gpt35`, `gpt-3.5`, `claude3`, `gemini15` and `llama3` are no longer short names: they are sent as
-  typed, so choose a current model if you saved one of them. Model names keep their upper and lower case.
+  `claude-sonnet-5-6` for Anthropic. A saved model is not changed for you: choose a current model if you saved one
+  in Settings or set `OPENCLAW_LLM_MODEL`.
+- Security: a saved base URL is now used only with its own provider. Earlier versions could send a provider's API key
+  to the address saved for another provider. If you changed the provider while a base URL was saved, check the Base
+  URL and consider rotating your keys.
+- Changed: `gpt4`, `gpt35`, `gpt-3.5`, `claude3`, `gemini15` and `llama3` are no longer short names, model names keep
+  their case, and an empty model means the provider default.
 - Direct requests to Anthropic work again. Earlier versions dropped a required header, so each one failed with HTTP 400.
-- Requests carry the parameters that the model accepts. Test Connection reports an empty answer as a failure.
-- A saved base URL is used only with the provider it was saved for, and a change of the provider removes it. If you
-  changed the provider earlier, check the Base URL in Settings.
-- When a provider has shut down, or will shut down, the model in use, Settings and the server log say so and name a
-  replacement. This applies to the provider's own API, not to a custom server.
-- What you must do: update, and if you saved a model in Settings or set `OPENCLAW_LLM_MODEL`, choose a current model
-  there. A saved model is not changed for you.
-- The request rules follow each provider's documentation; most providers were not checked with a live request.
+- Settings and the server log say when a provider retires the model in use. Test Connection reports an empty answer
+  as a failure.
+- The request rules follow each provider's documentation. Claude and Gemini were checked with live requests to their
+  default models; OpenAI, OpenRouter, Groq, DeepSeek and xAI were not checked live.
+- See the [v1.4.2 release notes](v1.4.2.md).
 
 </details>
 

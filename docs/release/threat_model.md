@@ -52,6 +52,8 @@ Operators should use this to understand the risks of deployment.
 * **LLM Requests**: `POST` to `base_url`.
   * *Risk*: SSRF (Server-Side Request Forgery) to internal network.
   * *Mitigation*: Known-host allowlist by default. Custom URLs need explicit opt-in + DNS validation.
+  * *Risk*: an API key reaching the address of another provider.
+  * *Mitigation*: a saved `base_url` is used only with its own provider, and a change of the provider removes it.
 * **Callback Delivery**: `POST`/`PUT` results to webhook, trigger and approved-trigger callback URLs.
   * *Risk*: SSRF / Information Leakage.
   * *Mitigation*: exact-host allowlist (`OPENCLAW_CALLBACK_ALLOW_HOSTS`; none means no delivery) + DNS-safe validation (no private IPs) + operator-payload redaction, including reasoning/internal-content stripping by default. Split control-plane mode refuses trigger callbacks.

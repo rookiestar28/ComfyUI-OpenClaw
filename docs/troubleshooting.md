@@ -209,6 +209,17 @@ Groq, DeepSeek and OpenRouter have already ended.
 - A current model typed by hand is not enough on older versions: current OpenAI and Claude models also need the
   updated request parameters.
 
+## Every Anthropic request fails with `HTTP 400`
+
+Versions before v1.4.2 dropped a header that the Anthropic API requires, so every direct request to Anthropic failed. Update
+OpenClaw, restart ComfyUI, and run Test Connection again.
+
+## Load Models shows `HTTP 400 ... only supported for OpenAI-compatible providers`
+
+This is expected for `Anthropic` and `Antigravity Claude Proxy (Local)`: OpenClaw reads model lists in the OpenAI-compatible
+format only. Type the model ID yourself, for example `claude-sonnet-5-6`, or leave the model empty to use the default.
+Planner, Refiner and Test Connection work without the list.
+
 ## LLM model list shows `HTTP 403 ... Private/reserved IP blocked: 127.0.0.1`
 
 This usually means your OpenClaw build is older than the local-loopback SSRF fix. For local providers, `127.0.0.1` and `localhost` are valid targets and should not require insecure SSRF flags.

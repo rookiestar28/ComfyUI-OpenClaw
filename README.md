@@ -91,6 +91,24 @@ Deployment profiles and hardening references:
 
 <details>
 
+<summary><strong>Current default models in v1.4.2, before OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14</strong></summary>
+
+- The default models of all cloud providers are current again. A saved model is not changed for you: choose a current
+  model if you saved one in Settings or set `OPENCLAW_LLM_MODEL`.
+- Security: a saved base URL is now used only with its own provider. Earlier versions could send a provider's API key
+  to the address saved for another provider. If you changed the provider while a base URL was saved, check the Base
+  URL and consider rotating your keys.
+- Direct requests to Anthropic work again. Earlier versions dropped a required header, so each one failed with HTTP 400.
+- Settings and the server log now say when a provider retires the model in use and name a replacement. Test Connection
+  reports an empty answer as a failure, and each provider in a failover chain uses its own default model.
+- Changed: `gpt4`, `gpt35`, `gpt-3.5`, `claude3`, `gemini15` and `llama3` are no longer short names, model names keep
+  their case, and an empty model means the provider default.
+- Details and upgrade steps are in the [v1.4.2 release notes](docs/release/v1.4.2.md).
+
+</details>
+
+<details>
+
 <summary><strong>Parameter Lab history follows the state directory in v1.4.1</strong></summary>
 
 - Parameter Lab now saves experiments in the configured state directory. Before, it ignored
@@ -325,6 +343,10 @@ Notes:
 - OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14: update OpenClaw and choose a current model. A model that you saved in
   Settings stays saved after an update, so change it there (or in `OPENCLAW_LLM_MODEL`) yourself. See
   [troubleshooting](docs/troubleshooting.md#llm-calls-fail-because-the-model-was-retired).
+- Leave the model empty to use the provider's current default. Leave the base URL empty unless you use a custom server;
+  changing the provider in Settings removes the base URL and models saved for the previous one.
+- `Load Models` lists the models of OpenAI-compatible providers. For Anthropic, type the model ID, for example
+  `claude-sonnet-5-6`.
 - Recommended: set API keys via environment variables.
 - Optional: for single-user localhost setups, you can store a provider API key from the Settings tab (UI Key Store (Advanced)).
   - This writes to the encrypted server-side secret store (`{STATE_DIR}/secrets.enc.json`).
@@ -785,6 +807,8 @@ Failover is integrated into `services/llm_client.py` and controlled via runtime 
 - `OPENCLAW_FALLBACK_PROVIDERS` (CSV)
 - `OPENCLAW_MAX_FAILOVER_CANDIDATES` (int, 1-)
 
+Fallback models are tried with the configured provider. Each fallback provider uses its own default model, address and key.
+
 ## State Directory & Logs
 
 By default, state is stored in a platform user-data directory:
@@ -875,6 +899,7 @@ Quick jumps:
 - audit chain verification after restart or rotation
 - external-tool allowlist, sandbox runtime, interpreter, timeout, or workspace diagnostics
 - webhook auth not configured
+- retired LLM models, and providers without a model list
 - loopback LLM SSRF validation errors
 - Remote Admin vs private-LAN LLM target behavior
 - server-side Admin Token vs UI token usage

@@ -263,6 +263,7 @@ Webhook and trigger callbacks are delivered only to hosts listed in `OPENCLAW_CA
   - `OPENCLAW_ALLOW_INSECURE_BASE_URL=1` is the explicit risk-acceptance override for HTTP or private/reserved IP targets.
   - the same scoped/private or insecure decision is enforced consistently for config validation, `/openclaw/llm/models`, and outbound provider requests.
   - wildcard values such as `OPENCLAW_LLM_ALLOWED_HOSTS="*"` are not supported.
+  - from v1.4.2, a saved `base_url` is used only with the provider it was saved for, and a change of the provider removes it. Earlier versions could send a provider's API key to the address saved for another provider: if you changed the provider while a base URL was saved, check it and consider rotating the affected keys.
   - avoid broad bypass flags in production (`OPENCLAW_ALLOW_ANY_PUBLIC_LLM_HOST`, `OPENCLAW_ALLOW_INSECURE_BASE_URL`).
 
 ### 6.1 Audit Chain Verification

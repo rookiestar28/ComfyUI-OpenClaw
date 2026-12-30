@@ -76,6 +76,7 @@ Notes:
 - `OPENCLAW_LLM_ALLOWED_HOSTS` does not allow private/reserved IPs; those require scoped `allow_private_network` for the configured LLM target or `OPENCLAW_ALLOW_INSECURE_BASE_URL=1`.
 - The same scoped private-network setting and insecure override apply to config-save validation, `/openclaw/llm/models`, and outbound provider requests.
 - Wildcard entries such as `*` are not supported in `OPENCLAW_LLM_ALLOWED_HOSTS`.
+- A saved `base_url`, `model` and `fallback_models` belong to the provider they were saved for. A change of the provider removes them unless the same update sets new values.
 
 ### 2.2 Security & Authentication
 
