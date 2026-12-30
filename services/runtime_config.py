@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from .providers.catalog import normalize_provider_id
+from .providers.catalog import DEFAULT_MODEL_BY_PROVIDER, normalize_provider_id
 
 logger = logging.getLogger("ComfyUI-OpenClaw.services.runtime_config")
 
@@ -259,7 +259,7 @@ _LAYER_RANK = {
 
 
 # Saved values that mean something only together with their provider.
-_PROVIDER_BOUND_KEYS = ("base_url",)
+_PROVIDER_BOUND_KEYS = ("base_url", "model", "fallback_models")
 
 
 def _left_by_provider_change(
@@ -326,17 +326,24 @@ def get_effective_config(
         env_getter=_get_env_value,
         normalize_value=normalize_llm_layer_value,
     )
-    # IMPORTANT: a base URL without its provider sends a key to a foreign host.
-    # Never hand out one that was saved for another provider.
+    # IMPORTANT: a base URL without its provider sends a key to a foreign host,
+    # and a model name means something else, or nothing, at another provider.
+    # Never hand out a value that was saved for another one.
     provider_by_layer = {
         SOURCE_PERSISTED: file_config.get("provider"),
         SOURCE_RUNTIME_OVERRIDE: runtime_overrides.get("provider"),
     }
-    if effective.get("base_url") and not _belongs_to_provider(
-        "base_url", effective, sources, provider_by_layer
-    ):
-        effective["base_url"] = ""
-        sources["base_url"] = "default"
+    for key, empty in (("base_url", ""), ("model", ""), ("fallback_models", [])):
+        if effective.get(key) and not _belongs_to_provider(
+            key, effective, sources, provider_by_layer
+        ):
+            effective[key] = empty
+            sources[key] = "default"
+    if not effective.get("model"):
+        # This is the one place that decides the model of a provider.
+        provider = normalize_provider_id(str(effective.get("provider") or ""))
+        effective["model"] = DEFAULT_MODEL_BY_PROVIDER.get(provider, "default")
+        sources["model"] = "default"
     return effective, sources
 
 

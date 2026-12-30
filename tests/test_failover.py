@@ -269,12 +269,15 @@ class TestFailoverCandidates(unittest.TestCase):
     def test_provider_fallbacks(self):
         """Should include provider fallbacks."""
         candidates = get_failover_candidates(
-            "openai", "gpt-4", fallback_providers=["anthropic", "groq"]
+            "openai",
+            "gpt-4",
+            fallback_providers=["anthropic", "groq"],
+            default_model_for=lambda provider: f"{provider}-default",
         )
         self.assertEqual(len(candidates), 3)
         self.assertEqual(candidates[0], ("openai", "gpt-4"))
-        self.assertEqual(candidates[1], ("anthropic", "gpt-4"))
-        self.assertEqual(candidates[2], ("groq", "gpt-4"))
+        self.assertEqual(candidates[1], ("anthropic", "anthropic-default"))
+        self.assertEqual(candidates[2], ("groq", "groq-default"))
 
     def test_combined_fallbacks(self):
         """Should include both model and provider fallbacks."""
@@ -283,11 +286,12 @@ class TestFailoverCandidates(unittest.TestCase):
             "gpt-4",
             fallback_models=["gpt-3.5-turbo"],
             fallback_providers=["anthropic"],
+            default_model_for=lambda provider: f"{provider}-default",
         )
         self.assertEqual(len(candidates), 3)
         self.assertEqual(candidates[0], ("openai", "gpt-4"))
         self.assertEqual(candidates[1], ("openai", "gpt-3.5-turbo"))
-        self.assertEqual(candidates[2], ("anthropic", "gpt-4"))
+        self.assertEqual(candidates[2], ("anthropic", "anthropic-default"))
 
 
 class TestCooldownDurations(unittest.TestCase):

@@ -166,7 +166,7 @@
   ],
   "schema_version": 1,
   "upstream_contract_digests": {
-    "api_config_contract_r221.json": "c8e12a8dbb02f198770e29e1bc13142ac3154f86806504e6d8da4c88b0d8b050",
+    "api_config_contract_r221.json": "35d1268e24d9aee3b71cd3e10ae2cdb07a7c0164b5dc6513acb93d4f565665af",
     "api_route_contract_r220.json": "633f5a1086bf6b935beacf37a6b64a1cc89d652a88545191bd83fee89dadfb0f"
   }
 }

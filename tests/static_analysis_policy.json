@@ -5667,13 +5667,6 @@
       "tool": "ruff",
       "path": "services/llm_client.py",
       "code": "F401",
-      "message": "`.providers.catalog.DEFAULT_MODEL_BY_PROVIDER` imported but unused",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "services/llm_client.py",
-      "code": "F401",
       "message": "`asyncio` imported but unused",
       "count": 1
     },

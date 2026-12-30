@@ -13,8 +13,6 @@ from services.providers.catalog import (
     normalize_model_id,
 )
 from services.providers.request_profile import resolve_request_profile
-from services.runtime_config_policy import DEFAULTS
-from services.settings_schema import get_schema_map
 
 # Shut down, or announced to shut down, by their provider.
 RETIRED = (
@@ -62,12 +60,6 @@ class TestDefaultModels(unittest.TestCase):
         for provider, model in DEFAULT_MODEL_BY_PROVIDER.items():
             with self.subTest(provider=provider):
                 self.assertNotIn(model, RETIRED)
-
-    def test_the_configuration_default_follows_the_openai_default(self):
-        self.assertEqual(DEFAULTS["llm"]["model"], EXPECTED_DEFAULTS["openai"])
-        self.assertEqual(
-            get_schema_map()["model"]["default"], EXPECTED_DEFAULTS["openai"]
-        )
 
     def test_each_default_has_the_request_rules_it_needs(self):
         openai = _profile("openai")

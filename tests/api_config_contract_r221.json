@@ -144,56 +144,67 @@
   ],
   "provider_catalog": [
     {
+      "default_model": "gpt-6-luna",
       "id": "openai",
       "label": "OpenAI",
       "requires_key": true
     },
     {
+      "default_model": "claude-sonnet-5-6",
       "id": "anthropic",
       "label": "Anthropic",
       "requires_key": true
     },
     {
+      "default_model": "anthropic/claude-sonnet-5.6",
       "id": "openrouter",
       "label": "OpenRouter",
       "requires_key": true
     },
     {
+      "default_model": "gemini-3.8-flash",
       "id": "gemini",
       "label": "Gemini (OpenAI-compat)",
       "requires_key": true
     },
     {
+      "default_model": "openai/gpt-oss-120b",
       "id": "groq",
       "label": "Groq",
       "requires_key": true
     },
     {
+      "default_model": "deepseek-flash",
       "id": "deepseek",
       "label": "DeepSeek",
       "requires_key": true
     },
     {
+      "default_model": "grok-4.3",
       "id": "xai",
       "label": "xAI",
       "requires_key": true
     },
     {
+      "default_model": "llama3.2",
       "id": "ollama",
       "label": "Ollama (Local)",
       "requires_key": false
     },
     {
+      "default_model": "default",
       "id": "lmstudio",
       "label": "LM Studio (Local)",
       "requires_key": false
     },
     {
+      "default_model": "claude-sonnet-5-5",
       "id": "antigravity_proxy",
       "label": "Antigravity Claude Proxy (Local)",
       "requires_key": false
     },
     {
+      "default_model": "default",
       "id": "custom",
       "label": "Custom",
       "requires_key": true
@@ -201,5 +212,5 @@
   ],
   "r220_route_contract_sha256": "633f5a1086bf6b935beacf37a6b64a1cc89d652a88545191bd83fee89dadfb0f",
   "schema_version": 1,
-  "settings_schema_sha256": "ea3f4d4f3d04053304b0f081a71738d5c378bd4c81f72a84a8d2b9d14f22f896"
+  "settings_schema_sha256": "36e15e432a7488295d2148b94f65e29073cc35a2a9710161b353fd838868e7e5"
 }

@@ -47,10 +47,15 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         };
         providerSelect.onchange = () => {
             resetModelList();
-            // IMPORTANT: a base URL without its provider sends a key to a foreign host. The saved one belongs
-            // to the saved provider only.
+            // IMPORTANT: a base URL without its provider sends a key to a foreign host, and a model name belongs to
+            // its provider too. The saved values go with the saved provider only.
+            const isSavedProvider = providerSelect.value === config.provider;
             if (sources.base_url !== "env") {
-                baseUrlInput.value = providerSelect.value === config.provider ? config.base_url || "" : "";
+                baseUrlInput.value = isSavedProvider ? config.base_url || "" : "";
+            }
+            if (sources.model !== "env") {
+                const chosen = providers.find((p) => p.id === providerSelect.value);
+                modelInput.value = isSavedProvider ? config.model || "" : chosen?.default_model || "";
             }
         };
 

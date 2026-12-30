@@ -49,11 +49,15 @@ class TestFailoverIntegrationSmoke(unittest.TestCase):
 
         # With fallback providers
         cands = get_failover_candidates(
-            "openai", "gpt-4", fallback_models=None, fallback_providers=["anthropic"]
+            "openai",
+            "gpt-4",
+            fallback_models=None,
+            fallback_providers=["anthropic"],
+            default_model_for=lambda provider: f"{provider}-default",
         )
         self.assertEqual(len(cands), 2)
         self.assertEqual(cands[0], ("openai", "gpt-4"))
-        self.assertEqual(cands[1], ("anthropic", "gpt-4"))
+        self.assertEqual(cands[1], ("anthropic", "anthropic-default"))
 
     def test_llm_client_has_failover_methods(self):
         """Verify LLMClient has new failover helper methods."""

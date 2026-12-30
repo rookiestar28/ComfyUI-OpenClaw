@@ -191,8 +191,8 @@ def _register_defaults() -> None:
         SettingDef(
             key="model",
             type=SettingType.STRING,
-            default="gpt-6-luna",
-            description="LLM model ID",
+            default="",
+            description="LLM model ID (empty: the provider default)",
             category="llm",
         ),
         SettingDef(

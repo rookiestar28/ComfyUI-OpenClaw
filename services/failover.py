@@ -12,6 +12,7 @@ import logging
 import os
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
@@ -531,6 +532,7 @@ def get_failover_candidates(
     primary_model: Optional[str],
     fallback_models: Optional[List[str]] = None,
     fallback_providers: Optional[List[str]] = None,
+    default_model_for: Callable[[str], str] | None = None,
 ) -> List[Tuple[str, Optional[str]]]:
     """
     Get ordered list of failover candidates.
@@ -540,6 +542,7 @@ def get_failover_candidates(
         primary_model: Primary model name.
         fallback_models: Optional list of fallback models (same provider).
         fallback_providers: Optional list of fallback providers.
+        default_model_for: Returns the default model of a fallback provider.
 
     Returns:
         List of (provider, model) tuples in priority order.
@@ -556,7 +559,10 @@ def get_failover_candidates(
     if fallback_providers:
         for provider in fallback_providers:
             if provider != primary_provider:
-                # Use same model name if possible, else None
-                candidates.append((provider, primary_model))
+                # IMPORTANT: never reuse the primary model here. A model name
+                # belongs to its provider; another one rejects it, or serves a
+                # different model under the same name.
+                own_default = default_model_for(provider) if default_model_for else None
+                candidates.append((provider, own_default))
 
     return candidates

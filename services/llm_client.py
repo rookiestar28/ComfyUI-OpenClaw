@@ -23,6 +23,7 @@ try:
         get_effective_llm_config,
         get_effective_llm_model,
         get_effective_llm_provider,
+        is_configured_provider,
     )
 except ImportError:
     from services.effective_config import (  # type: ignore
@@ -31,6 +32,7 @@ except ImportError:
         get_effective_llm_config,
         get_effective_llm_model,
         get_effective_llm_provider,
+        is_configured_provider,
     )
 
 from .providers import anthropic, openai_compat
@@ -143,13 +145,12 @@ class LLMClient:
         # If user overrides provider (e.g. "openai") but config has ("anthropic", "claude-3"),
         # we must NOT use "claude-3" for "openai".
 
-        config_provider = eff_config.get("provider")
         config_model = eff_config.get("model")
 
         if model:
             # 1. Explicit argument override
             self.model = model
-        elif self.provider == config_provider:
+        elif is_configured_provider(self.provider, eff_config):
             # 2. Config usage (provider matches) -> use config model
             self.model = config_model
         else:
@@ -259,7 +260,12 @@ class LLMClient:
         eff_config, _ = get_effective_llm_config()
 
         # Get failover config
-        fallback_models = eff_config.get("fallback_models", [])
+        # Fallback models are names at the configured provider only.
+        fallback_models = (
+            eff_config.get("fallback_models", [])
+            if is_configured_provider(self.provider, eff_config)
+            else []
+        )
         fallback_providers = eff_config.get("fallback_providers", [])
 
         # R14: Use failover.get_failover_candidates for ordering
@@ -274,6 +280,9 @@ class LLMClient:
             primary_model=self.model,
             fallback_models=fallback_models if fallback_models else None,
             fallback_providers=fallback_providers if fallback_providers else None,
+            default_model_for=lambda name: DEFAULT_MODEL_BY_PROVIDER.get(
+                name, "default"
+            ),
         )
 
         return self._resolve_candidate_base_urls(candidates_2d)

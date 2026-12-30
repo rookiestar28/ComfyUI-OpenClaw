@@ -258,6 +258,9 @@ try:
                 "id": pid,
                 "label": info.name,
                 "requires_key": info.env_key_name is not None,
+                "default_model": raw_catalog_module.DEFAULT_MODEL_BY_PROVIDER.get(
+                    pid, "default"
+                ),
             }
         )
     # Ensure custom is present if not in catalog (though it is)

@@ -90,7 +90,7 @@
     "tests.test_f74_reply_visibility_policy",
     "tests.security.test_s80_connector_ingress"
   ],
-  "router_contract_digest": "ca5b1b2858a9e5069e28adab79ce0093346195fbf4e4d598e6d1b01ef7cd66cc",
+  "router_contract_digest": "206241a63cd1071397ac11261573214000e9f28be9f35c3ab3de3383e3c5a476",
   "schema_version": 1,
   "slack": {
     "class_constants": {

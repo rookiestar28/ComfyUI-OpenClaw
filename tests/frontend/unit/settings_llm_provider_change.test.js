@@ -22,7 +22,10 @@ function render({ sources = {}, api = {} } = {}) {
             data: {
                 config: { provider: "openai", model: "m", base_url: SAVED },
                 sources,
-                providers: [{ id: "openai", label: "OpenAI" }, { id: "groq", label: "Groq" }],
+                providers: [
+                    { id: "openai", label: "OpenAI", default_model: "openai-default" },
+                    { id: "groq", label: "Groq", default_model: "groq-default" },
+                ],
             },
         },
         api,
@@ -32,12 +35,13 @@ function render({ sources = {}, api = {} } = {}) {
     });
     const provider = scroll.querySelector("select");
     const baseUrl = [...scroll.querySelectorAll("input")].find((el) => el.placeholder === "Leave empty for provider default");
+    const model = scroll.querySelector("input[list]");
     const choose = (id) => {
         provider.value = id;
         provider.onchange();
     };
     const button = (text) => [...scroll.querySelectorAll("button")].find((b) => b.textContent === text);
-    return { baseUrl, choose, button };
+    return { baseUrl, model, choose, button };
 }
 
 describe("settings provider change", () => {
@@ -63,6 +67,21 @@ describe("settings provider change", () => {
         await button("Test Connection").onclick();
         expect(api.testLLM.mock.calls[0]).toBeDefined();
         const sent = api.testLLM.mock.calls[0].find((arg) => arg && typeof arg === "object");
-        expect(sent).toMatchObject({ provider: "groq", base_url: "" });
+        expect(sent).toMatchObject({ provider: "groq", base_url: "", model: "groq-default" });
+    });
+
+    it("fills in the default model of another provider and restores the saved one on return", () => {
+        const { model, choose } = render();
+        expect(model.value).toBe("m");
+        choose("groq");
+        expect(model.value).toBe("groq-default");
+        choose("openai");
+        expect(model.value).toBe("m");
+    });
+
+    it("leaves a model that the environment locks", () => {
+        const { model, choose } = render({ sources: { model: "env" } });
+        choose("groq");
+        expect(model.value).toBe("m");
     });
 });
