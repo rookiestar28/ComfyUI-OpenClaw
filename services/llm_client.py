@@ -6,7 +6,8 @@ R16: Provider-agnostic facade that routes to appropriate adapters.
 import logging
 import re
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from datetime import date
+from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple
 
 from .env_aliases import get_env_value
 
@@ -35,6 +36,7 @@ from .providers.catalog import (
     DEFAULT_MODEL_BY_PROVIDER,
     DEFAULT_PROVIDER,
     ProviderType,
+    build_model_notice,
     get_provider_info,
     normalize_provider_base_url,
 )
@@ -92,6 +94,8 @@ class LLMClient:
     # Logging every init causes high-volume terminal spam for the same root cause.
     # Emit once per provider to preserve signal and avoid noisy regressions.
     _missing_api_key_warning_emitted: set[str] = set()
+    # Likewise one retirement warning per provider and model.
+    _model_retirement_warning_emitted: ClassVar[set[tuple[str, str]]] = set()
 
     def __init__(
         self,
@@ -206,6 +210,32 @@ class LLMClient:
             if self.provider not in self._missing_api_key_warning_emitted:
                 logger.warning(f"No API key found for provider '{self.provider}'")
                 self._missing_api_key_warning_emitted.add(self.provider)
+
+    def _warn_if_model_retired(self) -> None:
+        """Log once that the model is retiring; the model itself is kept."""
+        model = str(self.model)
+        key = (self.provider, model)
+        if key in self._model_retirement_warning_emitted:
+            return
+        notice = build_model_notice(
+            self.provider, model, self.base_url or "", date.today()
+        )
+        if notice is None:
+            return
+        self._model_retirement_warning_emitted.add(key)
+        logger.warning(
+            "Model '%s' of provider '%s' %s on %s; choose a current model, for "
+            "example '%s'. The request is sent unchanged.",
+            model,
+            self.provider,
+            (
+                "was shut down"
+                if notice["code"] == "llm_model_retired"
+                else "will be shut down"
+            ),
+            notice["date"],
+            notice["replacement"],
+        )
 
     def _get_api_type(self) -> ProviderType:
         """Get the API type for the current provider."""
@@ -424,6 +454,7 @@ class LLMClient:
         on_text_delta: Optional[Callable[[str], None]] = None,
     ) -> Dict[str, Any]:
         """Execute a single request attempt (factored out for failover)."""
+        self._warn_if_model_retired()
         api_type = self._get_api_type()
 
         if api_type == ProviderType.ANTHROPIC:

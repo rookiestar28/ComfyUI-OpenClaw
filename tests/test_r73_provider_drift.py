@@ -86,7 +86,7 @@ class TestModelResolutionTrace(unittest.TestCase):
 
         mid, trace = resolve_model_with_trace("gemini-pro")
         self.assertTrue(any("DEPRECATED" in t for t in trace))
-        self.assertTrue(any("gemini-2.0-flash" in t for t in trace))
+        self.assertTrue(any("gemini-3.8-flash" in t for t in trace))
 
 
 class TestProviderGovernanceInfo(unittest.TestCase):

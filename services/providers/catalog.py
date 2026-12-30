@@ -4,7 +4,9 @@ R16: Default base URLs and provider metadata.
 R73: Provider drift governance — alias/deprecation metadata and resolution trace.
 """
 
+import re
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import urlparse, urlunparse
@@ -173,23 +175,165 @@ DEPRECATED_PROVIDER_ALIASES: Dict[str, DeprecationEntry] = {
     ),
 }
 
-DEPRECATED_MODEL_ALIASES: Dict[str, DeprecationEntry] = {
-    "gpt-3.5-turbo": DeprecationEntry(
-        canonical="gpt-4o-mini",
-        message="'gpt-3.5-turbo' is deprecated; consider 'gpt-4o-mini' as a cost-effective replacement.",
-        since_version="0.8.0",
-    ),
-    "claude-3-sonnet-20240229": DeprecationEntry(
-        canonical="claude-sonnet-4-20250514",
-        message="'claude-3-sonnet-20240229' is outdated; consider 'claude-sonnet-4-20250514'.",
-        since_version="0.9.0",
-    ),
-    "gemini-pro": DeprecationEntry(
-        canonical="gemini-2.0-flash",
-        message="'gemini-pro' is deprecated; consider 'gemini-2.0-flash'.",
-        since_version="0.9.0",
-    ),
+
+@dataclass(frozen=True)
+class ModelRetirement:
+    """A model that its provider has shut down, or has announced to shut down."""
+
+    date: str  # ISO day of the shutdown
+    replacement: str
+
+
+# Dates and replacements come from each provider's deprecation page; compare them
+# before a release. Where a named replacement is retiring too, the provider's
+# default model stands in. A model without a published date has no entry.
+MODEL_RETIREMENTS: dict[str, dict[str, ModelRetirement]] = {
+    "openai": {
+        "gpt-4o": ModelRetirement("2027-01-14", "gpt-6-luna"),
+        "gpt-4o-mini": ModelRetirement("2027-01-14", "gpt-6-luna"),
+        "gpt-4.1": ModelRetirement("2027-01-14", "gpt-6-luna"),
+        "gpt-4.1-mini": ModelRetirement("2027-01-14", "gpt-6-luna"),
+        "gpt-4o-2024-05-13": ModelRetirement("2026-10-23", "gpt-5.6-sol"),
+        "gpt-4": ModelRetirement("2026-10-23", "gpt-5.6-sol"),
+        "gpt-4-turbo": ModelRetirement("2026-10-23", "gpt-5.6-sol"),
+        "o1": ModelRetirement("2026-10-23", "gpt-5.6-sol"),
+        "o3-mini": ModelRetirement("2026-10-23", "gpt-5.6-sol"),
+        "gpt-3.5-turbo": ModelRetirement("2026-10-23", "gpt-5.6-terra"),
+        "o4-mini": ModelRetirement("2026-10-23", "gpt-5.6-terra"),
+        "gpt-4.1-nano": ModelRetirement("2026-10-23", "gpt-5.6-luna"),
+        "gpt-3.5-turbo-1106": ModelRetirement("2026-09-28", "gpt-5.6-terra"),
+        "gpt-3.5-turbo-0301": ModelRetirement("2024-09-13", "gpt-6-luna"),
+        "gpt-3.5-turbo-0613": ModelRetirement("2024-09-13", "gpt-6-luna"),
+        "gpt-3.5-turbo-16k-0613": ModelRetirement("2024-09-13", "gpt-6-luna"),
+        "gpt-4-0314": ModelRetirement("2026-03-26", "gpt-6-luna"),
+        "gpt-4-32k": ModelRetirement("2025-06-06", "gpt-6-luna"),
+        "o1-mini": ModelRetirement("2025-10-27", "gpt-6-luna"),
+        "chatgpt-4o-latest": ModelRetirement("2026-02-17", "gpt-6-luna"),
+        "gpt-5-chat-latest": ModelRetirement("2026-07-23", "gpt-5.6-sol"),
+        "gpt-5.1-chat-latest": ModelRetirement("2026-07-23", "gpt-5.6-sol"),
+        "gpt-5.2-chat-latest": ModelRetirement("2026-08-10", "gpt-5.6-sol"),
+        "gpt-5.3-chat-latest": ModelRetirement("2026-08-10", "gpt-5.6-sol"),
+        "gpt-5": ModelRetirement("2026-12-11", "gpt-6.2-sol"),
+        "o3": ModelRetirement("2026-12-11", "gpt-6.2-sol"),
+        "gpt-5-mini": ModelRetirement("2026-12-11", "gpt-6.1-terra"),
+        "gpt-5-nano": ModelRetirement("2026-12-11", "gpt-6-luna"),
+        "gpt-5.1": ModelRetirement("2027-04-01", "gpt-6.2-sol"),
+        "gpt-5.4-nano": ModelRetirement("2027-04-01", "gpt-6-luna"),
+    },
+    "anthropic": {
+        "claude-opus-4-5-20251101": ModelRetirement("2027-01-22", "claude-opus-5-6"),
+        "claude-sonnet-4-5-20250929": ModelRetirement(
+            "2026-11-30", "claude-sonnet-5-6"
+        ),
+        "claude-opus-4-1-20250805": ModelRetirement("2026-08-05", "claude-opus-4-8"),
+        "claude-sonnet-4-20250514": ModelRetirement("2026-06-15", "claude-sonnet-5-5"),
+        "claude-opus-4-20250514": ModelRetirement("2026-06-15", "claude-opus-4-8"),
+        "claude-3-haiku-20240307": ModelRetirement(
+            "2026-04-20", "claude-haiku-4-5-20251001"
+        ),
+        "claude-3-5-haiku-20241022": ModelRetirement(
+            "2026-02-19", "claude-haiku-4-5-20251001"
+        ),
+        "claude-3-7-sonnet-20250219": ModelRetirement(
+            "2026-02-19", "claude-sonnet-5-5"
+        ),
+        "claude-3-opus-20240229": ModelRetirement("2026-01-05", "claude-opus-4-8"),
+        "claude-3-5-sonnet-20240620": ModelRetirement(
+            "2025-10-28", "claude-sonnet-5-5"
+        ),
+        "claude-3-5-sonnet-20241022": ModelRetirement(
+            "2025-10-28", "claude-sonnet-5-5"
+        ),
+        "claude-2.0": ModelRetirement("2025-07-21", "claude-opus-4-8"),
+        "claude-2.1": ModelRetirement("2025-07-21", "claude-opus-4-8"),
+        "claude-3-sonnet-20240229": ModelRetirement("2025-07-21", "claude-sonnet-5-5"),
+        "claude-1.0": ModelRetirement("2024-11-06", "claude-haiku-4-5-20251001"),
+        "claude-1.1": ModelRetirement("2024-11-06", "claude-haiku-4-5-20251001"),
+        "claude-1.2": ModelRetirement("2024-11-06", "claude-haiku-4-5-20251001"),
+        "claude-1.3": ModelRetirement("2024-11-06", "claude-haiku-4-5-20251001"),
+        "claude-instant-1.0": ModelRetirement(
+            "2024-11-06", "claude-haiku-4-5-20251001"
+        ),
+        "claude-instant-1.1": ModelRetirement(
+            "2024-11-06", "claude-haiku-4-5-20251001"
+        ),
+        "claude-instant-1.2": ModelRetirement(
+            "2024-11-06", "claude-haiku-4-5-20251001"
+        ),
+    },
+    "gemini": {
+        "gemini-pro": ModelRetirement("2025-02-18", "gemini-3.8-flash"),
+        "gemini-1.5-pro": ModelRetirement("2025-09-29", "gemini-3.8-flash"),
+        "gemini-2.0-flash": ModelRetirement("2026-06-01", "gemini-3.6-flash"),
+    },
+    "groq": {
+        "llama-3.3-70b-versatile": ModelRetirement("2026-08-16", "openai/gpt-oss-120b"),
+    },
+    "deepseek": {
+        "deepseek-chat": ModelRetirement("2026-07-24", "deepseek-flash"),
+        "deepseek-reasoner": ModelRetirement("2026-07-24", "deepseek-flash"),
+    },
+    "xai": {
+        "grok-3": ModelRetirement("2026-05-15", "grok-4.3"),
+    },
 }
+
+_SNAPSHOT_SUFFIX = re.compile(r"-(?:\d{4}-\d{2}-\d{2}|\d{4})$")
+_CLAUDE_DATE = re.compile(r"-\d{8}$")
+
+
+def _host(url: str) -> str:
+    return (urlparse(str(url or "")).hostname or "").rstrip(".")
+
+
+def _match_retirement(provider: str, name: str) -> ModelRetirement | None:
+    """
+    Look a lower-case model name up in one provider's table.
+
+    IMPORTANT: never match by prefix. `gpt-5` must not catch `gpt-5.4`, nor
+    `gpt-4o` catch `gpt-4o-mini`: a current model would be reported as retired.
+    """
+    table = MODEL_RETIREMENTS.get(provider, {})
+    if name in table:
+        return table[name]
+    if provider == "openai":
+        return table.get(_SNAPSHOT_SUFFIX.sub("", name))
+    if provider == "anthropic":
+        # A name without its date stands for the latest listed snapshot.
+        dated = [key for key in table if _CLAUDE_DATE.sub("", key) == name]
+        return table[max(dated)] if dated else None
+    return None
+
+
+def find_model_retirement(
+    provider: str, model: str, base_url: str = ""
+) -> ModelRetirement | None:
+    """
+    Return the retirement of a model, when requests go to the provider itself.
+
+    Another server may serve a model under the same name, so a base URL on
+    another host has no retirement.
+    """
+    info = PROVIDER_CATALOG.get(provider)
+    if info is None or (base_url and _host(base_url) != _host(info.base_url)):
+        return None
+    name = str(model or "").strip().lower().removeprefix("models/")
+    return _match_retirement(provider, MODEL_ALIASES.get(name, name))
+
+
+def build_model_notice(
+    provider: str, model: str, base_url: str, today: date
+) -> dict[str, str] | None:
+    """Return the notice for a retiring or retired model, as of `today`."""
+    entry = find_model_retirement(provider, model, base_url)
+    if entry is None:
+        return None
+    retired = today >= date.fromisoformat(entry.date)
+    return {
+        "code": "llm_model_retired" if retired else "llm_model_retiring",
+        "date": entry.date,
+        "replacement": entry.replacement,
+    }
 
 
 def resolve_provider_with_trace(provider: str) -> Tuple[str, List[str]]:
@@ -236,14 +380,15 @@ def resolve_model_with_trace(model: str) -> Tuple[str, List[str]]:
     m = model.strip()
     m_lower = m.lower()
 
-    # Step 1: Check deprecated models
-    dep = DEPRECATED_MODEL_ALIASES.get(m)
-    if not dep:
-        dep = DEPRECATED_MODEL_ALIASES.get(m_lower)
-    if dep:
-        trace.append(f"DEPRECATED: '{m}' -> '{dep.canonical}' ({dep.message})")
-        # Note: We do NOT auto-replace deprecated models — only warn.
-        # User should explicitly update.
+    # Step 1: Check retired models, of any provider: this trace has none.
+    # A retired model is reported and never replaced.
+    for provider in MODEL_RETIREMENTS:
+        entry = _match_retirement(provider, m_lower)
+        if entry:
+            trace.append(
+                f"DEPRECATED: '{m}' -> '{entry.replacement}' "
+                f"({provider} shutdown date {entry.date})"
+            )
 
     # Step 2: Check regular aliases
     alias = MODEL_ALIASES.get(m_lower)

@@ -177,6 +177,22 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
         modelWrap.appendChild(refreshModelsBtn);
         modelWrap.appendChild(modelsStatus);
 
+        // A provider retiring the model is told here; the model itself is never changed.
+        const notice = data.model_notice;
+        const noticeVerb = {
+            llm_model_retiring: "will be shut down",
+            llm_model_retired: "was shut down",
+        }[notice?.code];
+        if (noticeVerb) {
+            const noticeEl = document.createElement("div");
+            noticeEl.className = "openclaw-status openclaw-status moltbot-status";
+            noticeEl.dataset.modelNotice = notice.code;
+            noticeEl.textContent =
+                `${config.model} ${noticeVerb} by its provider on ${notice.date}. ` +
+                `Choose a current model, for example ${notice.replacement}.`;
+            modelWrap.appendChild(noticeEl);
+        }
+
         modelRow.appendChild(modelWrap);
         modelRow.appendChild(modelDatalist);
         rowGroup.appendChild(modelRow);

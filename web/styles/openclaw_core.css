@@ -1130,6 +1130,10 @@
     display: none;
 }
 
+.openclaw-model-controls > .openclaw-status[data-model-notice] {
+    color: var(--openclaw-tone-warn);
+}
+
 /* Job Monitor item block: one header line (monospace id, status chip, 32 px remove button with a 44 px hit area)
    and the output tiles in three equal columns. The `ok` and `error` classes stay on the chip because browser specs
    read them; the chip tone below is scoped to the row so it beats the plain value colour. */

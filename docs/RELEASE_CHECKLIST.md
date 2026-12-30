@@ -49,6 +49,8 @@ If the deployment enables remote control or bridge features, it must also pass *
   - [ ] LAN (Restricted)
 - [ ] **Security**: [SECURITY.md](SECURITY.md) is up-to-date and linked from README.
 - [ ] **Feature Flags**: `docs/release/feature_flags.md` accurately reflects the codebase defaults.
+- [ ] **Model currency**: Compare the default models, the short names and the retirement table with each provider's
+  deprecation page.
 
 ### 3. Validation (Must Pass)
 

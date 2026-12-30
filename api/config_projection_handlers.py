@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 if __package__ and "." in __package__:
     from ..services.env_aliases import get_env_value
+    from ..services.providers.catalog import build_model_notice
 else:  # pragma: no cover - test-only import mode
     from services.env_aliases import get_env_value
+    from services.providers.catalog import build_model_notice
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,12 @@ async def config_get_response(request: Any, deps: ConfigHandlerDependencies) -> 
                     "sources": sources,
                     "runtime_guardrails": guardrails,
                     "providers": deps.provider_catalog,
+                    "model_notice": build_model_notice(
+                        str(effective.get("provider") or ""),
+                        str(effective.get("model") or ""),
+                        str(effective.get("base_url") or ""),
+                        date.today(),
+                    ),
                     "schema": deps.get_settings_schema(),
                     "write_enabled": True,
                 }

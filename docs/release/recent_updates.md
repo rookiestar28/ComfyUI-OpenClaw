@@ -18,6 +18,8 @@ and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 - The default models of all cloud providers are current again, for example `gpt-6-luna` for OpenAI and
   `claude-sonnet-5-6` for Anthropic. The short names `opus`, `sonnet`, `haiku` and `gemini` resolve to current models.
 - Requests carry the parameters that the model accepts. Test Connection reports an empty answer as a failure.
+- When a provider has shut down, or will shut down, the model in use, Settings and the server log say so and name a
+  replacement. This applies to the provider's own API, not to a custom server.
 - What you must do: update, and if you saved a model in Settings or set `OPENCLAW_LLM_MODEL`, choose a current model
   there. A saved model is not changed for you.
 - The request rules follow each provider's documentation; most providers were not checked with a live request.

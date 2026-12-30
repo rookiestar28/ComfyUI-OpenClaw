@@ -7131,7 +7131,7 @@
       "path": "services/providers/catalog.py",
       "code": "UP006",
       "message": "Use `dict` instead of `Dict` for type annotation",
-      "count": 6
+      "count": 5
     },
     {
       "tool": "ruff",
