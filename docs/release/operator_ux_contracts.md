@@ -219,8 +219,8 @@ Contracts for multi-model side-by-side comparison.
 {
   "prompt": "User input text...",
   "candidates": [
-    { "provider": "openai", "model": "gpt-4o" },
-    { "provider": "anthropic", "model": "claude-3-5-sonnet" }
+    { "provider": "openai", "model": "gpt-6-luna" },
+    { "provider": "anthropic", "model": "claude-sonnet-5-6" }
   ],
   "config": {
     "temperature": 0.7,
@@ -238,7 +238,7 @@ Contracts for multi-model side-by-side comparison.
   "candidates": [
     {
       "provider": "openai",
-      "model": "gpt-4o",
+      "model": "gpt-6-luna",
       "output": "Result A...",
       "latency_ms": 1200,
       "cost_usd": 0.001,
@@ -246,7 +246,7 @@ Contracts for multi-model side-by-side comparison.
     },
     {
       "provider": "anthropic",
-      "model": "claude-3-5-sonnet",
+      "model": "claude-sonnet-5-6",
       "output": "Result B...",
       "latency_ms": 1400,
       "cost_usd": 0.003,

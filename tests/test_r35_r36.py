@@ -48,7 +48,7 @@ class TestAntigravityProxyProvider(unittest.TestCase):
         """Should have conservative default model."""
         self.assertIn("antigravity_proxy", DEFAULT_MODEL_BY_PROVIDER)
         self.assertEqual(
-            DEFAULT_MODEL_BY_PROVIDER["antigravity_proxy"], "claude-sonnet-4-20250514"
+            DEFAULT_MODEL_BY_PROVIDER["antigravity_proxy"], "claude-sonnet-5-5"
         )
 
     def test_hyphen_alias(self):

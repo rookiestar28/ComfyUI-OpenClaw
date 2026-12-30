@@ -322,6 +322,9 @@ Provider/model configuration can be set via env or `/openclaw/config` (admin bou
 
 Notes:
 
+- OpenAI ends GPT-4 on 2027-01-14: update OpenClaw and choose a current model. A model that you saved in
+  Settings stays saved after an update, so change it there (or in `OPENCLAW_LLM_MODEL`) yourself. See
+  [troubleshooting](docs/troubleshooting.md#llm-calls-fail-because-the-model-was-retired).
 - Recommended: set API keys via environment variables.
 - Optional: for single-user localhost setups, you can store a provider API key from the Settings tab (UI Key Store (Advanced)).
   - This writes to the encrypted server-side secret store (`{STATE_DIR}/secrets.enc.json`).

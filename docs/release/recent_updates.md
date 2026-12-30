@@ -13,6 +13,19 @@ and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 
 <details>
 
+<summary><strong>Current default models, before OpenAI ends GPT-4 on 2027-01-14</strong></summary>
+
+- The default models of all cloud providers are current again, for example `gpt-6-luna` for OpenAI and
+  `claude-sonnet-5-6` for Anthropic. The short names `opus`, `sonnet`, `haiku` and `gemini` resolve to current models.
+- Requests carry the parameters that the model accepts. Test Connection reports an empty answer as a failure.
+- What you must do: update, and if you saved a model in Settings or set `OPENCLAW_LLM_MODEL`, choose a current model
+  there. A saved model is not changed for you.
+- The request rules follow each provider's documentation; most providers were not checked with a live request.
+
+</details>
+
+<details>
+
 <summary><strong>Parameter Lab history follows the state directory in v1.4.1</strong></summary>
 
 - Parameter Lab now saves experiments in the configured state directory. Before, it ignored

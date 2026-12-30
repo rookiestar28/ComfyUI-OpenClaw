@@ -10,7 +10,6 @@ Privacy:
 
 import logging
 import time
-from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -139,66 +138,3 @@ class LLMClient:
             # Log error without user content
             logger.error("LLM request failed", exc_info=True)
             return "[LLM Error] Request failed. Please check logs."
-
-    def _get_default_base_url(self, provider: str) -> str:
-        """Get default base URL for provider (matches OpenClaw catalog)."""
-        defaults = {
-            "openai": "https://api.openai.com/v1",
-            "anthropic": "https://api.anthropic.com/v1",
-            "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
-            "groq": "https://api.groq.com/openai/v1",
-            "deepseek": "https://api.deepseek.com/v1",
-            "ollama": "http://127.0.0.1:11434/v1",
-        }
-        return defaults.get(provider, "https://api.openai.com/v1")
-
-    async def _fallback_chat(
-        self,
-        config: dict,
-        messages: List[Dict],
-        temperature: float,
-        max_tokens: int,
-    ) -> str:
-        """Fallback using aiohttp when services module unavailable."""
-        try:
-            import aiohttp
-        except ImportError:
-            return "[Error] HTTP client not available."
-
-        provider = config.get("provider", "openai")
-        model = config.get("model", "gpt-4o-mini")
-        base_url = config.get("base_url") or self._get_default_base_url(provider)
-
-        # Try to get API key from environment (fallback only)
-        import os
-
-        api_key = os.environ.get(f"OPENCLAW_{provider.upper()}_API_KEY")
-
-        endpoint = f"{base_url.rstrip('/')}/chat/completions"
-        headers = {"Content-Type": "application/json"}
-        if api_key:
-            headers["Authorization"] = f"Bearer {api_key}"
-
-        payload = {
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
-
-        async with aiohttp.ClientSession() as session:
-            try:
-                async with session.post(
-                    endpoint, json=payload, headers=headers, timeout=60
-                ) as resp:
-                    if resp.status != 200:
-                        logger.error(f"LLM API error: HTTP {resp.status}")
-                        return f"[LLM Error] HTTP {resp.status}"
-
-                    data = await resp.json()
-                    if "choices" in data and len(data["choices"]) > 0:
-                        return data["choices"][0]["message"]["content"]
-                    return "[No response]"
-            except Exception as e:
-                logger.error(f"LLM fallback error: {type(e).__name__}")
-                return "[LLM Error] Request failed."

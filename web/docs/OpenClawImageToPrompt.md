@@ -36,7 +36,7 @@
 
 - **S3**: LLM responses sanitized
 - **S4**: Image data encoded as base64 (no file path exposure)
-- Requires vision-capable model (e.g., `gpt-4o`, `claude-3-5-sonnet`)
+- Requires vision-capable model (e.g., `gpt-6-luna`, `claude-sonnet-5-6`)
 
 ## Troubleshooting
 

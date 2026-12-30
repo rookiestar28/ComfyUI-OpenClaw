@@ -112,16 +112,16 @@ PROVIDER_CATALOG: Dict[str, ProviderInfo] = {
 # Default provider and model
 DEFAULT_PROVIDER = "anthropic"
 DEFAULT_MODEL_BY_PROVIDER = {
-    "openai": "gpt-4o",
-    "anthropic": "claude-sonnet-4-20250514",
-    "openrouter": "anthropic/claude-sonnet-4-20250514",
-    "gemini": "gemini-2.0-flash",
-    "groq": "llama-3.3-70b-versatile",
-    "deepseek": "deepseek-chat",
-    "xai": "grok-3",
+    "openai": "gpt-6-luna",
+    "anthropic": "claude-sonnet-5-6",
+    "openrouter": "anthropic/claude-sonnet-5.6",
+    "gemini": "gemini-3.8-flash",
+    "groq": "openai/gpt-oss-120b",
+    "deepseek": "deepseek-flash",
+    "xai": "grok-4.3",
     "ollama": "llama3.2",
     "lmstudio": "default",
-    "antigravity_proxy": "claude-sonnet-4-20250514",  # R35: Conservative default
+    "antigravity_proxy": "claude-sonnet-5-5",  # A name the proxy documents
     "custom": "default",
 }
 
@@ -144,11 +144,11 @@ MODEL_ALIASES: Dict[str, str] = {
     "gpt-3.5": "gpt-3.5-turbo",
     # Anthropic
     "claude3": "claude-3-opus-20240229",
-    "opus": "claude-3-opus-20240229",
-    "sonnet": "claude-3-sonnet-20240229",
-    "haiku": "claude-3-haiku-20240307",
+    "opus": "claude-opus-5-6",
+    "sonnet": "claude-sonnet-5-6",
+    "haiku": "claude-haiku-5-5",
     # Gemini
-    "gemini": "gemini-pro",
+    "gemini": "gemini-3.8-flash",
     "gemini15": "gemini-1.5-pro",
     # Meta
     "llama3": "llama3.1-70b",

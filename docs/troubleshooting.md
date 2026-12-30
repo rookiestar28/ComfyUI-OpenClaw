@@ -197,6 +197,18 @@ Notes:
 
 Set webhook auth environment variables as described in the README quick-start section, then restart ComfyUI.
 
+## LLM calls fail because the model was retired
+
+Providers shut models down. OpenAI ends GPT-4 on 2027-01-14, and the earlier default models of Anthropic, Gemini,
+Groq, DeepSeek and OpenRouter have already ended.
+
+- Update OpenClaw. New installations then use current default models.
+- A model that you saved in Settings is never changed for you. Open Settings, choose a current model (for OpenAI,
+  for example `gpt-6-luna`), run Test Connection and Save.
+- If `OPENCLAW_LLM_MODEL` (or the legacy `MOLTBOT_LLM_MODEL`) is set, change the variable and restart ComfyUI.
+- A current model typed by hand is not enough on older versions: current OpenAI and Claude models also need the
+  updated request parameters.
+
 ## LLM model list shows `HTTP 403 ... Private/reserved IP blocked: 127.0.0.1`
 
 This usually means your OpenClaw build is older than the local-loopback SSRF fix. For local providers, `127.0.0.1` and `localhost` are valid targets and should not require insecure SSRF flags.

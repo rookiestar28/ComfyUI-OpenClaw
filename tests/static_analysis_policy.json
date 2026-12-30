@@ -555,13 +555,6 @@
     },
     {
       "tool": "mypy",
-      "path": "connector/llm_client.py",
-      "code": "no-any-return",
-      "message": "Returning Any from function declared to return \"str\"",
-      "count": 1
-    },
-    {
-      "tool": "mypy",
       "path": "connector/openclaw_client.py",
       "code": "assignment",
       "message": "Incompatible default for parameter \"json_data\" (default has type \"None\", parameter has type \"dict[Any, Any]\")",
@@ -2880,43 +2873,8 @@
     {
       "tool": "ruff",
       "path": "connector/llm_client.py",
-      "code": "F401",
-      "message": "`typing.Optional` imported but unused",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "connector/llm_client.py",
       "code": "SIM102",
       "message": "Use a single `if` statement instead of nested `if` statements",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "connector/llm_client.py",
-      "code": "UP006",
-      "message": "Use `dict` instead of `Dict` for type annotation",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "connector/llm_client.py",
-      "code": "UP006",
-      "message": "Use `list` instead of `List` for type annotation",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "connector/llm_client.py",
-      "code": "UP035",
-      "message": "`typing.Dict` is deprecated, use `dict` instead",
-      "count": 1
-    },
-    {
-      "tool": "ruff",
-      "path": "connector/llm_client.py",
-      "code": "UP035",
-      "message": "`typing.List` is deprecated, use `list` instead",
       "count": 1
     },
     {
