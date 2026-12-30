@@ -186,7 +186,7 @@
   },
   "upstream_contract_digests": {
     "tests/api_route_contract_r220.json": "633f5a1086bf6b935beacf37a6b64a1cc89d652a88545191bd83fee89dadfb0f",
-    "tests/api_config_contract_r221.json": "7f61583a7a6d62fbf8f833146b54b9b928790e4ed23c600c71341a5f3e76f4bc",
-    "tests/platform_adapter_contract_r223.json": "c4443a8be4be10a92a4faad4080764b3f8fb67382a5c8b35ec074d72ebfe14ca"
+    "tests/api_config_contract_r221.json": "c8e12a8dbb02f198770e29e1bc13142ac3154f86806504e6d8da4c88b0d8b050",
+    "tests/platform_adapter_contract_r223.json": "b0f7a145c9ccf613d5af4bd0c176e131aeec1d8ff4b7f1e2283ce456f318db0c"
   }
 }
