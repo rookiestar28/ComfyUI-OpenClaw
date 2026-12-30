@@ -199,7 +199,7 @@ Set webhook auth environment variables as described in the README quick-start se
 
 ## LLM calls fail because the model was retired
 
-Providers shut models down. OpenAI ends GPT-4 on 2027-01-14, and the earlier default models of Anthropic, Gemini,
+Providers shut models down. OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14, and the earlier default models of Anthropic, Gemini,
 Groq, DeepSeek and OpenRouter have already ended.
 
 - Update OpenClaw. New installations then use current default models.

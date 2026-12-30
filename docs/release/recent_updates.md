@@ -13,7 +13,7 @@ and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 
 <details>
 
-<summary><strong>Current default models, before OpenAI ends GPT-4 on 2027-01-14</strong></summary>
+<summary><strong>Current default models, before OpenAI ends GPT-4o and GPT-4.1 on 2027-01-14</strong></summary>
 
 - The default models of all cloud providers are current again, for example `gpt-6-luna` for OpenAI and
   `claude-sonnet-5-6` for Anthropic.
