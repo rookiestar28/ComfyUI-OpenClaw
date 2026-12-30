@@ -168,7 +168,7 @@ class LLMClient:
         # CRITICAL: keep model alias resolution in __init__.
         # Some callers instantiate LLMClient and execute immediately without calling Settings save flow,
         # and tests assert that "model.resolve" runs during initialization.
-        # Removing this block regresses alias behavior (e.g., gpt4 -> gpt-4) and breaks unit tests.
+        # Removing this block regresses alias behavior (e.g., sonnet -> claude-sonnet-5-6) and breaks unit tests.
         # CI guard: tests/test_llm_client_plugins.py::test_model_alias_resolution_on_init.
         if PLUGINS_AVAILABLE and self.model:
             try:

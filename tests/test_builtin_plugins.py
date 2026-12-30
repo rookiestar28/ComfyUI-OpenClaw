@@ -28,17 +28,21 @@ class TestBuiltinPlugins(unittest.TestCase):
         """Test model alias logic."""
         plugin = model_alias.ModelAliasPlugin()
 
+        claude = RequestContext(
+            provider="anthropic", model="sonnet", trace_id="test-trace"
+        )
+
         # Test aliased
-        res = asyncio.run(plugin.resolve_model(self.context, "gpt4"))
-        self.assertEqual(res, "gpt-4")
+        res = asyncio.run(plugin.resolve_model(claude, "sonnet"))
+        self.assertEqual(res, "claude-sonnet-5-6")
 
         # Test unknown (pass through as None)
         res = asyncio.run(plugin.resolve_model(self.context, "unknown-model"))
         self.assertIsNone(res)
 
         # Test case insensitivity
-        res = asyncio.run(plugin.resolve_model(self.context, "CLAUDE3"))
-        self.assertEqual(res, "claude-3-opus-20240229")
+        res = asyncio.run(plugin.resolve_model(claude, "OPUS"))
+        self.assertEqual(res, "claude-opus-5-6")
 
     def test_params_clamping(self):
         """Test parameter clamping."""

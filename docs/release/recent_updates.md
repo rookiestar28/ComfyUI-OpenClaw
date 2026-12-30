@@ -16,7 +16,10 @@ and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 <summary><strong>Current default models, before OpenAI ends GPT-4 on 2027-01-14</strong></summary>
 
 - The default models of all cloud providers are current again, for example `gpt-6-luna` for OpenAI and
-  `claude-sonnet-5-6` for Anthropic. The short names `opus`, `sonnet`, `haiku` and `gemini` resolve to current models.
+  `claude-sonnet-5-6` for Anthropic.
+- The short names `opus`, `sonnet` and `haiku` (Anthropic and Antigravity) and `gemini` (Gemini) resolve to current
+  models. `gpt4`, `gpt35`, `gpt-3.5`, `claude3`, `gemini15` and `llama3` are no longer short names: they are sent as
+  typed, so choose a current model if you saved one of them. Model names keep their upper and lower case.
 - Requests carry the parameters that the model accepts. Test Connection reports an empty answer as a failure.
 - A saved base URL is used only with the provider it was saved for, and a change of the provider removes it. If you
   changed the provider earlier, check the Base URL in Settings.

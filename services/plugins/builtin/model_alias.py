@@ -19,14 +19,9 @@ class ModelAliasPlugin:
             return None
 
         # Use centralized catalog normalization
-        normalized = normalize_model_id(model_id)
+        normalized = normalize_model_id(model_id, context.provider)
 
-        # If normalization changed the ID, return it.
-        # If it stayed same, return None (pass through) or return explicit?
-        # Contract for FIRST hook: "return value if handled".
-        # If normalization is identity, maybe we shouldn't claim to have "resolved" it differently?
-        # BUT: simple normalization (lowercase) is also useful.
-
+        # Contract for FIRST hook: return a value only if handled.
         if normalized != model_id:
             return normalized
 

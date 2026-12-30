@@ -68,8 +68,8 @@ class TestModelResolutionTrace(unittest.TestCase):
         """Model alias should be resolved to canonical ID."""
         from services.providers.catalog import resolve_model_with_trace
 
-        mid, trace = resolve_model_with_trace("gpt4")
-        self.assertEqual(mid, "gpt-4")
+        mid, trace = resolve_model_with_trace("sonnet", "anthropic")
+        self.assertEqual(mid, "claude-sonnet-5-6")
         self.assertTrue(any("ALIAS" in t for t in trace))
 
     def test_deprecated_model_warns(self):

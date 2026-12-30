@@ -239,6 +239,9 @@ Contractual limits to prevent resource exhaustion.
 | `OPENCLAW_DIAGNOSTICS` | Comma-separated list of subsystems to enable debug logging for (e.g. `webhook.*,templates`). Safe-redacted. |
 | `OPENCLAW_CONNECTOR_DEBUG` | Set `1` to enable verbose debug logging in Connector. |
 
+Model retirement notice:
+- `GET /openclaw/config` returns `model_notice`: `null`, or `code` (`llm_model_retiring` or `llm_model_retired`), `date` and `replacement` for the model in use.
+
 Runtime guardrails contract (ENV-driven, runtime-only):
 - `GET /openclaw/config` may include a `runtime_guardrails` diagnostics object describing effective runtime caps, sources, and degraded status.
 - Runtime guardrails are evaluated at runtime (deployment/runtime profile aware) and are not part of the persisted user config contract.

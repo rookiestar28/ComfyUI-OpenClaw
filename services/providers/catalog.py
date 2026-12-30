@@ -139,21 +139,29 @@ PROVIDER_ALIASES: Dict[str, str] = {
     "antigravity-proxy": "antigravity_proxy",
 }
 
-MODEL_ALIASES: Dict[str, str] = {
-    # OpenAI
-    "gpt4": "gpt-4",
-    "gpt35": "gpt-3.5-turbo",
-    "gpt-3.5": "gpt-3.5-turbo",
-    # Anthropic
-    "claude3": "claude-3-opus-20240229",
-    "opus": "claude-opus-5-6",
-    "sonnet": "claude-sonnet-5-6",
-    "haiku": "claude-haiku-5-5",
-    # Gemini
-    "gemini": "gemini-3.8-flash",
-    "gemini15": "gemini-1.5-pro",
-    # Meta
-    "llama3": "llama3.1-70b",
+# Short names without a version, per provider. Each points to a current model.
+MODEL_ALIASES: dict[str, dict[str, str]] = {
+    "anthropic": {
+        "opus": "claude-opus-5-6",
+        "sonnet": "claude-sonnet-5-6",
+        "haiku": "claude-haiku-5-5",
+    },
+    # Names the proxy documents.
+    "antigravity_proxy": {
+        "opus": "claude-opus-5-5",
+        "sonnet": "claude-sonnet-5-5",
+        "haiku": "claude-haiku-5-5",
+    },
+    "gemini": {"gemini": "gemini-3.8-flash"},
+}
+
+# Short names that stood for one version and are no longer resolved.
+# IMPORTANT: this is not an alias table and must never feed a request. It only
+# lets the retirement notice name a saved one; the request carries it as typed.
+_REMOVED_MODEL_ALIASES: dict[str, dict[str, str]] = {
+    "openai": {"gpt4": "gpt-4", "gpt35": "gpt-3.5-turbo", "gpt-3.5": "gpt-3.5-turbo"},
+    "anthropic": {"claude3": "claude-3-opus-20240229"},
+    "gemini": {"gemini15": "gemini-1.5-pro"},
 }
 
 
@@ -232,6 +240,10 @@ MODEL_RETIREMENTS: dict[str, dict[str, ModelRetirement]] = {
             "2026-04-20", "claude-haiku-4-5-20251001"
         ),
         "claude-3-5-haiku-20241022": ModelRetirement(
+            "2026-02-19", "claude-haiku-4-5-20251001"
+        ),
+        # The `-latest` name Anthropic documents for that snapshot.
+        "claude-3-5-haiku-latest": ModelRetirement(
             "2026-02-19", "claude-haiku-4-5-20251001"
         ),
         "claude-3-7-sonnet-20250219": ModelRetirement(
@@ -318,7 +330,9 @@ def find_model_retirement(
     if info is None or (base_url and _host(base_url) != _host(info.base_url)):
         return None
     name = str(model or "").strip().lower().removeprefix("models/")
-    return _match_retirement(provider, MODEL_ALIASES.get(name, name))
+    name = MODEL_ALIASES.get(provider, {}).get(name, name)
+    name = _REMOVED_MODEL_ALIASES.get(provider, {}).get(name, name)
+    return _match_retirement(provider, name)
 
 
 def build_model_notice(
@@ -368,7 +382,7 @@ def resolve_provider_with_trace(provider: str) -> Tuple[str, List[str]]:
     return p, trace
 
 
-def resolve_model_with_trace(model: str) -> Tuple[str, List[str]]:
+def resolve_model_with_trace(model: str, provider: str = "") -> Tuple[str, List[str]]:
     """
     R73: Resolve model ID through alias + deprecation chain.
 
@@ -382,22 +396,19 @@ def resolve_model_with_trace(model: str) -> Tuple[str, List[str]]:
 
     # Step 1: Check retired models, of any provider: this trace has none.
     # A retired model is reported and never replaced.
-    for provider in MODEL_RETIREMENTS:
-        entry = _match_retirement(provider, m_lower)
+    for owner in MODEL_RETIREMENTS:
+        entry = _match_retirement(owner, m_lower)
         if entry:
             trace.append(
                 f"DEPRECATED: '{m}' -> '{entry.replacement}' "
-                f"({provider} shutdown date {entry.date})"
+                f"({owner} shutdown date {entry.date})"
             )
 
     # Step 2: Check regular aliases
-    alias = MODEL_ALIASES.get(m_lower)
-    if alias:
-        trace.append(f"ALIAS: '{m_lower}' -> '{alias}'")
-        m = alias
-    else:
-        # Preserve original casing if no alias match
-        pass
+    resolved = normalize_model_id(m, provider)
+    if resolved != m:
+        trace.append(f"ALIAS: '{m_lower}' -> '{resolved}'")
+        m = resolved
 
     if m != original:
         trace.insert(0, f"INPUT: '{original}'")
@@ -474,10 +485,13 @@ def normalize_provider_base_url(provider: str, base_url: str) -> str:
     return urlunparse(parsed._replace(path="/v1"))
 
 
-def normalize_model_id(model: str) -> str:
-    """Normalize model ID (resolve aliases)."""
-    m = model.lower().strip()
-    return MODEL_ALIASES.get(m, m)
+def normalize_model_id(model: str, provider: str = "") -> str:
+    """Resolve a short name of this provider; every other name stays as typed."""
+    name = str(model).strip()
+    if not provider:
+        return name
+    aliases = MODEL_ALIASES.get(normalize_provider_id(provider), {})
+    return aliases.get(name.lower(), name)
 
 
 def get_provider_info(provider: str) -> Optional[ProviderInfo]:

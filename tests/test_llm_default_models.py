@@ -83,14 +83,14 @@ class TestDefaultModels(unittest.TestCase):
 
 class TestUnversionedAliases(unittest.TestCase):
     def test_they_point_to_current_models(self):
-        for alias, model in (
-            ("opus", "claude-opus-5-6"),
-            ("sonnet", "claude-sonnet-5-6"),
-            ("haiku", "claude-haiku-5-5"),
-            ("gemini", "gemini-3.8-flash"),
+        for provider, alias, model in (
+            ("anthropic", "opus", "claude-opus-5-6"),
+            ("anthropic", "sonnet", "claude-sonnet-5-6"),
+            ("anthropic", "haiku", "claude-haiku-5-5"),
+            ("gemini", "gemini", "gemini-3.8-flash"),
         ):
             with self.subTest(alias=alias):
-                self.assertEqual(normalize_model_id(alias), model)
+                self.assertEqual(normalize_model_id(alias, provider), model)
 
 
 class TestConnectorHasNoDirectProviderPath(unittest.TestCase):
