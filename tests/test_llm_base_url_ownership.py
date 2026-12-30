@@ -180,6 +180,86 @@ class TestOwnershipByLayer(_ConfigCase):
         self.assertEqual(self.base_url(tenant_id="two"), (PRIVATE, "persisted"))
 
 
+class TestProviderChangeInOneLayer(_ConfigCase):
+    """An update that moves a layer to another provider leaves no URL behind."""
+
+    def update(self, values, **kwargs):
+        ok, errors = runtime_config.update_config(values, **kwargs)
+        self.assertTrue(ok, errors)
+
+    def test_saving_only_another_provider(self):
+        self.save({"provider": "openai", "base_url": OPENAI, "model": "m"})
+        self.update({"provider": "groq"})
+        self.assertEqual(self.base_url(), ("", "default"))
+        self.assertEqual(
+            self.sent(model="x"),
+            (f"{GROQ}/chat/completions", "Bearer key-of-groq"),
+        )
+
+    def test_overriding_only_another_provider(self):
+        self.override(provider="openai", base_url=OPENAI)
+        self.override(provider="groq")
+        self.assertEqual(self.base_url(), ("", "default"))
+        self.assertEqual(
+            self.sent(model="x"),
+            (f"{GROQ}/chat/completions", "Bearer key-of-groq"),
+        )
+
+    def test_naming_both_keeps_both(self):
+        # The operator's opt-ins that let a private server be saved.
+        os.environ["OPENCLAW_ALLOW_CUSTOM_BASE_URL"] = "1"
+        os.environ["OPENCLAW_ALLOW_INSECURE_BASE_URL"] = "1"
+        self.save({"provider": "openai", "base_url": OPENAI})
+        self.update({"provider": "custom", "base_url": PRIVATE})
+        self.assertEqual(self.base_url(), (PRIVATE, "persisted"))
+
+    def test_the_same_provider_or_its_alias_changes_nothing(self):
+        self.save({"provider": "anthropic", "base_url": PRIVATE})
+        for name in ("anthropic", "claude"):
+            with self.subTest(name=name):
+                self.update({"provider": name})
+                self.assertEqual(self.base_url(), (PRIVATE, "persisted"))
+
+    def test_an_update_without_a_provider_changes_nothing(self):
+        self.save({"provider": "openai", "base_url": PRIVATE})
+        self.update({"model": "other"})
+        self.assertEqual(self.base_url(), (PRIVATE, "persisted"))
+
+    def test_an_unnamed_layer_moved_to_another_provider(self):
+        self.save({"base_url": OPENAI})
+        self.update({"provider": "groq"})
+        self.assertEqual(self.base_url(), ("", "default"))
+
+    def test_an_unnamed_layer_named_as_the_provider_in_use(self):
+        self.save({"base_url": PRIVATE})
+        self.update({"provider": "openai"})
+        self.assertEqual(self.base_url(), (PRIVATE, "persisted"))
+
+    def test_an_unnamed_layer_used_under_the_environment_provider(self):
+        # The URL has served groq, so naming openai must not hand it over.
+        self.save({"base_url": PRIVATE})
+        os.environ["OPENCLAW_LLM_PROVIDER"] = "groq"
+        self.update({"provider": "openai"})
+        del os.environ["OPENCLAW_LLM_PROVIDER"]
+        self.assertEqual(self.base_url(), ("", "default"))
+
+    def test_an_unnamed_override_moved_to_another_provider(self):
+        # A base URL without a provider is validated as a custom one.
+        os.environ["OPENCLAW_ALLOW_CUSTOM_BASE_URL"] = "1"
+        self.save({"provider": "openai"})
+        self.override(base_url=OPENAI)
+        self.override(provider="groq")
+        self.assertEqual(self.base_url(), ("", "default"))
+
+    def test_only_the_tenant_that_changes_loses_its_url(self):
+        os.environ["OPENCLAW_MULTI_TENANT_ENABLED"] = "1"
+        entry = {"provider": "openai", "base_url": PRIVATE}
+        self.save(tenants={"one": {"llm": dict(entry)}, "two": {"llm": dict(entry)}})
+        self.update({"provider": "groq"}, tenant_id="one")
+        self.assertEqual(self.base_url(tenant_id="one"), ("", "default"))
+        self.assertEqual(self.base_url(tenant_id="two"), (PRIVATE, "persisted"))
+
+
 class TestModelListFollowsTheProvider(_ConfigCase):
     def target(self, override):
         self.save({"provider": "openai", "base_url": PRIVATE})

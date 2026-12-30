@@ -233,7 +233,13 @@ def set_runtime_overrides(
     sanitized, errors = validate_config_update(updates)
     if errors:
         return False, errors
-    _set_runtime_overrides(_runtime_override_section(tenant_id), sanitized)
+    section = _runtime_override_section(tenant_id)
+    in_effect = get_effective_config(tenant_id)[0].get("provider")
+    left = _left_by_provider_change(
+        _get_runtime_overrides(section), sanitized, in_effect
+    )
+    # A `None` value removes the key from the layer.
+    _set_runtime_overrides(section, {**sanitized, **dict.fromkeys(left)})
     return True, []
 
 
@@ -250,6 +256,32 @@ _LAYER_RANK = {
     SOURCE_RUNTIME_OVERRIDE: 2,
     SOURCE_ENV: 3,
 }
+
+
+# Saved values that mean something only together with their provider.
+_PROVIDER_BOUND_KEYS = ("base_url",)
+
+
+def _left_by_provider_change(
+    layer: dict[str, Any], updates: dict[str, Any], provider_in_effect: Any
+) -> list[str]:
+    """
+    Return the keys of one layer that `updates` leaves behind at another provider.
+
+    IMPORTANT: a base URL without its provider sends a key to a foreign host. An
+    update that moves a layer to another provider and names no base URL would
+    otherwise hand the old one to the new provider, both being of the same layer.
+
+    The values of a layer that names no provider have served whichever provider
+    was in effect, the environment's included, so that one is their owner.
+    """
+    before = layer.get("provider") or provider_in_effect
+    after = updates.get("provider")
+    if not before or not after:
+        return []
+    if normalize_provider_id(str(before)) == normalize_provider_id(str(after)):
+        return []
+    return [key for key in _PROVIDER_BOUND_KEYS if key in layer and key not in updates]
 
 
 def _belongs_to_provider(
@@ -335,6 +367,8 @@ def update_config(
         return True, []
 
     tenant_id = resolve_active_tenant_id(tenant_id)
+    # Read before anything is written: the owner of an unnamed layer's values.
+    in_effect = get_effective_config(tenant_id)[0].get("provider")
     file_config = _load_file_config()
     if tenant_id == DEFAULT_TENANT_ID:
         if "llm" not in file_config:
@@ -353,6 +387,8 @@ def update_config(
             tenant_cfg["llm"] = {}
         target = tenant_cfg["llm"]
 
+    for key in _left_by_provider_change(target, sanitized, in_effect):
+        del target[key]
     for key, value in sanitized.items():
         target[key] = _merge_config_value(target.get(key), value, key=key)
 
