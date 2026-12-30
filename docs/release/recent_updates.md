@@ -20,6 +20,7 @@ and host qualification, use the [compatibility matrix](compatibility_matrix.md).
 - The short names `opus`, `sonnet` and `haiku` (Anthropic and Antigravity) and `gemini` (Gemini) resolve to current
   models. `gpt4`, `gpt35`, `gpt-3.5`, `claude3`, `gemini15` and `llama3` are no longer short names: they are sent as
   typed, so choose a current model if you saved one of them. Model names keep their upper and lower case.
+- Direct requests to Anthropic work again. Earlier versions dropped a required header, so each one failed with HTTP 400.
 - Requests carry the parameters that the model accepts. Test Connection reports an empty answer as a failure.
 - A saved base URL is used only with the provider it was saved for, and a change of the provider removes it. If you
   changed the provider earlier, check the Base URL in Settings.

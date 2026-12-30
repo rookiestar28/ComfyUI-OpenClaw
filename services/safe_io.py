@@ -30,6 +30,9 @@ ALLOWED_OUTBOUND_HEADER_PREFIXES = (
     "content-type",
     "authorization",
     "accept",
+    # Anthropic answers 400 without it. Tests that replace safe_request_json
+    # cannot see a header missing here.
+    "anthropic-version",
 )
 
 # ============================================================================
