@@ -21,6 +21,9 @@ except ImportError:
         safe_request_json,
     )
 
+from .catalog import ProviderType
+from .request_profile import resolve_request_profile
+
 logger = logging.getLogger("ComfyUI-OpenClaw.services.providers.anthropic")
 
 # Default Anthropic API version
@@ -43,22 +46,25 @@ def build_chat_request(
     system: Optional[str] = None,
     temperature: float = 0.7,
     max_tokens: int = 4096,
+    base_url: str = "",
 ) -> Dict[str, Any]:
     """Build request payload for Anthropic Messages API."""
-    payload = {
+    profile = resolve_request_profile(base_url, model, ProviderType.ANTHROPIC)
+    payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
-        "max_tokens": max_tokens,
+        "max_tokens": profile.token_limit(max_tokens),
     }
 
     # Temperature is optional for Anthropic
-    if temperature is not None:
-        payload["temperature"] = temperature
+    if temperature is not None and profile.send_temperature:
+        payload["temperature"] = profile.temperature(temperature)
 
     # System prompt is a top-level field in Anthropic API
     if system:
         payload["system"] = system
 
+    payload.update(profile.extra_fields())
     return payload
 
 
@@ -86,7 +92,9 @@ def make_request(
     endpoint = f"{base_url.rstrip('/')}/v1/messages"
 
     # Build request payload
-    payload = build_chat_request(messages, model, system, temperature, max_tokens)
+    payload = build_chat_request(
+        messages, model, system, temperature, max_tokens, base_url
+    )
 
     # Build headers (Anthropic uses x-api-key, not Bearer)
     headers = {
@@ -114,10 +122,9 @@ def make_request(
 
         # Extract text from response
         text = ""
-        if "content" in raw and len(raw["content"]) > 0:
-            for block in raw["content"]:
-                if block.get("type") == "text":
-                    text += block.get("text", "")
+        for block in raw.get("content") or []:
+            if block.get("type") == "text":
+                text += block.get("text") or ""
 
         return {"text": text, "raw": raw}
 

@@ -23,6 +23,9 @@ except ImportError:
         safe_request_text_stream,
     )
 
+from .catalog import ProviderType
+from .request_profile import resolve_request_profile
+
 logger = logging.getLogger("ComfyUI-OpenClaw.services.providers.openai_compat")
 
 
@@ -43,14 +46,15 @@ def build_chat_request(
     max_tokens: int = 4096,
     tools: Optional[List[Dict[str, Any]]] = None,  # R39: Optional tools
     tool_choice: Optional[str] = None,  # R39: Optional tool_choice
+    base_url: str = "",
 ) -> Dict[str, Any]:
     """Build request payload for OpenAI-compatible chat completions."""
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
+    profile = resolve_request_profile(base_url, model, ProviderType.OPENAI_COMPAT)
+    payload: dict[str, Any] = {"model": model, "messages": messages}
+    if profile.send_temperature:
+        payload["temperature"] = profile.temperature(temperature)
+    payload[profile.token_field] = profile.token_limit(max_tokens)
+    payload.update(profile.extra_fields())
 
     # R39: Sanitize and include tools if provided
     if tools:
@@ -113,7 +117,7 @@ def make_request(
 
     # Build request payload
     payload = build_chat_request(
-        messages, model, temperature, max_tokens, tools, tool_choice
+        messages, model, temperature, max_tokens, tools, tool_choice, base_url
     )
 
     # Build headers
@@ -143,9 +147,8 @@ def make_request(
         # Extract text from response
         text = ""
         if "choices" in raw and len(raw["choices"]) > 0:
-            choice = raw["choices"][0]
-            if "message" in choice and "content" in choice["message"]:
-                text = choice["message"]["content"]
+            message = raw["choices"][0].get("message") or {}
+            text = message.get("content") or ""
 
         return {"text": text, "raw": raw}
 
@@ -223,7 +226,7 @@ def make_request_stream(
     """
     endpoint = f"{base_url.rstrip('/')}/chat/completions"
     payload = build_chat_request(
-        messages, model, temperature, max_tokens, tools, tool_choice
+        messages, model, temperature, max_tokens, tools, tool_choice, base_url
     )
     payload["stream"] = True
 

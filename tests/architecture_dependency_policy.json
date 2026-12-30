@@ -276,6 +276,7 @@
       "services/providers/catalog.py",
       "services/providers/keys.py",
       "services/providers/openai_compat.py",
+      "services/providers/request_profile.py",
       "services/queue_submit.py",
       "services/rate_limit.py",
       "services/reasoning_redaction.py",

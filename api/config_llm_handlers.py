@@ -102,9 +102,12 @@ async def llm_test_response(request: Any, deps: ConfigHandlerDependencies) -> An
                 client.complete,
                 system="You are a test assistant.",
                 user_message="Respond with exactly: OK",
-                max_tokens=10,
+                # Room for a model that reasons before its few visible words.
+                max_tokens=64,
             )
-            if result and "text" in result:
+            text = result.get("text") if isinstance(result, dict) else None
+            answer = text.strip() if isinstance(text, str) else ""
+            if answer:
                 deps.emit_audit_event(
                     action="llm.test_connection",
                     target=f"{client.provider}:{client.model}",
@@ -123,7 +126,7 @@ async def llm_test_response(request: Any, deps: ConfigHandlerDependencies) -> An
                         "ok": True,
                         "tenant_id": tenant.tenant_id,
                         "message": "Connection successful",
-                        "response": result["text"].strip(),
+                        "response": answer,
                         "provider": client.provider,
                         "model": client.model,
                     }
@@ -133,17 +136,18 @@ async def llm_test_response(request: Any, deps: ConfigHandlerDependencies) -> An
                 target=f"{client.provider}:{client.model}",
                 outcome="error",
                 token_info=token_info,
-                status_code=500,
+                status_code=200,
                 details={
                     "tenant_id": tenant.tenant_id,
                     "provider": client.provider,
                     "model": client.model,
-                    "error": "Empty response",
+                    "error": "llm_test_empty_response",
                 },
                 request=request,
             )
+            # The request itself worked, so the status stays 200; `ok` carries the outcome.
             return deps.web.json_response(
-                {"ok": False, "error": "Empty or invalid response from LLM"}
+                {"ok": False, "error": "llm_test_empty_response"}
             )
     except deps.tenant_boundary_error as exc:
         deps.emit_audit_event(

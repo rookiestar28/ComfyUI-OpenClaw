@@ -354,11 +354,17 @@ export function renderSettingsLlm({ scroll, configRes, api, session, getAdminErr
                     max_retries: parseInt(retriesInput.value) || 3,
                 });
                 if (!isCurrent()) return;
-                if (res.ok) {
-                    statusDiv.textContent = "✓ Success! " + (res.response ? `"${res.response}"` : "");
+                // IMPORTANT: the wrapper reports ok for every HTTP 200. The outcome of the test is in the body
+                // (res.data.ok); testing res.ok alone shows a failed test as a success.
+                if (res.ok && res.data?.ok) {
+                    const answer = res.data.response;
+                    statusDiv.textContent = "✓ Success! " + (answer ? `"${answer}"` : "");
                     statusDiv.className = "openclaw-status openclaw-status moltbot-status ok";
                 } else {
-                    const errorMsg = getAdminErrorMessage(res.error, res.status);
+                    const code = res.data?.error || res.error;
+                    const errorMsg = code === "llm_test_empty_response"
+                        ? "The model returned an empty answer."
+                        : getAdminErrorMessage(code, res.status);
                     statusDiv.textContent = `✗ ${errorMsg}`;
                     statusDiv.className = "openclaw-status openclaw-status moltbot-status error";
                 }
